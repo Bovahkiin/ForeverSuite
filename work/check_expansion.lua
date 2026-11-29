@@ -320,6 +320,29 @@ bank:Hide(); bags:Hide()
 FS.db.typography.modules.Bags=nil; FS.db.typography.modules.Bank=nil; FS.Typography:Apply()
 TEST.bagSizes=nil
 
+-- TEST: Vault sidebar stops above item details and pagination at standard and large text sizes
+ResetTest(); local FS=ForeverSuite; local B=FS.modules.Bags
+FS.db.bags.height=420; FS.db.bags.width=660
+FS.db.bags.customCategories={}
+for i=1,12 do FS.db.bags.customCategories[i]="Category "..i end
+TEST.bagSizes={[0]=80}; TEST.bags[0]={}
+TEST.data[1]={name="Wool Cloth",classID=7,quality=1}
+for i=1,60 do AddItem(i,1,1) end
+B:SetStorageLayout("Vault"); B:SelectView("categories","All"); B:ShowWindow()
+local f=B.window
+for _,size in ipairs({14,27}) do
+    FS.db.typography.modules.Bags={size=size,scale=1}; FS.Typography:Apply()
+    B:Refresh()
+    assert(f.sidebar:IsShown() and f.sidebarHint:IsShown() and f.pages:IsShown())
+    assert(-f.sidebar.point[3]+f.sidebar:GetHeight() <= -f.status.point[3]-5)
+    assert(f.pages.point[2] >= f.previous.point[2]+f.previous:GetWidth()+8)
+    assert(f.pages.point[2]+f.pages:GetWidth() <= f.next.point[2]-8)
+    local oldOffset=B.sidebarOffset
+    f.sidebar.scripts.OnMouseWheel(f.sidebar,-1)
+    assert(B.sidebarOffset>oldOffset and f.pages:IsShown())
+end
+f:Hide(); TEST.bagSizes=nil; FS.db.typography.modules.Bags=nil; FS.Typography:Apply()
+
 -- TEST: Key binding capture adds modifiers, saves the current set and cancels in combat
 ResetTest(); local B=ForeverSuite.modules.Bindings; local binding,command,saved
 SetBinding=function(key,action) binding,command=key,action; return true end

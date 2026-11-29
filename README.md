@@ -205,9 +205,9 @@ and [profession data coverage](ForeverSuite_ProfessionData/DATA_SOURCES.md) for 
 
 ## Current previews
 
-These are real screenshots of **ForeverSuite 1.0.7**, cropped to the addon windows.
-The interface contents have not been generated or retouched. Appearance and
-available entries depend on your theme, character and enabled modules.
+These previews use in-game captures of **ForeverSuite 1.0.15**. Appearance and
+available entries depend on your theme, character and enabled modules. Loot Feed
+shows the sample entries from its built-in demo.
 
 ### Control Center
 
@@ -217,16 +217,37 @@ each tool or its settings.
 ![Control Center with pinned tools and Tools, Settings, Modules and Profiles tabs](.previews/01-control-center.png)
 
 <details>
-<summary>All Tools — descriptions, direct access and pinning</summary>
+<summary>Bags and Bank</summary>
 
-![All Tools with descriptions and Open, Settings and Pin controls](.previews/02-all-tools.png)
+![Satchels organizes items by bag while Vault groups them by category](.previews/02-bags-and-bank.png)
 
 </details>
 
 <details>
-<summary>Gear Planner — equipment by slot, level and source</summary>
+<summary>Talent Advisor</summary>
 
-![Gear Planner showing equipment choices and level, item details and wishlist controls](.previews/03-gear-planner.png)
+![Talent trees with highlights for the next point, planned ranks and matched ranks](.previews/03-talent-advisor.png)
+
+</details>
+
+<details>
+<summary>Loot Feed</summary>
+
+![Loot Feed demo with sample item, money, currency, reputation and profession entries](.previews/04-loot-feed.png)
+
+</details>
+
+<details>
+<summary>Map and Quest Tracking</summary>
+
+![World map with ForeverSuite shortcuts and the themed Quest Objectives tracker](.previews/05-quest-navigation.png)
+
+</details>
+
+<details>
+<summary>Themed HUD</summary>
+
+![Themed Dark Fantasy minimap, action bars and experience bar with rested progress](.previews/06-themed-hud.png)
 
 </details>
 

@@ -301,7 +301,10 @@ function B:Refresh(sharedPlan)
         control:SetWidth(navWidth); control:SetHeight(math.max(26,fontSize+12))
         H:TextHeight(control.caption,navWidth-14,1)
     end
-    place(f.previous,14,navY); place(f.pages,navWidth+23,navY+4); place(f.next,width-navWidth-14,navY)
+    place(f.previous,14,navY); place(f.next,width-navWidth-14,navY)
+    f.pages:SetText("Page " .. self.page .. " of " .. pages)
+    local pageHeight=H:TextHeight(f.pages,width-2*(navWidth+23),1)
+    place(f.pages,navWidth+23,navY+(f.previous:GetHeight()-pageHeight)/2)
     place(f.summary,14,footer+8); H:TextHeight(f.summary,width*.5-74,1)
     place(f.money,width*.5+63,footer+8); H:TextHeight(f.money,width*.5-77,1)
     self:StorageBand(f,footer,inspectY-5)
@@ -348,7 +351,6 @@ function B:Refresh(sharedPlan)
     if FS.db.bags.viewMode == "recent" and FS.db.bags.category == "All" then
         f.noResults:SetShown(#self:RecentRows(view) == 0); f.noResults:SetText("Newly received items appear here for 10 minutes.")
     end
-    f.pages:SetText("Page " .. self.page .. " of " .. pages)
     f.pages:SetShown(pages > 1); f.previous:SetShown(pages > 1); f.next:SetShown(pages > 1)
     f.previous:SetEnabled(self.page>1); f.next:SetEnabled(self.page<pages)
     local list = self:StorageLayout()=="Ledger"

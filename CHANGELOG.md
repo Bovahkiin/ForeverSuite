@@ -1,3 +1,8 @@
+# 1.0.16 - 2026-11-29
+
+- Fixes the Vault inventory layout so the category sidebar stops above item details and page controls, even with large text or merchant actions visible.
+- Adds a refreshed project gallery featuring the Control Center, inventory layouts, Talent Advisor, Loot Feed, quest navigation and the themed HUD.
+
 # 1.0.15 - 2026-11-28
 
 - Adds five layouts for Bags and Bank: Vault groups items by category, Field Kit uses a compact grid, Quartermaster groups key supplies, Ledger shows a list and Satchels displays separate collapsible bags or bank tabs. Preview a layout in Guided Setup or switch from the inventory toolbar. Satchels is the default when no layout is selected.

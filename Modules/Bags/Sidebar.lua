@@ -170,7 +170,7 @@ function B:RefreshSidebar(view)
     if not sidebar then return end
 
     local H=FS.HUD
-    local sidebarHeight=viewportHeight-bodyTop-math.max(58,fontSize*2+24)
+    local sidebarHeight=viewportHeight-bodyTop-footerReserve-(merchant and 58 or 0)
     f.sidebar:SetSize(sidebarWidth,sidebarHeight); at(f.sidebar,14,bodyTop)
     f.sidebarTitle:SetWidth(sidebarWidth-24); H:TextHeight(f.sidebarTitle,sidebarWidth-24,1)
     local counts={}

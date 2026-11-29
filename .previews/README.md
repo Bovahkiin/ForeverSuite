@@ -1,17 +1,16 @@
 # ForeverSuite previews
 
-The current gallery accompanies ForeverSuite 1.0.7.
+Gallery captures from ForeverSuite 1.0.15 in WoW Forever.
 
 | File | Content |
 | --- | --- |
-| `00-cover.png` | Refreshed brand artwork without a version number or theme count. |
-| `01-control-center.png` | Actual in-game Control Center with pinned tools. |
-| `02-all-tools.png` | Actual All Tools view with descriptions and direct actions. |
-| `03-gear-planner.png` | Actual Gear Planner with loaded equipment entries. |
+| `00-cover.png` | ForeverSuite cover using Control Center and Satchels captures. |
+| `01-control-center.png` | Pinned tools, Continue playing and profile navigation. |
+| `02-bags-and-bank.png` | Satchels and a detail of the Vault inventory layout. |
+| `03-talent-advisor.png` | Build highlights directly in the game’s talent trees. |
+| `04-loot-feed.png` | The built-in Loot Feed demo with sample gains. |
+| `05-quest-navigation.png` | World map, ForeverSuite map shortcuts and quest tracker. |
+| `06-themed-hud.png` | The Dark Fantasy minimap, themed action bars and XP progress. |
 
-The three interface previews were captured in WoW Forever and cropped to the
-addon windows. No interface content was generated or retouched. Chat and other
-addons are outside the crops. Each gallery image is smaller than 2 MB.
-
-The cover is AI-generated brand artwork. The screenshots are separate assets and
-show the real addon. Update this gallery when those windows change.
+The artwork frames original in-game captures with short English descriptions.
+The crops exclude chat and player names. Each PNG is smaller than 2 MB.
