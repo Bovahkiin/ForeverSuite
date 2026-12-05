@@ -67,6 +67,40 @@ dialog.apply:GetScript('OnClick')()
 assert(FS.db.gear.warn and FS.db.modules.Loot==previousLoot and FS.db.loot.history[1].text=='Keep this')
 assert(FS.db.profiles.current=='Selective' and #FS.db.profiles.backups>0)
 
+-- TEST: Community presets carry bounded metadata and reuse section review
+local FS,E=ExtensionFixture(); local P=FS.modules.Profiles
+FS.db.gear.warn=false
+local code=assert(P:ExportCommunity('Compact healer','A compact healing setup','Community author','1.2'))
+local settings,preset=assert(P:PreviewCommunityImport(code))
+assert(preset.name=='Compact healer' and preset.description=='A compact healing setup')
+assert(preset.author=='Community author' and preset.version=='1.2' and type(settings)=='table')
+local tampered=E:Encode({format=1,preset={name=string.rep('x',33),description='',author='',version=''},settings=P:Snapshot()})
+assert(not P:PreviewCommunityImport(tampered))
+FS.db.gear.warn=true
+local review=assert(P:ReviewCommunityImport(code))
+assert(review.preset.name=='Compact healer')
+for _,section in ipairs(review.sections) do if section.key=='gear' then review.selected.gear=true end end
+assert(P:ImportSelected('Community imported',review))
+assert(FS.db.gear.warn==false and FS.db.profiles.current=='Community imported')
+
+-- TEST: Guided Setup imports a reviewed community preset and resumes its review step
+local FS,E,W=ExtensionFixture(); local P=FS.modules.Profiles; local I=FS.Installer
+FS.db.gear.warn=false
+local code=assert(P:ExportCommunity('Wizard preset'))
+FS.db.gear.warn=true
+I:Show(); I.step=6; I:Refresh()
+assert(I.window.importPreset:IsShown())
+I.window.importPreset:Click()
+local dialog=E.dialog
+assert(dialog and dialog:IsShown())
+dialog.edit:SetText(code)
+dialog.preview:GetScript('OnClick')()
+assert(dialog.candidate and #dialog.candidate.sections==1)
+dialog.reviewButtons[2]:GetScript('OnClick')()
+dialog.apply:GetScript('OnClick')()
+assert(FS.db.gear.warn==false and FS.db.profiles.current=='Wizard preset')
+assert(I.window:IsShown() and I.step==6 and #FS.db.profiles.backups>0)
+
 -- TEST: Profile replacement backups are capped and combat and vendor transactions block import and restore
 local FS,E=ExtensionFixture(); local P=FS.modules.Profiles
 for i=1,9 do FS.db.gear.warn=i%2==0; P:Save('Bounded') end

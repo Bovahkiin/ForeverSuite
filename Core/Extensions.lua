@@ -359,6 +359,26 @@ function P:Export()
     if data.talentAdvisor then data.talentAdvisor.selected='';data.talentAdvisor.activeBundle='' end
     return E:Encode({format=1,settings=data})
 end
+function P:ExportCommunity(name,description,author,version)
+    name=type(name)=='string' and name:match('^%s*(.-)%s*$') or ''
+    if #name<1 or #name>32 then return nil,'Enter a preset name between 1 and 32 characters.' end
+    description=type(description)=='string' and description:match('^%s*(.-)%s*$') or ''
+    author=type(author)=='string' and author:match('^%s*(.-)%s*$') or ''
+    version=type(version)=='string' and version:match('^%s*(.-)%s*$') or ''
+    if #description>256 or #author>64 or #version>32 then return nil,'Preset metadata is too long.' end
+    local parsed,err=E:Decode(self:Export())
+    if not parsed then return nil,err end
+    return E:Encode({
+        format=1,
+        preset={
+            name=name,
+            description=description,
+            author=author,
+            version=version,
+        },
+        settings=parsed.settings,
+    })
+end
 function P:PreviewImport(text)
     local parsed,err=E:Decode(text); if not parsed then return nil,err end
     if type(parsed)~="table" or parsed.format~=1 or type(parsed.settings)~="table" then return nil,"Unknown export format" end
@@ -371,6 +391,27 @@ function P:PreviewImport(text)
     local canonical=pcall(E.Encode,E,parsed)
     if not canonical then return nil,'Profile exceeds the supported data limits.' end
     return parsed.settings,"Validated "..count.." settings sections. Import replaces only the named profile; a backup is kept."
+end
+function P:PreviewCommunityImport(text)
+    local parsed,err=E:Decode(text)
+    if not parsed then return nil,err end
+    if type(parsed)~="table" or parsed.format~=1 or type(parsed.settings)~="table" or type(parsed.preset)~="table" then
+        return nil,"Unknown community preset format"
+    end
+    local preset=parsed.preset
+    for _,field in ipairs({"name","description","author","version"}) do
+        if preset[field]~=nil and type(preset[field])~="string" then return nil,"Invalid community preset metadata" end
+    end
+    preset.name=type(preset.name)=='string' and preset.name:match('^%s*(.-)%s*$') or ''
+    preset.description=type(preset.description)=='string' and preset.description:match('^%s*(.-)%s*$') or ''
+    preset.author=type(preset.author)=='string' and preset.author:match('^%s*(.-)%s*$') or ''
+    preset.version=type(preset.version)=='string' and preset.version:match('^%s*(.-)%s*$') or ''
+    if #preset.name<1 or #preset.name>32 or #preset.description>256 or #preset.author>64 or #preset.version>32 then
+        return nil,"Invalid community preset metadata"
+    end
+    local settings,message=self:PreviewImport(text)
+    if not settings then return nil,message end
+    return settings,preset
 end
 local function saveImport(self,name,data)
     if not self:Allowed() or type(data)~="table" or type(name)~="string" then return false end
@@ -414,6 +455,14 @@ function P:ReviewImport(code)
     local incoming,message=self:PreviewImport(code)
     if not incoming then return nil,message end
     return self:ReviewSections(incoming,"This export matches your current settings.")
+end
+function P:ReviewCommunityImport(code)
+    local incoming,preset=self:PreviewCommunityImport(code)
+    if not incoming then return nil,preset end
+    local review,message=self:ReviewSections(incoming,"This preset matches your current settings.")
+    if not review then return nil,message end
+    review.preset=preset
+    return review,"Community preset: "..preset.name..(preset.author~="" and " by "..preset.author or "")..". Select the settings to copy."
 end
 function P:ReviewSaved(name)
     if name==FS.db.profiles.current then return nil,"This profile is already active." end

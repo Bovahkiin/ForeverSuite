@@ -91,6 +91,23 @@ function I:Apply()
     if not FS.db.setup.tourCompleted and not FS.db.setup.tourDismissed then FS.Beginner:ShowTour() end
     return true
 end
+function I:ImportCommunityPreset()
+    local P=FS.modules.Profiles
+    local function returnToSetup()
+        self:Draft()
+        self.step=6
+        self:Refresh()
+        self.window:Show()
+    end
+    FS.Extensions:TextDialog('Import community preset for setup','',false,
+        function(code) return P:ReviewCommunityImport(code) end,
+        function(review)
+            local name=review.preset and review.preset.name
+            if not name then return false,'This preset has no name.' end
+            return P:ImportSelected(name,review)
+        end,
+        returnToSetup,true,'Workbench')
+end
 function I:Create()
     if self.window then return end
     local f=CreateFrame("Frame","ForeverSuiteInstaller",UIParent,"BackdropTemplate"); self.window=f
@@ -167,6 +184,7 @@ function I:Create()
     f.patch=H:Button(f,"Patch Log",24,-560,180,function() self.window:Hide(); FS:ShowPatchLog(true); FS.aboutReturn=false end)
     f.recommended=H:Button(f,"Use recommended settings",24,-560,344,function() self:Recommended() end)
     f.customize=H:Button(f,"Text and bar preview",392,-560,344,function() self.step=3; self:Refresh() end)
+    f.importPreset=H:Button(f,"Import community preset",392,-560,344,function() self:ImportCommunityPreset() end)
     f.previous=H:Button(f,"Back",24,-620,170,function()
         self.step=self.step==3 and 6 or steps[math.max(1,self:StepIndex()-1)]; self:Refresh()
     end)
@@ -302,12 +320,13 @@ function I:Refresh()
         y=y+f.themeSample:GetHeight()+8
     end
     local first=self.step==2 and not self.themeOnly
-    f.recommended:SetShown(first); f.patch:SetShown(first); f.customize:SetShown(self.step==6)
+    f.recommended:SetShown(first); f.patch:SetShown(first); f.customize:SetShown(self.step==6); f.importPreset:SetShown(self.step==6)
     if first then
         at(f.recommended,24,y); at(f.patch,392,y)
         y=y+math.max(H:FitButton(f.recommended,2),H:FitButton(f.patch,2))+12
     elseif self.step==6 then
-        at(f.customize,24,y); y=y+H:FitButton(f.customize,2)+10
+        at(f.customize,24,y); at(f.importPreset,392,y)
+        y=y+math.max(H:FitButton(f.customize,2),H:FitButton(f.importPreset,2))+10
     end
     local summary=FS.LayoutPresets.labels[d.layout] or d.layout
     local status=self.themeOnly and "Apply style saves this appearance to your current profile."

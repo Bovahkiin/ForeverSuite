@@ -632,7 +632,13 @@ function W:Build()
         self.status='Search labels or module names. Open goes to the module; Change cycles a value; Favorite pins it.'
     elseif view=='Profiles' then
         owner='Profiles'; labels={'Open / compare','Use / restore','Assign login'}
-        rows={row('export','Export active profile (private notes and chat history excluded)','export'),row('import','Import profile: enter a name below, then open the paste window','import'),row('assignment','Login profile: '..(FS.db.profiles.characters[E:CharacterKey() or ''] or 'Not assigned')..' (Assign login clears this entry)','assignment')}
+        rows={
+            row('export','Export active profile (private notes and chat history excluded)','export'),
+            row('import','Import profile: enter a name below, then open the paste window','import'),
+            row('community-export','Export community preset: share a named setup with metadata','communityExport'),
+            row('community-import','Import community preset: preview and choose settings','communityImport'),
+            row('assignment','Login profile: '..(FS.db.profiles.characters[E:CharacterKey() or ''] or 'Not assigned')..' (Assign login clears this entry)','assignment')
+        }
         for _,name in ipairs(FS.modules.Profiles:Names()) do rows[#rows+1]=row('profile:'..name,'Profile: '..name,'profile',{name=name}) end
         for i,b in ipairs(FS.db.profiles.backups) do rows[#rows+1]=row('backup:'..i,'Backup: '..b.name..' | '..b.reason,'backup',{index=i}) end
         self.status='Name the resulting profile below. Preview compares the export with your active profile before you choose what to apply.'
@@ -965,6 +971,26 @@ function W:Perform(action,text)
             local name=text:match('^%s*(.-)%s*$'); if name=='' then name='Imported' end
             E:TextDialog('Import into profile: '..name,'',false,function(code) return P:ReviewImport(code) end,
                 function(review) return P:ImportSelected(name,review) end,nil,true)
+        elseif r.kind=='communityExport' then
+            local name=text:match('^%s*(.-)%s*$')
+            E:Form('Export community preset',{
+                {label='Preset name',value=name~='' and name or FS.db.profiles.current,limit=32},
+                {label='Description (optional)',limit=256},
+                {label='Author (optional)',limit=64},
+                {label='Version (optional)',limit=32},
+            },function(presetName,description,author,version)
+                local code,message=P:ExportCommunity(presetName,description,author,version)
+                if not code then return false,message end
+                E:TextDialog('Community preset: '..presetName,code,true)
+                return true
+            end,'Export preset')
+        elseif r.kind=='communityImport' then
+            local name=text:match('^%s*(.-)%s*$'); if name=='' then name='Community preset' end
+            E:TextDialog('Import community preset: '..name,'',false,function(code) return P:ReviewCommunityImport(code) end,
+                function(review)
+                    local presetName=review.preset and review.preset.name or name
+                    return P:ImportSelected(presetName,review)
+                end,nil,true)
         elseif r.kind=='profile' then
             local review,message=P:ReviewSaved(r.name)
             if not review then self.status=message; return end
