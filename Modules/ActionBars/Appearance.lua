@@ -15,7 +15,7 @@ function A:StyleTile(tile,style,background)
         tile.styleTexture=tile:CreateTexture(nil,"BACKGROUND"); tile.styleTexture.ignoreInLayout=true; tile.styleTexture:SetAllPoints()
     end
     if tile.fsTileStyle~=style then
-        tile.styleTexture:SetTexture(path.."Tile-"..(self.art[style] or "Minimal")..".tga")
+        tile.styleTexture:SetTexture(path.."Tile-"..(self.art[style] or "Minimal")..".png")
         tile.fsTileStyle=style
     end
     tile.styleTexture:Show()
@@ -35,7 +35,7 @@ function A:StyleTray(plate,style,enabled)
         plate.styleTexture=plate:CreateTexture(nil,"BACKGROUND"); plate.styleTexture.ignoreInLayout=true; plate.styleTexture:SetAllPoints()
     end
     if plate.fsTrayStyle~=style then
-        plate.styleTexture:SetTexture(path.."Tray-"..(style=="Compact dock" and "Dock" or "Minimal")..".tga")
+        plate.styleTexture:SetTexture(path.."Tray-"..(style=="Compact dock" and "Dock" or "Minimal")..".png")
         plate.fsTrayStyle=style
     end
     local vertical=plate:GetHeight()>plate:GetWidth()

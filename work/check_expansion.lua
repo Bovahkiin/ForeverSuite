@@ -966,7 +966,7 @@ local old=Minimap; Minimap=CreateFrame('Frame',nil,UIParent); Minimap:SetSize(19
 MinimapCluster={BorderTop=CreateFrame('Frame',nil,UIParent),ZoneTextButton=CreateFrame('Button',nil,UIParent)}
 MinimapCompassTexture=Minimap:CreateTexture(nil,'OVERLAY'); MinimapCompassTexture:SetAlpha(.8)
 S.minimap=nil; S.mapRim=nil; S:Minimap()
-assert(S.mapRim.texture=='Interface\\AddOns\\ForeverSuite\\Assets\\Minimap\\00-Round.tga' and S.mapRim.point[2]==Minimap)
+assert(S.mapRim.texture=='Interface\\AddOns\\ForeverSuite\\Assets\\Minimap\\00-Round.png' and S.mapRim.point[2]==Minimap)
 assert(MinimapCompassTexture:GetAlpha()==0 and MinimapCluster.BorderTop:GetAlpha()==0 and MinimapCluster.ZoneTextButton:GetAlpha()==0)
 FS:SetModuleEnabled('Map',false); S:Minimap(); assert(MinimapCompassTexture:GetAlpha()==.8 and MinimapCluster.BorderTop:GetAlpha()==1)
 S.minimap:Hide(); S.mapRim:Hide(); S.minimap=nil; S.mapRim=nil; Minimap=old; MinimapCluster=nil; MinimapCompassTexture=nil; FS:SetModuleEnabled('Map',true)

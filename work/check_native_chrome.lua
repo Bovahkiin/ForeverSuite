@@ -653,7 +653,7 @@ S.minimap=nil; S.mapRim=nil; S:Minimap()
 local found={}
 for i,name in ipairs(FS.Themes.names) do
  FS.db.appearance.theme=name; S:Minimap()
- assert(S.mapRim.fsAsset:find(string.format('%02d-Round.tga',i),1,true))
+ assert(S.mapRim.fsAsset:find(string.format('%02d-Round.png',i),1,true))
  found[S.mapRim.fsAsset]=true
  assert(GetMinimapShape()=='ROUND' and f.mask=='custom-original-mask')
 end
@@ -661,7 +661,7 @@ local count=0; for _ in pairs(found) do count=count+1 end; assert(count==11 and 
 FS.db.map.minimapStyle='Dark Fantasy'; M:SettingsChanged()
 assert(S:IsSquareMinimap() and GetMinimapShape()=='SQUARE')
 assert(f.mask=='Interface\\Buttons\\WHITE8X8' and masks==1)
-assert(S.mapRim.fsAsset:find('Dark-Fantasy.tga',1,true) and S.minimap.fsMinimapFantasyFill:IsShown())
+assert(S.mapRim.fsAsset:find('Dark-Fantasy.png',1,true) and S.minimap.fsMinimapFantasyFill:IsShown())
 FS.db.appearance.theme='Ember Bastion'; S:Minimap()
 assert(S.mapRim.color[1]>S.mapRim.color[3] and S.minimap.fsMinimapFantasyEdge.color[1]>S.minimap.fsMinimapFantasyEdge.color[3])
 FS.db.appearance.theme='Glacial Prism'; S:Minimap()

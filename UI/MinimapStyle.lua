@@ -220,7 +220,7 @@ function S:ApplyMinimapFrame(enabled)
         self.mapRim=Minimap:CreateTexture(nil,"OVERLAY")
         self.mapRim.fsSuiteStyle=true; self.mapRim.ignoreInLayout=true
     end
-    local asset=root..(square and "Dark-Fantasy.tga" or string.format("%02d-Round.tga",FS.Themes:Current() or 0))
+    local asset=root..(square and "Dark-Fantasy.png" or string.format("%02d-Round.png",FS.Themes:Current() or 0))
     if self.mapRim.fsAsset~=asset then self.mapRim:SetTexture(asset); self.mapRim.fsAsset=asset end
     if square then self.mapRim:SetVertexColor(headerInk(1,1,1)) else self.mapRim:SetVertexColor(1,1,1,1) end
     self:PositionMinimapRim(); self.mapRim:SetShown(enabled)

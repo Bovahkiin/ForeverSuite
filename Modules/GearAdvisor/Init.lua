@@ -261,8 +261,8 @@ function G:Indicator(row)
     if not row or not T:Number(row.delta) then return '' end
     local tolerance=.000001*math.max(1,math.abs(row.score or 0),math.abs(row.base or 0))
     if math.abs(row.delta)<=tolerance then return '|cff999999-|r','Equal',.6,.6,.6 end
-    if row.delta>0 then return '|TInterface\\AddOns\\ForeverSuite\\Assets\\Indicators\\Gear-Up.tga:16:16|t','Upgrade',.2,1,.35 end
-    return '|TInterface\\AddOns\\ForeverSuite\\Assets\\Indicators\\Gear-Down.tga:16:16|t','Downgrade',1,.25,.25
+    if row.delta>0 then return '|TInterface\\AddOns\\ForeverSuite\\Assets\\Indicators\\Gear-Up.png:16:16|t','Upgrade',.2,1,.35 end
+    return '|TInterface\\AddOns\\ForeverSuite\\Assets\\Indicators\\Gear-Down.png:16:16|t','Downgrade',1,.25,.25
 end
 function G:Build()
     self.rows={}; local weights,scale=self:Weights()

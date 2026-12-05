@@ -1098,7 +1098,7 @@ Start with other action bar, unit frame and nameplate addons disabled. Copy the 
 ## v0.6.2 visual and protected-action checks
 
 1. Replace the complete addon folder, including UI/Fonts.lua, UI/Layout.lua,
-   Modules/Character and Assets/Menu/FantasyAtlas.tga, then reload.
+   Modules/Character and Assets/Menu/FantasyAtlas.png, then reload.
 2. Open each top-left main-menu icon twice. Each native window should open
    once and close normally without flickering or moving the bag bar.
 3. Open all six Character tabs; check the model, equipment tooltips/actions,

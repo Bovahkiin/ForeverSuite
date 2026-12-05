@@ -36,7 +36,7 @@ end
 function T:Asset(index,kind)
     local theme=assets[index]
     if not theme then theme={}; assets[index]=theme end
-    if not theme[kind] then theme[kind]=path..string.format("%02d",index).."-"..kind..".tga" end
+    if not theme[kind] then theme[kind]=path..string.format("%02d",index).."-"..kind..".png" end
     return theme[kind]
 end
 function T:Normalize()

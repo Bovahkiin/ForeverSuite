@@ -121,9 +121,9 @@ OUT.mkdir(parents=True,exist_ok=True)
 for index in range(len(icons.THEMES)+1):
     scene=scene_for(min(index,len(icons.THEMES)-1))
     if index == len(icons.THEMES):
-        dark_fantasy_frame(); name='Dark-Fantasy.tga'
+        dark_fantasy_frame(); name='Dark-Fantasy.png'
     else:
-        round_frame(index); name=f'{index:02d}-Round.tga'
+        round_frame(index); name=f'{index:02d}-Round.png'
     scene.render.filepath=str(OUT/name)
     bpy.ops.render.render(write_still=True)
     print('Rendered minimap frame:',name,flush=True)

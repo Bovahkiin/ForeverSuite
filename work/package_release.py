@@ -10,7 +10,7 @@ toc = (root / 'ForeverSuite.toc').read_text()
 version = re.search(r'^## Version: (.+)$', toc, re.M).group(1).strip()
 sources = [line.strip() for line in toc.splitlines() if line.strip() and not line.startswith('#')]
 files = ['ForeverSuite.toc', *sources]
-files += [str(path.relative_to(root)) for path in sorted((root / 'Assets').rglob('*.tga'))]
+files += [str(path.relative_to(root)) for path in sorted((root / 'Assets').rglob('*.png'))]
 files += [str(path.relative_to(root)) for path in sorted((root / 'Assets').rglob('*.ttf'))]
 files += ['README.md', 'CHANGELOG.md', 'COPYRIGHT.txt', 'LICENSE', 'Modules/TalentAdvisor/DATA_SOURCES.md', 'Modules/AuctionHouse/DATA_SOURCES.md']
 

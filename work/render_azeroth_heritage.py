@@ -126,7 +126,7 @@ def main():
     sheet = Image.new('RGBA', (1024, 1024))
     sheet.paste(sample, (0, 0))
     for name, image in (('Panel', panel), ('Button', button), ('Arrow', arrow), ('Preview', sheet)):
-        image.save(THEMES / f'11-{name}.tga')
+        image.save(THEMES / f'11-{name}.png')
     sample.convert('RGB').save(ROOT / '.previews' / '03-azeroth-heritage.png', optimize=True)
 
 

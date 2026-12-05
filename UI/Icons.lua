@@ -1,6 +1,6 @@
 local _, FS = ...
 
-FS.menuAtlas = "Interface\\AddOns\\ForeverSuite\\Assets\\Menu\\FantasyAtlas.tga"
+FS.menuAtlas = "Interface\\AddOns\\ForeverSuite\\Assets\\Menu\\FantasyAtlas.png"
 local CELL, COLUMNS, ATLAS_SIZE = 36, 27, 1024
 local names = {
     "Character", "Professions", "Spells", "Talents", "Achievements", "Quests",

@@ -56,6 +56,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     atlas = build(args.render_dir)
     root = Path(__file__).resolve().parents[1]
-    atlas.save(root / "Assets" / "Menu" / "FantasyAtlas.tga")
+    atlas.save(root / "Assets" / "Menu" / "FantasyAtlas.png")
     if args.preview:
         preview(atlas, args.preview)

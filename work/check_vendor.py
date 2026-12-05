@@ -875,7 +875,7 @@ Click(FindButton(tools,'Back to bags')); assert(not tools:IsShown())
 """
 checks['Logo shared across suite and addon notes remain compact'] = r"""
 local FS=ForeverSuite
-assert(FS.icon=='Interface\\AddOns\\ForeverSuite\\Assets\\Icon-FS.tga')
+assert(FS.icon=='Interface\\AddOns\\ForeverSuite\\Assets\\Icon-FS.png')
 assert(FS.minimapButton.normalTexture==FS.icon)
 """
 
@@ -1572,45 +1572,45 @@ print(f'PASS: {len(checks)} scenario groups')
 
 from PIL import Image
 for name in ('Up','Down'):
-    asset=Path('Assets/Indicators')/f'Gear-{name}.tga'
+    asset=Path('Assets/Indicators')/f'Gear-{name}.png'
     with Image.open(asset) as icon:
         assert icon.size==(32,32) and icon.mode=='RGBA'
         assert icon.getpixel((0,0))[3]==0
         assert icon.getchannel('A').getextrema()==(0,255)
-    assert asset.read_bytes()[2]==2
-print('PASS: colored upgrade and downgrade indicators use transparent uncompressed textures')
-with Image.open('Assets/Icon-FS.tga') as logo:
+    assert asset.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
+print('PASS: colored upgrade and downgrade indicators use transparent PNG textures')
+with Image.open('Assets/Icon-FS.png') as logo:
     assert logo.size == (256, 256) and logo.mode == 'RGBA'
     assert logo.getchannel('A').getextrema() == (0, 255)
     assert all(logo.getpixel(p)[3] == 0 for p in [(0,0),(255,0),(0,255),(255,255)])
-assert Path('Assets/Icon-FS.tga').read_bytes()[2] == 2, 'Runtime TGA must be uncompressed true-color'
+assert Path('Assets/Icon-FS.png').read_bytes()[:8]==b'\x89PNG\r\n\x1a\n', 'Runtime texture must be PNG'
 toc = Path('ForeverSuite.toc').read_text()
 assert f'## Version: {lua.eval("ForeverSuite.version")}' in toc
 assert '## Notes: Modular UI and everyday tools.' in toc
-assert '## IconTexture: Interface\\AddOns\\ForeverSuite\\Assets\\Icon-FS.tga' in toc
+assert '## IconTexture: Interface\\AddOns\\ForeverSuite\\Assets\\Icon-FS.png' in toc
 print('PASS: logo format, dimensions and addon-list metadata')
 
-with Image.open('Assets/Logo-wordmark.tga') as wordmark:
+with Image.open('Assets/Logo-wordmark.png') as wordmark:
     assert wordmark.size == (512,128) and wordmark.mode == 'RGBA'
     assert wordmark.getchannel('A').getextrema() == (0,255)
     assert all(wordmark.getpixel(p)[3] == 0 for p in [(0,0),(511,0),(0,127),(511,127)])
-assert Path('Assets/Logo-wordmark.tga').read_bytes()[2] == 2
+assert Path('Assets/Logo-wordmark.png').read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
 lua.execute("assert(ForeverSuite.window.logo.texture == ForeverSuite.logo)")
 print('PASS: wordmark alpha, texture format and central header integration')
 
-menu_icons = list(Path('Assets/Menu').glob('*.tga'))
+menu_icons = list(Path('Assets/Menu').glob('*.png'))
 assert len(menu_icons) == 17
 for icon in menu_icons:
     with Image.open(icon) as im:
         assert im.size == ((1024,1024) if icon.stem=='FantasyAtlas' else (64,64)) and im.mode == 'RGBA'
         assert im.getchannel('A').getextrema() == (0,255)
         assert im.getpixel((0,0))[3] == 0
-    assert icon.read_bytes()[2] == 2
+    assert icon.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
 from build_themed_icons import ATLAS, CELL, COLUMNS, ICONS, THEMES
 assert [name for name, *_ in THEMES] == ['Legacy', *lua.globals().ForeverSuite.Themes.names.values()]
 lua_icon_src = Path('UI/Icons.lua').read_text().split('local names = {', 1)[1].split('}', 1)[0]
 assert lua_icon_src.replace('"', '').replace(',', ' ').split() == list(ICONS)
-with Image.open('Assets/Menu/FantasyAtlas.tga') as atlas:
+with Image.open('Assets/Menu/FantasyAtlas.png') as atlas:
     for index in range(len(ICONS)):
         images = set()
         for theme in range(len(THEMES)):
@@ -1622,27 +1622,27 @@ with Image.open('Assets/Menu/FantasyAtlas.tga') as atlas:
         assert len(images) == len(THEMES)
 print('PASS: complete themed icon atlas with transparent corners and distinct styles')
 
-bar_art=list(Path('Assets/ActionBars').glob('*.tga'))
+bar_art=list(Path('Assets/ActionBars').glob('*.png'))
 assert len(bar_art)==6
 for asset in bar_art:
     with Image.open(asset) as im:
         assert im.mode=='RGBA' and im.size==((1024,128) if asset.stem.startswith('Tray') else (128,128))
         assert im.getpixel((0,0))[3]<40 and im.getchannel('A').getextrema()[1]==255
-    assert asset.read_bytes()[2]==2
-with Image.open('Assets/ActionBars/Tile-Gold.tga') as gold:
+    assert asset.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
+with Image.open('Assets/ActionBars/Tile-Gold.png') as gold:
     r,g,b,a=gold.getpixel((6,64)); assert r>g>b and a>200
     r,g,b,a=gold.getpixel((64,112)); assert b>r and g>r and a>200
-with Image.open('Assets/ActionBars/Tile-Dock.tga') as dock:
+with Image.open('Assets/ActionBars/Tile-Dock.png') as dock:
     r,g,b,a=dock.getpixel((64,121)); assert g>r+70 and b>r+70 and a>200
-print('PASS: six bar artwork textures have transparent corners, bevels, cyan accents and uncompressed RGBA format')
+print('PASS: six bar artwork textures have transparent corners, bevels, cyan accents and PNG RGBA format')
 
-theme_assets=list(Path('Assets/Themes').glob('*.tga'))
+theme_assets=list(Path('Assets/Themes').glob('*.png'))
 theme_count=len(lua.globals().ForeverSuite.Themes.names)
 assert len(theme_assets)==theme_count*4
 for i in range(1,theme_count+1):
     for kind in ('Panel','Button','Arrow','Preview'):
-        asset=Path('Assets/Themes')/f'{i:02d}-{kind}.tga'
-        assert asset.read_bytes()[2]==2, 'Theme textures must be uncompressed TGA'
+        asset=Path('Assets/Themes')/f'{i:02d}-{kind}.png'
+        assert asset.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n', 'Theme textures must be PNG'
         size=1024 if kind=='Preview' else 256 if kind=='Arrow' else 512
         with Image.open(asset) as im:
             assert im.mode=='RGBA' and im.size==(size,size)
@@ -1651,15 +1651,15 @@ for i in range(1,theme_count+1):
             else: assert im.getpixel((0,0))[3]==0
 print(f'PASS: all {theme_count} themes include valid panel, button, arrow and preview textures')
 
-minimap_frames=sorted(Path('Assets/Minimap').glob('*.tga'))
+minimap_frames=sorted(Path('Assets/Minimap').glob('*.png'))
 assert len(minimap_frames)==theme_count+2
 frames=set()
 for asset in minimap_frames:
-    assert asset.read_bytes()[2]==2
+    assert asset.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
     with Image.open(asset) as im:
         assert im.mode=='RGBA' and im.size==(256,256)
         assert im.getpixel((128,128))[3]==0 and im.getpixel((0,0))[3]==0
         assert im.getchannel('A').getextrema()==(0,255)
         frames.add(im.tobytes())
 assert len(frames)==len(minimap_frames)
-print('PASS: 13 distinct minimap frames use small uncompressed RGBA textures with transparent map centers')
+print('PASS: 13 distinct minimap frames use small PNG RGBA textures with transparent map centers')
