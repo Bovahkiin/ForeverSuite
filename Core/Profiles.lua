@@ -53,6 +53,8 @@ local function mergePersonal(key, current, other)
     return current
 end
 
+FS.MergePersonal = mergePersonal
+
 -- Upgrade to version 4: gather every personal list from all saved profiles into
 -- the one account-wide copy, then remove them from the profiles. Copies removed
 -- from profiles are kept in profiles.personalBackup so nothing is lost; the

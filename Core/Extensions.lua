@@ -346,6 +346,14 @@ function P:Export()
         data.extras.guildNotes={}; data.extras.recentGroups={}; data.extras.gatheringRuns=nil
         data.extras.runNotes=nil; data.extras.encounterLoot=nil
     end
+    -- Exports have always carried wishlists, checklists and routes. Those come from the
+    -- player's own lists now; the private lists above stay out.
+    if data.extras then
+        local private={guildNotes=true,recentGroups=true,gatheringRuns=true,runNotes=true,encounterLoot=true}
+        for key in pairs(FS.PersonalKeys) do
+            if not private[key] and FS.db.extras[key]~=nil then data.extras[key]=copy(FS.db.extras[key]) end
+        end
+    end
     for _,section in pairs(data) do if type(section)=="table" then section.history=nil end end
     -- The account library is shared separately; UI profiles must not expose build names.
     if data.talentAdvisor then data.talentAdvisor.selected='';data.talentAdvisor.activeBundle='' end
@@ -370,9 +378,22 @@ local function saveImport(self,name,data)
     local checked=copy(data)
     local saved=FS.db.profiles.saved
     if saved[name] and name~=FS.db.profiles.current then self:Backup(name,saved[name],"Before import") else self:Backup(FS.db.profiles.current,self:Snapshot(),"Before import") end
-    if checked.extras then for personal in pairs(FS.PersonalKeys) do checked.extras[personal]=nil end end
+    -- Personal lists from an import join the player's own lists. They are never stored in a profile.
+    local incomingPersonal=data.personalLists or {}
+    checked.personalLists=nil
+    if checked.extras then
+        for key in pairs(FS.PersonalKeys) do
+            if checked.extras[key]~=nil and incomingPersonal[key]==nil then incomingPersonal[key]=checked.extras[key] end
+            checked.extras[key]=nil
+        end
+    end
     for key,section in pairs(checked) do if type(section)=='table' and type(FS.db[key])=='table' and FS.db[key].history and not section.history then section.history=copy(FS.db[key].history) end end
-    saved[name]=copy(checked); return self:Load(name)
+    saved[name]=copy(checked)
+    local loaded=self:Load(name)
+    if loaded then
+        for key,value in pairs(incomingPersonal) do FS.db.extras[key]=FS.MergePersonal(key,FS.db.extras[key],value) end
+    end
+    return loaded
 end
 function P:Import(name,data)
     local ok,code=pcall(E.Encode,E,{format=1,settings=data})
@@ -407,13 +428,17 @@ function P:ReviewSections(incoming,unchanged)
     if migrated==false then return nil,"This profile could not be upgraded to the current settings format." end
     incoming.schemaVersion=nil
     local sections={}
+    local personalLists
     for key,value in pairs(incoming) do
         local current=baseline[key]
         if type(value)=="table" then
             value.history=type(current)=="table" and copy(current.history) or nil
             if type(FS.defaults[key])=="table" then FS:ApplyDefaults(value,FS.defaults[key]) end
             -- Personal lists never belong to a profile; compare and apply without them.
-            if key=="extras" then for personal in pairs(FS.PersonalKeys) do value[personal]=nil end end
+            if key=="extras" then
+                personalLists={}
+                for personal in pairs(FS.PersonalKeys) do personalLists[personal]=value[personal]; value[personal]=nil end
+            end
         end
         if not sameValue(current,value) then
             local changes={}
@@ -431,7 +456,7 @@ function P:ReviewSections(incoming,unchanged)
     end
     if #sections==0 then return nil,unchanged end
     table.sort(sections,function(a,b) return a.key<b.key end)
-    return {incoming=incoming,sections=sections,selected={},profile=FS.db.profiles.current},
+    return {incoming=incoming,sections=sections,selected={},profile=FS.db.profiles.current,personalLists=personalLists},
         "Compared with your active profile. Select the sections to copy into the named profile."
 end
 
@@ -453,6 +478,7 @@ function P:ImportSelected(name,review)
     end
     if not included then return false,"Select at least one section." end
     if not self:Allowed() then return false,"Finish your current action before applying the profile." end
+    data.personalLists=review.personalLists
     return saveImport(self,name,data)
 end
 function P:RestoreBackup(index)
