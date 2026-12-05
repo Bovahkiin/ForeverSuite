@@ -35,6 +35,5 @@ Thumbs.db
 !/work/Test-Addon.cmd
 *.blend
 *.blend1
-/Assets/**/*.png
 /Assets/**/*.md
 /Modules/README.md
