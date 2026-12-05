@@ -370,13 +370,7 @@ local function saveImport(self,name,data)
     local checked=copy(data)
     local saved=FS.db.profiles.saved
     if saved[name] and name~=FS.db.profiles.current then self:Backup(name,saved[name],"Before import") else self:Backup(FS.db.profiles.current,self:Snapshot(),"Before import") end
-    if checked.extras then
-        checked.extras.guildNotes=copy(FS.db.extras.guildNotes)
-        checked.extras.recentGroups=copy(FS.db.extras.recentGroups)
-        checked.extras.gatheringRuns=copy(FS.db.extras.gatheringRuns)
-        checked.extras.runNotes=copy(FS.db.extras.runNotes)
-        checked.extras.encounterLoot=copy(FS.db.extras.encounterLoot)
-    end
+    if checked.extras then for personal in pairs(FS.PersonalKeys) do checked.extras[personal]=nil end end
     for key,section in pairs(checked) do if type(section)=='table' and type(FS.db[key])=='table' and FS.db[key].history and not section.history then section.history=copy(FS.db[key].history) end end
     saved[name]=copy(checked); return self:Load(name)
 end
@@ -417,14 +411,9 @@ function P:ReviewSections(incoming,unchanged)
         local current=baseline[key]
         if type(value)=="table" then
             value.history=type(current)=="table" and copy(current.history) or nil
-            if key=="extras" then
-                value.guildNotes=copy(FS.db.extras.guildNotes)
-                value.recentGroups=copy(FS.db.extras.recentGroups)
-                value.gatheringRuns=copy(FS.db.extras.gatheringRuns)
-                value.runNotes=copy(FS.db.extras.runNotes)
-                value.encounterLoot=copy(FS.db.extras.encounterLoot)
-            end
             if type(FS.defaults[key])=="table" then FS:ApplyDefaults(value,FS.defaults[key]) end
+            -- Personal lists never belong to a profile; compare and apply without them.
+            if key=="extras" then for personal in pairs(FS.PersonalKeys) do value[personal]=nil end end
         end
         if not sameValue(current,value) then
             local changes={}
