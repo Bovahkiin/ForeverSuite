@@ -1,8 +1,8 @@
 local _,FS=...
 FS.patchNotes={
-    {version="1.0.17",lines={
-        "Smaller download: runtime textures are now compressed PNGs, about 84 percent smaller, with no visual change.",
-        "Faster offline checks before each release.",
+    {version="1.0.18",lines={
+        "Personal lists such as guild favorites, notes, wishlists and routes now stay with your character when you switch profiles.",
+        "Importing a profile merges its personal lists into yours instead of replacing them. Use /fs restore lists to add back lists from the upgrade.",
     }},
 }
 function FS:ShowUpdateNotesOnLogin()

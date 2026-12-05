@@ -1,3 +1,11 @@
+# 1.0.18 - 2026-12-05
+
+- Keeps personal lists with your character instead of each profile: guild favorites, guild notes, wishlists, checklists, routes, the waypoint queue and run history no longer change when you switch profiles.
+- Profile exports keep their wishlists, checklists and routes. Private notes, run notes, encounter loot, recent groups and gathering history are still left out.
+- Importing a profile merges its personal lists into yours instead of replacing them, and the imported profile itself never stores them.
+- Upgrading settings moves personal lists out of every saved profile into one shared copy. The previous per-profile copies are kept, and `/fs restore lists` adds them back if anything is missing.
+- Discord release announcements mention everyone only for minor releases such as 1.1.0 by default. Patch releases are announced without the ping.
+
 # 1.0.17 - 2026-12-05
 
 - Reduces the addon download size by about 84 percent: every runtime texture is now a compressed PNG instead of an uncompressed TGA file, with no visual change.
