@@ -2,7 +2,9 @@
 from pathlib import Path
 import os
 import sys
+import time
 import zipfile
+_t_start = time.perf_counter()
 package_dir = Path('work/python-packages').resolve()
 sys.path.insert(0, str(package_dir))
 try:
@@ -24,16 +26,22 @@ files = [line.strip() for line in (root/'ForeverSuite.toc').read_text().splitlin
          if line.strip() and not line.startswith('#')]
 lua = LuaRuntime(unpack_returned_tuples=True)
 lua.execute(r'''
-TEST = { timers = {}, frames = {}, now = 0, money = 1000000, bags = {}, data = {}, merchant = {}, buyback = {},
+TEST = { timers = {}, frames = {}, childrenByParent = {}, now = 0, money = 1000000, bags = {}, data = {}, merchant = {}, buyback = {},
     actions = {}, delay = 0.25, guid = 0, repair = 0, guildMoney = 1000000, guildAllowance = 1000000 }
 local function copy(t) local v = {}; for k,x in pairs(t) do v[k] = x end; return v end
 function After(delay, action)
-    table.insert(TEST.timers, {at = TEST.now + delay, action = action})
+    local at = TEST.now + delay
+    local list = TEST.timers
+    local lo, hi = 1, #list + 1
+    while lo < hi do
+        local mid = math.floor((lo + hi) / 2)
+        if list[mid].at < at then lo = mid + 1 else hi = mid end
+    end
+    table.insert(list, lo, {at = at, action = action})
 end
 function Drain()
     local steps = 0
     while #TEST.timers > 0 do
-        table.sort(TEST.timers, function(a,b) return a.at < b.at end)
         local timer = table.remove(TEST.timers, 1)
         TEST.now = timer.at
         timer.action()
@@ -117,7 +125,19 @@ function M:GetCenter() return 500,400 end
 function M:GetID() return self.id end
 function M:GetBagID() return self.bag end
 function M:GetParent() return self.parent end
-function M:SetParent(parent) assert(not TEST.combat); self.parent=parent end
+function M:SetParent(parent)
+    assert(not TEST.combat)
+    local old=self.parent
+    if type(old)=='table' then
+        local list=TEST.childrenByParent[old]
+        if list then for i,f in ipairs(list) do if f==self then table.remove(list,i); break end end end
+    end
+    self.parent=parent
+    if type(parent)=='table' then
+        TEST.childrenByParent[parent]=TEST.childrenByParent[parent] or {}
+        table.insert(TEST.childrenByParent[parent],self)
+    end
+end
 function M:SetFont(path,size,flags) self.font={path,size,flags} end
 function M:GetStringHeight()
     local _,size=self:GetFont()
@@ -131,11 +151,13 @@ function M:GetObjectType() return self.kind end
 function M:GetDrawLayer() return self.layer or 'ARTWORK' end
 function M:SetDrawLayer(layer,sublevel) self.layer=layer; self.sublevel=sublevel end
 function M:GetRegions()
-    local result={}; for _,f in ipairs(TEST.frames) do if f.parent==self and (f.kind=='Texture' or f.kind=='FontString') then result[#result+1]=f end end
+    local result={}; local list=TEST.childrenByParent[self]
+    if list then for _,f in ipairs(list) do if f.kind=='Texture' or f.kind=='FontString' then result[#result+1]=f end end end
     return unpack(result)
 end
 function M:GetChildren()
-    local result={}; for _,f in ipairs(TEST.frames) do if f.parent==self and f.kind~='Texture' and f.kind~='FontString' then result[#result+1]=f end end
+    local result={}; local list=TEST.childrenByParent[self]
+    if list then for _,f in ipairs(list) do if f.kind~='Texture' and f.kind~='FontString' then result[#result+1]=f end end end
     return unpack(result)
 end
 function M:Click(mouse)
@@ -232,6 +254,10 @@ function CreateFrame(kind,name,parent,template)
     end
     if name then _G[name] = f end
     TEST.frames[#TEST.frames+1] = f
+    if type(parent)=='table' then
+        TEST.childrenByParent[parent]=TEST.childrenByParent[parent] or {}
+        table.insert(TEST.childrenByParent[parent], f)
+    end
     return f
 end
 UIParent = CreateFrame('Frame'); UIParent:SetSize(1920,1080)
@@ -473,7 +499,8 @@ end
 function Open() ForeverSuite.modules.Vendor:OpenMerchant(); Drain() end
 function Click(frame) assert(frame:GetScript('OnClick'),'Missing click'); frame:GetScript('OnClick')(frame) end
 function FindButton(parent,text)
-    for _,frame in ipairs(TEST.frames) do if frame.parent==parent and frame.kind=='Button' and frame.text==text then return frame end end
+    local list=TEST.childrenByParent[parent]
+    if list then for _,frame in ipairs(list) do if frame.kind=='Button' and frame.text==text then return frame end end end
     error('Button not found: '..text)
 end
 ''')
@@ -486,6 +513,7 @@ for file in files:
 lua.execute("ForeverSuite.Style.events:GetScript('OnEvent')(ForeverSuite.Style.events,'ADDON_LOADED','ForeverSuite')")
 lua.execute("ForeverSuite.events:GetScript('OnEvent')(ForeverSuite.events,'ADDON_LOADED','ForeverSuite'); Drain()")
 print(f'PASS: Lua 5.1 syntax and startup in TOC order ({len(files)} files)')
+print(f'TIMING: lua env + addon startup: {time.perf_counter() - _t_start:.2f}s')
 
 catalog_folder = root/'ForeverSuite_GearData'
 catalog_toc = (catalog_folder/'ForeverSuite_GearData.toc').read_text(encoding='utf-8')
@@ -1518,58 +1546,34 @@ FS:SetModuleEnabled('Character',false); assert(original:IsMouseEnabled())
 FS:SetModuleEnabled('Character',true); assert(not original:IsMouseEnabled())
 C_PaperDollInfo=nil
 """
-for section in Path('work/check_expansion.lua').read_text().split('-- TEST: ')[1:]:
-    title, script = section.split('\n', 1)
-    checks[title] = 'do\n' + script + '\nend'
-for section in Path('work/check_trail.lua').read_text().split('-- TEST: ')[1:]:
-    title, script = section.split('\n', 1)
-    checks[title] = 'do\n' + script + '\nend'
-for section in Path('work/check_native_chrome.lua').read_text().split('-- TEST: ')[1:]:
-    title, script = section.split('\n', 1)
-    checks[title] = 'do\n' + script + '\nend'
+_check_files = ['work/check_expansion.lua', 'work/check_trail.lua', 'work/check_native_chrome.lua',
+                'work/check_extensions.lua', 'work/check_systems.lua', 'work/check_services.lua',
+                'work/check_beginner.lua', 'work/check_talents.lua', 'work/check_111.lua',
+                'work/check_context.lua', 'work/check_loot_feed.lua']
+_blocks = [('inline checks', 0)]
+for _cf in _check_files:
+    _start = len(checks)
+    for section in Path(_cf).read_text().split('-- TEST: ')[1:]:
+        title, script = section.split('\n', 1)
+        checks[title] = 'do\n' + script + '\nend'
+    _blocks.append((Path(_cf).stem, _start))
 
-for section in Path('work/check_extensions.lua').read_text().split('-- TEST: ')[1:]:
-    title, script = section.split('\n', 1)
-    checks[title] = 'do\n' + script + '\nend'
-
-for section in Path('work/check_systems.lua').read_text().split('-- TEST: ')[1:]:
-    title, script = section.split('\n', 1)
-    checks[title] = 'do\n' + script + '\nend'
-
-for section in Path('work/check_services.lua').read_text().split('-- TEST: ')[1:]:
-    title, script = section.split('\n', 1)
-    checks[title] = 'do\n' + script + '\nend'
-
-for section in Path('work/check_beginner.lua').read_text().split('-- TEST: ')[1:]:
-    title, script = section.split('\n', 1)
-    checks[title] = 'do\n' + script + '\nend'
-
-for section in Path('work/check_talents.lua').read_text().split('-- TEST: ')[1:]:
-    title, script = section.split('\n', 1)
-    checks[title] = 'do\n' + script + '\nend'
-
-for section in Path('work/check_111.lua').read_text().split('-- TEST: ')[1:]:
-    title, script = section.split('\n', 1)
-    checks[title] = 'do\n' + script + '\nend'
-
-for section in Path('work/check_context.lua').read_text().split('-- TEST: ')[1:]:
-    title, script = section.split('\n', 1)
-    checks[title] = 'do\n' + script + '\nend'
-
-for section in Path('work/check_loot_feed.lua').read_text().split('-- TEST: ')[1:]:
-    title, script = section.split('\n', 1)
-    checks[title] = 'do\n' + script + '\nend'
-
-for name, script in checks.items():
-    try:
-        lua.execute(script)
-        print('PASS:', name)
-    except Exception:
-        print('FAIL:', name)
-        raise
+_items = list(checks.items())
+_bounds = [start for _, start in _blocks] + [len(_items)]
+for _bi, (_label, _start) in enumerate(_blocks):
+    _tb = time.perf_counter()
+    for name, script in _items[_start:_bounds[_bi + 1]]:
+        try:
+            lua.execute(script)
+            print('PASS:', name)
+        except Exception:
+            print('FAIL:', name)
+            raise
+    print(f'TIMING: {_label}: {time.perf_counter() - _tb:.2f}s ({_bounds[_bi + 1] - _start} checks)')
 lua.execute('Drain()')
 print(f'PASS: {len(checks)} scenario groups')
 
+_t_art = time.perf_counter()
 from PIL import Image
 for name in ('Up','Down'):
     asset=Path('Assets/Indicators')/f'Gear-{name}.png'
@@ -1663,3 +1667,5 @@ for asset in minimap_frames:
         frames.add(im.tobytes())
 assert len(frames)==len(minimap_frames)
 print('PASS: 13 distinct minimap frames use small PNG RGBA textures with transparent map centers')
+print(f'TIMING: artwork checks: {time.perf_counter() - _t_art:.2f}s')
+print(f'TIMING: TOTAL {time.perf_counter() - _t_start:.2f}s')
