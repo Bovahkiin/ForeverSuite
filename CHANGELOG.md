@@ -1,3 +1,8 @@
+# 1.0.17 - 2026-12-05
+
+- Reduces the addon download size by about 84 percent: every runtime texture is now a compressed PNG instead of an uncompressed TGA file, with no visual change.
+- Speeds up the offline check harness that validates changes before each release.
+
 # 1.0.16 - 2026-11-29
 
 - Fixes the Vault inventory layout so the category sidebar stops above item details and page controls, even with large text or merchant actions visible.

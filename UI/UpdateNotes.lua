@@ -1,8 +1,8 @@
 local _,FS=...
 FS.patchNotes={
-    {version="1.0.16",lines={
-        "Vault categories now leave room for item details and page controls.",
-        "See the new ForeverSuite previews on our project pages.",
+    {version="1.0.17",lines={
+        "Smaller download: runtime textures are now compressed PNGs, about 84 percent smaller, with no visual change.",
+        "Faster offline checks before each release.",
     }},
 }
 function FS:ShowUpdateNotesOnLogin()
