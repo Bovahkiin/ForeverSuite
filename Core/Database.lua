@@ -11,7 +11,7 @@ local _, FS = ...
 -- once, in order, on the raw saved table before defaults are applied. If one
 -- fails, the data is restored, the old version stays stamped and the failure is
 -- listed by /fs errors.
-FS.schemaVersion = 3
+FS.schemaVersion = 4
 FS.migrationStores = {}
 local MAX_BACKUPS = 5
 local NOT_IN_BACKUP = { profiles = true, patchLog = true, setup = true, compatibility = true }

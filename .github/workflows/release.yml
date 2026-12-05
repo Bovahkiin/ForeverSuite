@@ -42,6 +42,10 @@ jobs:
           python work/check_release_pipeline.py
       - name: Run addon checks
         run: python -u work/check_vendor.py
+      - name: Install Lua 5.1 for the talent data check
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
+      - name: Check talent catalogs and guide builds
+        run: lua5.1 work/validate_talents.lua
       - name: Package the addon
         id: package
         run: python work/build_github_release.py

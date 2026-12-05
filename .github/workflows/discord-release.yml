@@ -10,6 +10,11 @@ on:
       tag:
         required: true
         type: string
+      ping_everyone:
+        description: "true, false or auto (auto pings only for minor releases such as v1.1.0)"
+        required: false
+        type: string
+        default: "auto"
     secrets:
       DISCORD_RELEASE_WEBHOOK:
         required: true
@@ -28,7 +33,7 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.tag }}
-          PING_EVERYONE: "true"
+          PING_EVERYONE: ${{ inputs.ping_everyone || 'auto' }}
 
         run: |
           python3 - <<'PY'
@@ -140,10 +145,13 @@ jobs:
               download = f"[View release downloads]({url})"
 
           # Optional everyone notification
-          ping = (
-              os.environ.get("PING_EVERYONE", "false")
-              .lower() == "true"
-          )
+          # "true" always pings, "false" never does, "auto" (the default) pings
+          # only for minor releases such as v1.1.0, not for patch releases.
+          ping_mode = os.environ.get("PING_EVERYONE", "auto").strip().lower()
+          if ping_mode == "auto":
+              ping = re.fullmatch(r"v?\d+\.\d+\.0", version) is not None
+          else:
+              ping = ping_mode == "true"
 
           # Build Discord embed
           embed = {

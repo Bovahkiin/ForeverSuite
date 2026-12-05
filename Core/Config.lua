@@ -21,6 +21,11 @@ SlashCmdList.FOREVERSUITE = function(message)
     if type(message)=="string" and message:lower():match("^%s*help%s*$") then FS.Beginner:ShowRecovery(); return end
     if type(message)=="string" and message:lower():match("^%s*tour%s*$") then FS.Beginner:ShowTour(); return end
     if type(message)=="string" and message:lower():match("^%s*addons%s*$") then FS.Compatibility:Show(); return end
+    if type(message)=="string" and message:lower():match("^%s*restore%s+lists%s*$") then
+        if FS.initialized and FS.modules.Profiles:RestorePersonalLists() then FS:Print("Personal lists from the upgrade backup were added back. Nothing you have now was removed.")
+        else FS:Print("No upgrade backup of personal lists was found.") end
+        return
+    end
     if type(message)=="string" and message:lower():match("^%s*errors%s*$") then
         if not FS.runtimeErrors or #FS.runtimeErrors==0 then FS:Print("No blocked addon actions recorded this session.") end
         for _,line in ipairs(FS.runtimeErrors or {}) do FS:Print(line) end

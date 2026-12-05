@@ -482,7 +482,8 @@ for name,count in pairs(calls) do assert(count==1,name) end
 
 -- TEST: Saved-data migrations run once in order, restore data on failure and leave newer data untouched
 local FS=ForeverSuite
-assert(FS.schemaVersion==3 and FS.db.schemaVersion==3 and next(FS.migrations)==nil and FS.defaults.schemaVersion==3)
+local __realPersonal=FS.migrations[4]; FS.migrations[4]=nil; FS.schemaVersion=3
+assert(FS.schemaVersion==3 and FS.db.schemaVersion==4 and next(FS.migrations)==nil and FS.defaults.schemaVersion==4)
 local order={}
 FS:RegisterMigration(4,'first',function(d) order[#order+1]=4; d.added=1 end)
 FS:RegisterMigration(5,'second',function(d) order[#order+1]=5; d.added=d.added+1 end)
@@ -513,9 +514,10 @@ sections,message=P:ReviewSections({schemaVersion=3,gear={}},'same')
 assert(sections==nil and message:find('could not be upgraded',1,true))
 FS.schemaVersion=3
 for key in pairs(FS.migrations) do FS.migrations[key]=nil end
-
+FS.migrations[4]=__realPersonal; FS.schemaVersion=4
 -- TEST: Loading the database upgrades older saved data, keeps a backup and reports a failed upgrade
 local FS=ForeverSuite
+local __realPersonal=FS.migrations[4]; FS.migrations[4]=nil; FS.schemaVersion=3
 local count=#(ForeverSuiteDB.profiles.backups or {}); local errorsBefore=#(FS.runtimeErrors or {})
 FS.schemaVersion=4; FS:RegisterMigration(4,'probe',function(d) d.probe=true end)
 ForeverSuiteDB.schemaVersion=3; FS:InitializeDatabase()
@@ -531,9 +533,10 @@ ForeverSuiteDB.schemaVersion=9; FS:InitializeDatabase(); assert(FS.db.schemaVers
 FS.migrations[4]=nil; FS.schemaVersion=3; ForeverSuiteDB.schemaVersion=3; FS.migrationFailure=nil; FS.newerData=nil
 table.remove(FS.runtimeErrors); if #FS.runtimeErrors==0 then FS.runtimeErrors=nil end
 FS:InitializeDatabase(); assert(FS.db.schemaVersion==3 and #FS.db.profiles.backups==count)
-
+FS.migrations[4]=__realPersonal; FS.schemaVersion=4
 -- TEST: A separate saved table registers its own migration store with its own version and backup hook
 local FS=ForeverSuite
+local __realPersonal=FS.migrations[4]; FS.migrations[4]=nil; FS.schemaVersion=3
 assert(FS.migrationStores.db and FS.migrations==FS.migrationStores.db.migrations and next(FS.migrations)==nil)
 local owner,calls={schemaVersion=2},{}
 local migrations=FS:RegisterMigrationStore('probeStore',owner,'schemaVersion',1,'Probe data',function(data,before,from,target)
@@ -558,7 +561,7 @@ table.remove(FS.runtimeErrors); if #FS.runtimeErrors==0 then FS.runtimeErrors=ni
 local newer={schemaVersion=5}; assert(FS:MigrateData(newer,nil,'probeStore')=='newer' and newer.schemaVersion==5)
 FS.migrationStores.probeStore=nil
 assert(FS.migrationStores.probeStore==nil and next(FS.migrations)==nil and FS.schemaVersion==3)
-
+FS.migrations[4]=__realPersonal; FS.schemaVersion=4
 -- TEST: DataHub starts empty, imports the old character stock once and leaves it untouched
 local FS,H=ForeverSuite,ForeverSuite.Hub
 local savedHub,savedStock=ForeverSuiteHub,ForeverSuiteStock
@@ -618,7 +621,7 @@ assert(ForeverSuiteHub.schemaVersion==3 and ForeverSuiteHub.backup.from==2 and F
 FS.migrationStores.hub.migrations[2]=nil; FS.migrationStores.hub.migrations[3]=nil
 H.schemaVersion=1; H.locked=nil; FS.runtimeErrors=savedErrors
 ForeverSuiteHub,ForeverSuiteStock=savedHub,savedStock
-assert(next(FS.migrationStores.hub.migrations)==nil and next(FS.migrations)==nil)
+assert(next(FS.migrationStores.hub.migrations)==nil and FS.migrations[4]~=nil)
 
 -- TEST: DataHub records level, class, faction and last seen without counting as a character-stock record
 local FS,H=ForeverSuite,ForeverSuite.Hub
@@ -659,6 +662,7 @@ ForeverSuiteDB=saved; FS:InitializeDatabase(); assert(not FS.databaseReadOnly an
 
 -- TEST: Failed database upgrades preserve raw saved settings while the session uses a temporary copy
 ResetTest(); local FS=ForeverSuite
+local __realPersonal=FS.migrations[4]; FS.migrations[4]=nil; FS.schemaVersion=3
 local saved,errorsBefore=ForeverSuiteDB,#(FS.runtimeErrors or {})
 local raw={schemaVersion=3,language='original',bags={uiVersion=77},marker={keep=7}}
 FS.schemaVersion=4
@@ -669,10 +673,12 @@ assert(raw.setup==nil and raw.language=='original' and raw.bags.uiVersion==77)
 FS.db.marker.keep=8; FS.modules.Profiles:PersistCurrent(); assert(raw.marker.keep==7 and raw.profiles==nil)
 FS.migrations[4]=nil; FS.schemaVersion=3; FS.migrationFailure=nil
 while #(FS.runtimeErrors or {})>errorsBefore do table.remove(FS.runtimeErrors) end
+FS.migrations[4]=__realPersonal; FS.schemaVersion=4
 ForeverSuiteDB=saved; FS:InitializeDatabase(); assert(not FS.databaseReadOnly)
-
+FS.migrations[4]=__realPersonal; FS.schemaVersion=4
 -- TEST: Direct profile loading rejects newer or failed migrations before replacing the active settings
 ResetTest(); local FS=ForeverSuite; local P=FS.modules.Profiles
+local __realPersonal=FS.migrations[4]; FS.migrations[4]=nil; FS.schemaVersion=3
 local active=FS.db; local current=active.profiles.current; local saved=ForeverSuiteDB
 active.profiles.saved.Future={schemaVersion=99,gear={enabled=false}}
 assert(P:Load('Future')==false and FS.db==active and ForeverSuiteDB==saved and active.profiles.current==current)
@@ -685,9 +691,10 @@ local runs=0; FS.migrations[4].run=function(data) runs=runs+1; data.upgraded=tru
 assert(P:Load('Broken')==true and FS.db.schemaVersion==4 and FS.db.upgraded and runs==1)
 FS.schemaVersion=3; FS.migrations[4]=nil; FS.migrationFailure=nil
 while #(FS.runtimeErrors or {})>errorsBefore do table.remove(FS.runtimeErrors) end
+FS.migrations[4]=__realPersonal; FS.schemaVersion=4
 ForeverSuiteDB=saved; saved.profiles.saved.Future=nil; saved.profiles.saved.Broken=nil; saved.profiles.current=current
 FS:InitializeDatabase()
-
+FS.migrations[4]=__realPersonal; FS.schemaVersion=4
 -- TEST: Read-only DataHub records cannot be repaired trimmed or deleted through Character stock
 ResetTest(); local FS=ForeverSuite; local H=FS.Hub; local W=FS.modules.Workbench
 local saved=ForeverSuiteHub
@@ -734,3 +741,50 @@ fire('PLAYER_ENTERING_WORLD'); fire('PLAYER_LEVEL_UP',14)
 assert(record.lastSeen==4000 and record.class=='MAGE' and record.level==14)
 H.locked=true; stamp=5000; fire('PLAYER_ENTERING_WORLD'); assert(record.lastSeen==4000); H.locked=nil
 ForeverSuiteHub,UnitName,GetNormalizedRealmName,UnitLevel,UnitClass,UnitFactionGroup,time=oldHub,oldName,oldRealm,oldLevel,oldClass,oldFaction,oldTime
+
+-- TEST: Personal lists stay with the player when switching profiles
+local FS=ForeverSuite; local P=FS.modules.Profiles
+local current=FS.db.profiles.current
+FS.db.extras.guildFavorites['Keep-Realm']=true
+assert(P:Save(current))
+assert(P:Save('PersonalTestOther') and P:Load('PersonalTestOther'))
+assert(FS.db.extras.guildFavorites['Keep-Realm'])
+FS.db.extras.guildFavorites['Other-Realm']=true
+assert(P:Load(current))
+assert(FS.db.extras.guildFavorites['Keep-Realm'] and FS.db.extras.guildFavorites['Other-Realm'])
+assert(FS.db.profiles.saved[current].extras.guildFavorites==nil and FS.db.profiles.saved.PersonalTestOther.extras.guildFavorites==nil)
+FS.db.extras.guildFavorites['Keep-Realm']=nil; FS.db.extras.guildFavorites['Other-Realm']=nil
+FS.db.profiles.saved.PersonalTestOther=nil
+
+-- TEST: Upgrade merges personal lists from every profile, keeps the newest timed record and a restorable copy
+local FS=ForeverSuite
+local data={schemaVersion=3,extras={guildFavorites={Live=true},guildNotes={shared={note='new',time=200}}},
+  profiles={current='A',backups={},saved={
+    A={schemaVersion=3,extras={guildFavorites={A1=true},guildNotes={shared={note='old',time=100},onlyA={note='a',time=5}},wishlist={[1]={name='x'}},waypointQueue={{x=1}},keywords={'dragon'}}},
+    B={schemaVersion=3,extras={guildFavorites={B1=true},guildNotes={shared={note='oldest',time=50}},wishlist={[2]={name='y'}}}},
+    C={schemaVersion=3,extras={guildNotes={shared={note='newest',time=300}}}}}}}
+local ok=FS:MigrateData(data,4)
+assert(ok==true and data.schemaVersion==4)
+local ex=data.extras
+assert(ex.guildFavorites.Live and ex.guildFavorites.A1 and ex.guildFavorites.B1)
+assert(ex.guildNotes.shared.note=='newest' and ex.guildNotes.onlyA.note=='a')
+assert(ex.wishlist[1] and ex.wishlist[2] and ex.waypointQueue[1].x==1)
+assert(data.profiles.saved.A.extras.guildFavorites==nil and data.profiles.saved.A.extras.keywords[1]=='dragon')
+assert(data.profiles.saved.B.extras.wishlist==nil and data.profiles.saved.C.extras.guildNotes==nil)
+local kept=data.profiles.personalBackup.lists
+assert(kept.A.guildNotes.shared.note=='old' and kept.B.guildFavorites.B1 and kept.C.guildNotes.shared.note=='newest')
+assert(FS:MigrateData(data,4)==true and data.extras.guildNotes.shared.note=='newest')
+
+-- TEST: An imported or single profile never carries personal lists
+local FS=ForeverSuite
+local incoming={schemaVersion=3,extras={guildFavorites={X=true},palette='Original'}}
+assert(FS:MigrateData(incoming,4)==true)
+assert(incoming.extras.guildFavorites==nil and incoming.extras.palette=='Original')
+
+-- TEST: Restore adds back lists from the upgrade backup and removes nothing the player has now
+local FS=ForeverSuite; local P=FS.modules.Profiles
+local savedBackup=FS.db.profiles.personalBackup
+FS.db.profiles.personalBackup={lists={A={wishlist={[9]={name='back'}}}}}
+FS.db.extras.wishlist[8]={name='now'}
+assert(P:RestorePersonalLists()==true and FS.db.extras.wishlist[9] and FS.db.extras.wishlist[8])
+FS.db.profiles.personalBackup=savedBackup; FS.db.extras.wishlist[8]=nil; FS.db.extras.wishlist[9]=nil

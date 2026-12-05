@@ -18,6 +18,7 @@ Thumbs.db
 !/work/prepare_talent_sources.py
 !/work/check_expansion.lua
 !/work/check_trail.lua
+!/work/validate_talents.lua
 !/work/check_native_chrome.lua
 !/work/check_extensions.lua
 !/work/check_systems.lua

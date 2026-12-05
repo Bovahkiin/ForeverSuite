@@ -2,14 +2,18 @@
 setlocal
 pushd "%~dp0.."
 set "FS_TEST_PYTHON=%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
-if not exist "%FS_TEST_PYTHON%" (
-    echo The bundled Python runtime was not found. Open this project in Codex to run the checks.
+set "FS_RUN="
+if exist "%FS_TEST_PYTHON%" set "FS_RUN="%FS_TEST_PYTHON%""
+if not defined FS_RUN where python >nul 2>&1 && set "FS_RUN=python"
+if not defined FS_RUN where py >nul 2>&1 && set "FS_RUN=py -3"
+if not defined FS_RUN (
+    echo Python 3 was not found. Install it from python.org, or open this project in Codex.
     if not "%~1"=="--no-pause" pause
     popd
     exit /b 1
 )
 echo Testing ForeverSuite without starting World of Warcraft...
-"%FS_TEST_PYTHON%" "work\check_vendor.py"
+%FS_RUN% "work\check_vendor.py"
 set "FS_TEST_RESULT=%ERRORLEVEL%"
 echo.
 if "%FS_TEST_RESULT%"=="0" (

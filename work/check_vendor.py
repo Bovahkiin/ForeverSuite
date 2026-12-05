@@ -1550,6 +1550,10 @@ _check_files = ['work/check_expansion.lua', 'work/check_trail.lua', 'work/check_
                 'work/check_extensions.lua', 'work/check_systems.lua', 'work/check_services.lua',
                 'work/check_beginner.lua', 'work/check_talents.lua', 'work/check_111.lua',
                 'work/check_context.lua', 'work/check_loot_feed.lua']
+# Every work/check_*.lua file must be in _check_files. An unlisted file fails the run
+# instead of silently never running.
+_unlisted = sorted(p.name for p in Path('work').glob('check_*.lua') if 'work/' + p.name not in _check_files)
+assert not _unlisted, 'Add these test files to _check_files in work/check_vendor.py: ' + ', '.join(_unlisted)
 _blocks = [('inline checks', 0)]
 for _cf in _check_files:
     _start = len(checks)

@@ -4,6 +4,99 @@ local function copy(v)
     if type(v)~="table" then return v end
     local out={}; for k,value in pairs(v) do out[k]=copy(value) end; return out
 end
+-- Personal lists belong to the player, not to a profile. They stay in db.extras
+-- and are never copied into a profile, an export or a preset, and loading a
+-- profile never replaces them. Settings that merely describe a layout stay in
+-- profiles.
+FS.PersonalKeys = {
+    wishlist = true, runNotes = true, encounterLoot = true, guildNotes = true,
+    guildFavorites = true, recentGroups = true, checklists = true, preparation = true,
+    waypointQueue = true, routes = true, routeDetails = true, gatheringRuns = true,
+}
+-- Two personal lists are ordered arrays rather than maps. The waypoint queue keeps
+-- the current order when profiles disagree; run history adds entries it does not
+-- already have. Every other personal list is a map and is merged per key.
+local ARRAY_RULE = { waypointQueue = "keep", gatheringRuns = "append" }
+local function sameValue(a, b)
+    if a == b then return true end
+    if type(a) ~= "table" or type(b) ~= "table" then return false end
+    for k, v in pairs(a) do if not sameValue(v, b[k]) then return false end end
+    for k in pairs(b) do if a[k] == nil then return false end end
+    return true
+end
+-- Combines one personal list (key) with a copy from another profile.
+local function mergePersonal(key, current, other)
+    if current == nil then return copy(other) end
+    if other == nil then return current end
+    if type(current) ~= "table" or type(other) ~= "table" then return current end
+    local rule = ARRAY_RULE[key]
+    if rule == "keep" then
+        if #current == 0 then return copy(other) end
+        return current
+    elseif rule == "append" then
+        for _, value in ipairs(other) do
+            local found = false
+            for _, have in ipairs(current) do if sameValue(have, value) then found = true; break end end
+            if not found then current[#current + 1] = copy(value) end
+        end
+        return current
+    end
+    -- Maps: keys only the copy has are added. A key both have keeps the current
+    -- entry, unless both are timed records and the copy is newer.
+    for item, value in pairs(other) do
+        local have = current[item]
+        if have == nil then current[item] = copy(value)
+        elseif type(have) == "table" and type(value) == "table" and tonumber(have.time) and tonumber(value.time) and value.time > have.time then
+            current[item] = copy(value)
+        end
+    end
+    return current
+end
+
+-- Upgrade to version 4: gather every personal list from all saved profiles into
+-- the one account-wide copy, then remove them from the profiles. Copies removed
+-- from profiles are kept in profiles.personalBackup so nothing is lost; the
+-- settings backup (profile backup slot) keeps the pre-upgrade data as well.
+FS:RegisterMigration(4, "Personal lists moved out of profiles", function(data)
+    local extras = type(data.extras) == "table" and data.extras or {}
+    data.extras = extras
+    if type(data.profiles) ~= "table" then
+        -- A single profile or an import: it never carries personal lists.
+        for key in pairs(FS.PersonalKeys) do extras[key] = nil end
+        return
+    end
+    local removed, names = {}, {}
+    for name in pairs(data.profiles.saved or {}) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local snapshot = data.profiles.saved[name]
+        if type(snapshot) == "table" and type(snapshot.extras) == "table" then
+            removed[name] = {}
+            for key in pairs(FS.PersonalKeys) do
+                if snapshot.extras[key] ~= nil then
+                    removed[name][key] = snapshot.extras[key]
+                    extras[key] = mergePersonal(key, extras[key], snapshot.extras[key])
+                    snapshot.extras[key] = nil
+                end
+            end
+        end
+    end
+    data.profiles.personalBackup = { time = time and time() or 0, lists = removed }
+end)
+
+-- Adds back every list kept in the upgrade backup. Only adds: nothing the player
+-- has now is removed or overwritten by a copy except timed records that are newer.
+function P:RestorePersonalLists()
+    local backup = FS.db.profiles.personalBackup
+    if type(backup) ~= "table" or type(backup.lists) ~= "table" then return false end
+    for _, lists in pairs(backup.lists) do
+        for key in pairs(FS.PersonalKeys) do
+            if lists[key] ~= nil then FS.db.extras[key] = mergePersonal(key, FS.db.extras[key], lists[key]) end
+        end
+    end
+    return true
+end
+
 function P:Allowed()
     if FS.databaseReadOnly then FS:Print("Saved settings are read-only because their format could not be loaded safely. Update the addon before changing profiles."); return false end
     if InCombatLockdown() then FS:Print("Leave combat to change profiles."); return false end
@@ -11,7 +104,9 @@ function P:Allowed()
     return true
 end
 function P:Snapshot()
-    local out={}; for k,v in pairs(FS.db) do if k~="profiles" and k~="patchLog" and k~="setup" and k~="compatibility" then out[k]=copy(v) end end; return out
+    local out={}; for k,v in pairs(FS.db) do if k~="profiles" and k~="patchLog" and k~="setup" and k~="compatibility" then out[k]=copy(v) end end
+    if type(out.extras)=="table" then for key in pairs(FS.PersonalKeys) do out.extras[key]=nil end end
+    return out
 end
 function P:PersistCurrent()
     if not FS.db or not FS.db.profiles then return end
@@ -44,6 +139,9 @@ function P:Load(name)
     manager.saved[manager.current]=currentSnapshot; manager.saved[name]=copy(selected)
     local preference=copy(FS.db.patchLog); local setup=copy(FS.db.setup); local data=selected; data.profiles=manager; data.profiles.current=name; data.patchLog=preference; data.setup=setup
     data.compatibility=copy(FS.db.compatibility)
+    -- Personal lists are not part of any profile: keep the ones the player has now.
+    data.extras=data.extras or {}
+    for key in pairs(FS.PersonalKeys) do data.extras[key]=FS.db.extras[key] end
     local oldLayout=FS.db.layout.frames
     ForeverSuiteDB=data; FS:InitializeDatabase()
     if FS.Extensions then FS.Extensions:Normalize(); FS.Extensions:Refresh(); if FS.Extensions.workbench then FS.Extensions.workbench.selected=nil end end
