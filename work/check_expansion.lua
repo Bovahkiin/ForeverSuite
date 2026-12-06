@@ -187,6 +187,28 @@ TEST.bags[8][1].itemID=1; K:Refresh(); b:Click(); assert(K.selected and not TEST
 b:Click('RightButton'); assert(TEST.cursor and TEST.cursor.itemID==1)
 ClearCursor(); K.window:Hide(); Enum=prior; C_Bank=nil
 
+-- TEST: Bank slot purchase is visible only when the legacy confirmation API is available and the bank can be expanded
+ResetTest(); local FS=ForeverSuite; local K=FS.modules.Bank
+local oldCount,oldCost,oldPurchase=GetNumBankSlots,GetBankSlotCost,PurchaseSlot
+local oldPopup,oldDialogs,oldLimit=StaticPopup_Show,StaticPopupDialogs,NUM_BANKBAGSLOTS
+GetNumBankSlots=function() return TEST.bankSlots or 2,TEST.bankFull or false end
+GetBankSlotCost=function(slots) TEST.bankCostSlots=slots; return 10000 end
+PurchaseSlot=function() TEST.bankPurchases=(TEST.bankPurchases or 0)+1 end
+StaticPopupDialogs={CONFIRM_BUY_BANK_SLOT={OnAccept=function() PurchaseSlot() end}}
+StaticPopup_Show=function(name) TEST.bankPopup=name; return true end
+NUM_BANKBAGSLOTS=7; K.open=true; K:ShowWindow()
+local bank=K.window; local buy=bank.buySlot
+assert(buy:IsShown() and buy.fsHelp:find('1g 0s 0c',1,true) and TEST.bankCostSlots==2)
+buy:Click(); assert(TEST.bankPopup=='CONFIRM_BUY_BANK_SLOT' and not TEST.bankPurchases)
+StaticPopupDialogs.CONFIRM_BUY_BANK_SLOT.OnAccept(); assert(TEST.bankPurchases==1)
+TEST.bankSlots=7; K:Refresh(); assert(not buy:IsShown())
+TEST.bankSlots=2; TEST.bankFull=true; K:Refresh(); assert(not buy:IsShown())
+TEST.bankFull=false; PurchaseSlot=nil; K:Refresh(); assert(not buy:IsShown())
+PurchaseSlot=function() end; FS.db.bank.account=true; K:Refresh(); assert(not buy:IsShown())
+FS.db.bank.account=false; TEST.combat=true; assert(not K:BankSlotPurchaseCost()); TEST.combat=false
+K.window:Hide(); GetNumBankSlots,GetBankSlotCost,PurchaseSlot=oldCount,oldCost,oldPurchase
+StaticPopup_Show,StaticPopupDialogs,NUM_BANKBAGSLOTS=oldPopup,oldDialogs,oldLimit
+
 -- TEST: Storage layouts share live slots, theme colors and the profile setting
 ResetTest(); local FS=ForeverSuite; local K,B=FS.modules.Bank,FS.modules.Bags
 TEST.data[1]={classID=7,quality=1,name="Wool"}

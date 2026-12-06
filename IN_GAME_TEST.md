@@ -1,4 +1,4 @@
-# 1.0.19 release checks
+# 1.0.20 release checks
 
 1. Open Guided Setup and step through theme, text, play style, layout, bags and
    supported addons. Confirm each choice stays staged until **Apply & finish**.
@@ -1221,7 +1221,7 @@ Disable Character to confirm native tooltips work again, then re-enable.
 4. Focus/party/raid: set focus, join a party, then a raid. Confirm unit targeting, class colors, health/power/casts, group visibility and no native frames showing behind. Party hides in raids. Move/scale the group headers, toggle each group off, and verify native restoration. Change a setting in combat and confirm it applies afterward.
 5. Nameplates: select different enemies and verify only the target has a gold outline. Generate threat with another player; labels should follow readable values and clear on recycled plates. There must be no decorative icon or Move Frames handle.
 6. Key Bindings: select an unused action and bind a key with Ctrl/Shift/Alt. Verify the action in game, reload, and check the key persists. Escape/closing/combat should cancel capture and restore keyboard input. A key can replace its existing assignment, so use a spare key for this test.
-7. Bank: visit a banker. Confirm your purchased character tabs, then account tabs if available. Inventory and bank should appear beside each other. Search and page categories; pick up/drag an item into an empty bank space and back to bags. Close/open, move both windows and disable replacement to verify native bank restoration. Bank contents must never be listed for vendor sale.
+7. Bank: visit a banker. Confirm your purchased character tabs, then account tabs if available. Quartermaster shows inventory and bank beside each other; other layouts switch panes with the Bags/Bank buttons. When the client exposes bank-bag purchases, check the displayed next-slot cost, cancel the confirmation, then confirm only if you intend to buy. Search and page categories; pick up/drag an item into an empty bank space and back to bags. Close/open, move both windows and disable replacement to verify native bank restoration. Bank contents must never be listed for vendor sale.
 8. Gear: verify per-slot item levels and Mean equipped ilvl. It is the arithmetic mean of readable occupied slots, excluding shirt/tabard, not a claim to Blizzard's weighted value.
 9. Map: verify coordinates outdoors, save a named pin, select Waypoint, open the world map, change maps/zoom and return to see the correct saved marker. Remove it. Compare explored-region counts and instance lockouts with game data. Unavailable instance coordinates must not crash.
 10. Quests: verify objectives and the compact first-four-quest tracker. Toggle it off to restore native tracking. Opt into dialogue automation, hold Shift to pause it, test a no-choice completion and a multiple-choice reward. Reward choices must stay manual. Turn automation off after testing if preferred.

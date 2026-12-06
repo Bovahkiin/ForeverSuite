@@ -1,5 +1,9 @@
 local _,FS=...
 FS.patchNotes={
+    {version="1.0.20",lines={
+        "The replacement bank now offers bank-slot purchases when supported by the client, with the cost shown and the game's confirmation required.",
+        "Quartermaster shows Bags and Bank together; other layouts switch panes with the header buttons.",
+    }},
     {version="1.0.19",lines={
         "Community presets can be previewed, selectively applied, backed up and kept in your local Profile Center library.",
         "Guided Setup now previews supported navigation and nameplate addon choices before applying your setup.",

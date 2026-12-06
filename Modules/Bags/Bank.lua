@@ -5,7 +5,7 @@ local filters={"All","Favorites","Gear","Consumables","Materials","Quest Items",
 local K=T:Module("Bank","bank","Bank","Search and organize bank items while visiting a banker.",
     {replace=true,account=false,showEmpty=true},
     {"BANKFRAME_OPENED","BANKFRAME_CLOSED","BANK_TABS_CHANGED","PLAYERBANKSLOTS_CHANGED",
-        "PLAYERBANKBAGSLOTS_CHANGED","BAG_UPDATE_DELAYED","GET_ITEM_INFO_RECEIVED","PLAYER_REGEN_ENABLED"})
+        "PLAYERBANKBAGSLOTS_CHANGED","PLAYER_MONEY","BAG_UPDATE_DELAYED","GET_ITEM_INFO_RECEIVED","PLAYER_REGEN_ENABLED"})
 K.options={{key="replace",label="Use ForeverSuite bank"},{key="account",label="Show account bank"},{key="showEmpty",label="Show empty bank spaces"}}
 function K:BankType() return Enum and Enum.BankType and (self:Data().account and Enum.BankType.Account or Enum.BankType.Character) end
 function K:BagIDs()
@@ -17,6 +17,23 @@ function K:BagIDs()
         for i=1,(NUM_BANKBAGSLOTS or 7) do ids[#ids+1]=(NUM_BAG_SLOTS or 4)+i end
     end
     return ids
+end
+function K:BankSlotPurchaseCost()
+    if not self.open or self:Data().account or InCombatLockdown()
+        or type(_G.GetNumBankSlots)~="function" or type(_G.GetBankSlotCost)~="function"
+        or type(_G.PurchaseSlot)~="function" or type(_G.StaticPopup_Show)~="function"
+        or type(_G.StaticPopupDialogs)~="table" or not _G.StaticPopupDialogs.CONFIRM_BUY_BANK_SLOT then return nil end
+    local slots,full=T:Call(_G.GetNumBankSlots)
+    local limit=NUM_BANKBAGSLOTS or 7
+    if full or not V:ValidNumber(slots,0,limit) or slots~=math.floor(slots) or slots>=limit then return nil end
+    local cost=T:Call(_G.GetBankSlotCost,slots)
+    if not V:ValidNumber(cost,0,999999998) or cost~=math.floor(cost) then return nil end
+    return cost
+end
+function K:ConfirmBankSlotPurchase()
+    if not self:BankSlotPurchaseCost() then return false end
+    _G.StaticPopup_Show("CONFIRM_BUY_BANK_SLOT")
+    return true
 end
 function K:Build()
     self.rows={}; if not self.open then self.status="Visit a banker to view or move bank items."; return end
@@ -186,8 +203,9 @@ function K:CreateWindow()
     end)
     f.transfer=H:Button(f,"Withdraw",492,-91,152,function() self:Transfer(self.selected,true) end)
     f.capacity=H:Label(f,"",0,0,290); B:StorageText(f.capacity)
+    f.buySlot=H:Button(f,"Buy bank slot",0,0,148,function() self:ConfirmBankSlotPurchase() end)
     f.transfer:SetWidth(120)
-    for _,button in ipairs({f.layoutChoice,f.sortChoice,f.categoryChoice,f.transfer,f.previous,f.next,f.close,f.toolSettings,f.control}) do B:StorageSkin(button,"button") end
+    for _,button in ipairs({f.layoutChoice,f.sortChoice,f.categoryChoice,f.transfer,f.buySlot,f.previous,f.next,f.close,f.toolSettings,f.control}) do B:StorageSkin(button,"button") end
     f.categoryButtons={}
     for i,category in ipairs(filters) do
         local button=H:Button(f,B.categoryNames[category] or "Empty spaces",16,0,132,function()
@@ -305,10 +323,14 @@ function K:Render()
     B:StorageHighlight(f.sortChoice,self.alphaSort)
     f.categoryChoice:SetText(B.categoryNames[category] or "Empty spaces"); f.categoryChoice:SetShown(not sidebar)
     B:StorageArrow(f.categoryChoice,not sidebar and "down" or nil,"RIGHT")
+    local slotCost=self:BankSlotPurchaseCost()
+    f.buySlot:SetShown(slotCost~=nil)
+    if slotCost then H:SetHelp(f.buySlot,"Next bank bag slot costs "..V:Money(slotCost)..". Review and confirm before purchasing.") end
     local controls={}
     if not sidebar then controls[#controls+1]={f.categoryChoice,102} end
     if f.sortChoice:IsShown() then controls[#controls+1]={f.sortChoice,92} end
     controls[#controls+1]={f.layoutChoice,126}
+    if slotCost then controls[#controls+1]={f.buySlot,148} end
     local y=B:LayoutStorageToolbar(f,width,top,controls)
     y=B:LayoutStorageColumns(f,list,gridX,y,spec.width,size,self.quantitySort)
     f.transfer:SetShown(style=="Quartermaster"); f.transfer:SetEnabled(selected and not selected.locked or false)

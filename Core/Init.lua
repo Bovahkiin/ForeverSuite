@@ -1,6 +1,6 @@
 local addonName, FS = ...
 FS.name = addonName
-FS.version = "1.0.19"
+FS.version = "1.0.20"
 FS.icon = "Interface\\AddOns\\ForeverSuite\\Assets\\Icon-FS.png"
 FS.logo = "Interface\\AddOns\\ForeverSuite\\Assets\\Logo-wordmark.png"
 FS.emblem = "Interface\\AddOns\\ForeverSuite\\Assets\\Logo-transparent.png"

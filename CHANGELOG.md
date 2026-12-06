@@ -1,3 +1,8 @@
+# 1.0.20 - 2026-12-06
+
+- Adds a bank-slot purchase control to the replacement bank when the client supports it. The next-slot cost is shown, and purchases still require the game's confirmation dialog.
+- Clarifies that only Quartermaster opens Bags and Bank side by side; other layouts switch panes with the header buttons.
+
 # 1.0.19 - 2026-12-05
 
 - Community preset exports include bounded setup metadata. Imports save up to 40 presets in a browsable Profile Center library, reuse section review, preserve private player data and restorable backups, and can be previewed or removed locally.
