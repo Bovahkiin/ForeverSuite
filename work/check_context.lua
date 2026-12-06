@@ -221,14 +221,6 @@ for _,key in ipairs({'PrimaryProfession1','PrimaryProfession2','SecondaryProfess
 assert(f.PrimaryProfession1.fsProfessionRule:IsShown() and f.PrimaryProfession2.fsProfessionRule:IsShown())
 f:Hide(); ProfessionsBookFrame=old; host:Hide(); Drain(); FS.WindowManager.native[host]=nil
 
--- TEST: Context bank grids retain their own inventory layout when opened beside another screen
-local FS,C,host=ContextFixture(); local K=FS.modules.Bank
-K.open=true
-C:Open(host,'Bank')
-assert(K.window:IsShown() and K.window.fsContextHost==host and K.window.grid and not K.window.fsContextRows)
-K.window:LayoutText(); assert(host:IsShown() and #K.window.cells==0)
-host:Hide(); Drain(); K.open=false; FS.WindowManager.native[host]=nil
-
 -- TEST: Context guild recipient labels and actions use the same last selected member
 local FS,C,host=ContextFixture()
 C.nativeGuildHost=host; C.nativeGuildName='Fresh-Realm'; FS.modules.Guild.selected={name='Stale-Realm'}
@@ -246,13 +238,6 @@ local FS,C,host=ContextFixture(); local tab=CreateFrame('Frame',nil,host); tab:S
 C:Open(tab,'Workbench','Alt Tracker'); assert(FS.modules.Workbench.window:IsShown())
 tab:Hide(); Drain(); assert(not FS.modules.Workbench.window:IsShown() and not C.host)
 host:Hide(); FS.WindowManager.native[host]=nil
-
--- TEST: Context inventory and bank menus never reuse a stale selection from another container
-local FS,C,host=ContextFixture(); local B,K=FS.modules.Bags,FS.modules.Bank
-local old=B.selected; local bankWindow=K:CreateWindow(); K.selected=nil; B.selected={id=55}
-assert(C:SelectedItem(bankWindow)==nil and C:SelectedItem(B.window)==B.selected)
-K.selected={id=66}; assert(C:SelectedItem(bankWindow).id==66)
-B.selected=old; K.selected=nil; host:Hide(); Drain(); FS.WindowManager.native[host]=nil
 
 -- TEST: Context opening global screens closes HUD popovers as well as attached tool panels
 local FS,C,host=ContextFixture(); C:Menu(host,{{label='Read only',run=function() end}})

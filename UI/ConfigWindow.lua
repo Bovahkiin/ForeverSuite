@@ -211,7 +211,7 @@ function FS:CreateConfigWindow()
         {"Social","Social","Contacts and friends list tools"},
         {"Guild","Guild","Guild members and community tools"},
         {"QoL","Leveling & QoL","Level progress and convenient tools"},
-        {"Bank","Bank","Grouped bank items and search"},
+        {"Bank","Bank","Bank visits: opens the bags window and deposits crafting materials"},
         {"Bindings","Key Bindings","Choose keys for action, stance and pet bars"},
         {"Mail","Mail","Read mail and collect attachments or money"},
         {"MinimapButtons","Addon Buttons","Collect minimap addon buttons in one tray"},

@@ -210,7 +210,13 @@ function C:Menu(host,entries,anchor)
     for i=#entries+1,#menu.buttons do menu.buttons[i]:Hide(); menu.buttons[i].entry=nil end
     menu:SetSize(320,y+5); menu:SetFrameLevel((T:Call(launcher.GetFrameLevel,launcher) or 1)+100)
     menu:SetScale(math.min(1,(UIParent:GetHeight()-32)/(y+5)))
-    menu:ClearAllPoints(); menu:SetPoint('TOPRIGHT',launcher,'BOTTOMRIGHT',0,-4); menu:Show()
+    -- Open upward when the launcher sits in the lower half of the screen, so the menu stays on screen.
+    local bottom=T:Call(launcher.GetBottom,launcher)
+    local lower=T:Number(bottom) and bottom<UIParent:GetHeight()/2
+    menu:SetClampedToScreen(true); menu:ClearAllPoints()
+    if lower then menu:SetPoint('BOTTOMRIGHT',launcher,'TOPRIGHT',0,4)
+    else menu:SetPoint('TOPRIGHT',launcher,'BOTTOMRIGHT',0,-4) end
+    menu:Show()
 end
 function C:Attach(host,spec)
     if not host or type(host.HookScript)~='function' or self.hosts[host] or (host.IsForbidden and host:IsForbidden()) then return end

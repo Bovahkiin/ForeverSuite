@@ -275,7 +275,6 @@ C.nativeSpecs={
     native('DamageMeter','Combat',function() return {tool('Combat report','Combat'),view('Loot session','Loot session','Loot')} end,
         {label='Report',width=70,place=function(button,host) button:SetPoint('BOTTOMRIGHT',host,'BOTTOMRIGHT',-8,6) end,
         visible=function() for i=1,3 do local frame=_G['DamageMeterSessionWindow'..i]; if frame and frame:IsShown() then return false end end; return true end}),
-    native('BankFrame','Bank',function(host) return C:BagEntries(host) end,{label='Bank tools'}),
     native('ClassTrainerFrame',nil,function() return {view('Available training','Trainer preview')} end,
         {label='Training tools',detached=true,place=trainerTools}),
     native('TrainerFrame',nil,function() return {view('Available training','Trainer preview')} end,

@@ -110,6 +110,10 @@ function B:CreateWindow()
         self.page=1; self:Refresh()
     end)
     f.organize.help="Change the displayed order without moving items between bag slots."
+    f.depositMaterials=button(f,"Deposit materials",0,0,124,function()
+        local _,message=self:DepositMaterials(); self.status=message; self:Refresh()
+    end)
+    f.depositMaterials.help="Move every crafting material from your bags into the open bank."
     f.layoutPicker=button(f,"",0,0,124,function(control) self:ChooseStorageLayout(f,control) end)
     f.filter = button(f, "Filter", 378, -42, 76, function()
         self:RefreshStorageFilters(f)

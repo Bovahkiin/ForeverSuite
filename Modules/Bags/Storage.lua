@@ -230,6 +230,7 @@ function B:CreateStorageHeader(frame,title,bank)
     p.close=H:Button(p,"×",0,0,34,function() frame:Hide() end)
     p.bags=H:Button(p,"Bags",0,0,66,function() FS.modules.Bank:SelectStoragePane("bags") end)
     p.bank=H:Button(p,"Bank",0,0,66,function() FS.modules.Bank:SelectStoragePane("bank") end)
+    p.bank:Hide()
     for _,control in ipairs({p.bags,p.bank,p.close}) do self:StorageSkin(control,"button") end
     self:StorageHighlight(p.bags,not bank); self:StorageHighlight(p.bank,bank)
     H:SetHelp(p.bank,"Visit a banker to open your bank.")

@@ -6,7 +6,7 @@ local K=T:Module("Bank","bank","Bank","Search and organize bank items while visi
     {replace=true,account=false,showEmpty=true},
     {"BANKFRAME_OPENED","BANKFRAME_CLOSED","BANK_TABS_CHANGED","PLAYERBANKSLOTS_CHANGED",
         "PLAYERBANKBAGSLOTS_CHANGED","PLAYER_MONEY","BAG_UPDATE_DELAYED","GET_ITEM_INFO_RECEIVED","PLAYER_REGEN_ENABLED"})
-K.options={{key="replace",label="Use ForeverSuite bank"},{key="account",label="Show account bank"},{key="showEmpty",label="Show empty bank spaces"}}
+K.options={{key="account",label="Show account bank"},{key="showEmpty",label="Show empty bank spaces"}}
 function K:BankType() return Enum and Enum.BankType and (self:Data().account and Enum.BankType.Account or Enum.BankType.Character) end
 function K:BagIDs()
     local ids={}; local kind=self:BankType()
@@ -18,22 +18,46 @@ function K:BagIDs()
     end
     return ids
 end
-function K:BankSlotPurchaseCost()
-    if not self.open or self:Data().account or InCombatLockdown()
-        or type(_G.GetNumBankSlots)~="function" or type(_G.GetBankSlotCost)~="function"
-        or type(_G.PurchaseSlot)~="function" or type(_G.StaticPopup_Show)~="function"
-        or type(_G.StaticPopupDialogs)~="table" or not _G.StaticPopupDialogs.CONFIRM_BUY_BANK_SLOT then return nil end
-    local slots,full=T:Call(_G.GetNumBankSlots)
-    local limit=NUM_BANKBAGSLOTS or 7
-    if full or not V:ValidNumber(slots,0,limit) or slots~=math.floor(slots) or slots>=limit then return nil end
-    local cost=T:Call(_G.GetBankSlotCost,slots)
-    if not V:ValidNumber(cost,0,999999998) or cost~=math.floor(cost) then return nil end
-    return cost
+-- Returns the price of the next bank tab when it can be bought now. Otherwise returns
+-- nil plus the reason to show, or nil alone when there is nothing to offer (account
+-- bank, no banker, or every tab already bought). The client sells bank tabs, not slots.
+function K:BankSlotState()
+    if not self.open or self:Data().account then return nil end
+    if not (C_Bank and C_Bank.CanPurchaseBankTab and C_Bank.FetchNextPurchasableBankTabData and C_Bank.PurchaseBankTab)
+        or type(_G.StaticPopup_Show)~="function" or type(_G.StaticPopupDialogs)~="table"
+        or not _G.StaticPopupDialogs.CONFIRM_BUY_BANK_TAB then
+        return nil,"This client does not offer bank tab purchases."
+    end
+    local kind=self:BankType()
+    if not kind then return nil,"Bank tab purchases are not available for this bank." end
+    if InCombatLockdown() then return nil,"Leave combat to buy bank tabs." end
+    if T:Call(C_Bank.HasMaxBankTabs,kind)==true then return nil end
+    if not T:Call(C_Bank.CanPurchaseBankTab,kind) then return nil,"You cannot buy another bank tab right now." end
+    local data=T:Call(C_Bank.FetchNextPurchasableBankTabData,kind)
+    local cost=type(data)=="table" and (data.tabCost or data.cost) or nil
+    if not V:ValidNumber(cost,0,999999998) or cost~=math.floor(cost) then return nil,"The next bank tab cost is unavailable right now." end
+    return cost,nil,kind
 end
-function K:ConfirmBankSlotPurchase()
-    if not self:BankSlotPurchaseCost() then return false end
-    _G.StaticPopup_Show("CONFIRM_BUY_BANK_SLOT")
-    return true
+function K:BankSlotPurchaseCost() return (self:BankSlotState()) end
+-- Blizzard only lets the original bank window buy bank tabs; addon code that starts the
+-- purchase is blocked. So the button hands off to that window and reports why otherwise.
+function K:ShowNativeTabPurchase()
+    if InCombatLockdown() then self.transferStatus="Leave combat to buy bank tabs."; self:Refresh(); return end
+    self.switchingPane=true; if self.window then self.window:Hide() end; self.switchingPane=false
+    self.hideNative=false; self:Native(false)
+    self.transferStatus="Buy the tab in the original bank window."
+    FS:Print(self.transferStatus)
+end
+function K:BuyBankSlot()
+    local cost,reason=self:BankSlotState()
+    if cost and self.companion then
+        self.transferStatus="Use the Purchase button in the Blizzard bank window."
+        FS:Print(self.transferStatus); self:Refresh(); return
+    end
+    if cost then self:ShowNativeTabPurchase(); return end
+    self.transferStatus=reason or "Bank tab purchase is not available right now."
+    FS:Print(self.transferStatus)
+    self:Refresh()
 end
 function K:Build()
     self.rows={}; if not self.open then self.status="Visit a banker to view or move bank items."; return end
@@ -82,9 +106,12 @@ end
 function K:Event(event)
     if event=="BANKFRAME_OPENED" then
         self.open=true
-        if self:Data().replace and not InCombatLockdown() then self:Native(true); self:ShowWindow() end
+        -- The bags window opens with the bank; the original bank stays as Blizzard shows it.
+        self.companion=nil; self:Native(false)
+        if FS:IsModuleEnabled("Bags") and not InCombatLockdown() then FS.modules.Bags:ShowWindow() end
     elseif event=="BANKFRAME_CLOSED" then
-        self.open=false; self.storagePane=nil; self:Native(false)
+        self.open=false; self.companion=nil; self.storagePane=nil; self:Native(false)
+        if FS.modules.Bags.window and FS.modules.Bags.window:IsShown() then FS.modules.Bags.window:Hide() end
         if self.window then self.window:Hide() end
         B:Refresh()
     elseif event=="PLAYER_REGEN_ENABLED" and self.open and self:Data().replace then
@@ -106,6 +133,7 @@ function K:ShowWindow()
     self.storagePaired=B:StorageLayout()=="Quartermaster" and B.window and B.window:IsShown()
     if not self.storagePaired and B.window then B.window:Hide() end
     show(self)
+    self:PlaceCompanion(self.window)
     self.switchingPane=false
     B:Refresh()
 end
@@ -126,10 +154,25 @@ function K:SelectStoragePane(pane)
 end
 
 function K:CloseStorageSession()
+    if self.companion and self.open then
+        -- The original bank is still in use, so only the ForeverSuite window closes.
+        self.storagePane=nil; self.selected=nil; self.transferStatus=nil
+        self:Native(false)
+        return
+    end
     self.storagePane=nil
     self.rows={}; self.selected=nil; self.transferStatus=nil; self.categoryIndex=1
-    self:Native(false)
-    if self.open then self.open=false; T:Call(CloseBankFrame) end
+    if self.open then
+        -- Keep the original bank hidden while the session closes. Restoring it first
+        -- would show it for a moment, and it would stay visible if the banker session
+        -- cannot be closed. BANKFRAME_CLOSED restores it once the game confirms the close.
+        self.open=false
+        self:Native(true)
+        if _G.CloseBankFrame then T:Call(_G.CloseBankFrame)
+        elseif BankFrame and BankFrame.IsShown and BankFrame:IsShown() then T:Call(BankFrame.Hide,BankFrame) end
+    else
+        self:Native(false)
+    end
 end
 
 function K:Transfer(row, fromBank)
@@ -203,7 +246,7 @@ function K:CreateWindow()
     end)
     f.transfer=H:Button(f,"Withdraw",492,-91,152,function() self:Transfer(self.selected,true) end)
     f.capacity=H:Label(f,"",0,0,290); B:StorageText(f.capacity)
-    f.buySlot=H:Button(f,"Buy bank slot",0,0,148,function() self:ConfirmBankSlotPurchase() end)
+    f.buySlot=H:Button(f,"Buy bank tab",0,0,148,function() self:BuyBankSlot() end)
     f.transfer:SetWidth(120)
     for _,button in ipairs({f.layoutChoice,f.sortChoice,f.categoryChoice,f.transfer,f.buySlot,f.previous,f.next,f.close,f.toolSettings,f.control}) do B:StorageSkin(button,"button") end
     f.categoryButtons={}
@@ -252,6 +295,7 @@ function K:CreateWindow()
         B:StorageSkin(header,"button")
         f.storageHeaders[i]=header
     end
+    f:HookScript("OnShow",function(w) self:PlaceCompanion(w) end)
     f:HookScript("OnHide",function()
         if f.storageMenu then f.storageMenu:Hide() end
         for _,button in ipairs(f.grid) do button.row=nil end
@@ -259,6 +303,12 @@ function K:CreateWindow()
     end)
     function f:LayoutText() K:Render() end
     return f
+end
+-- In companion mode the window sits to the right of the original bank. Saved tool positions
+-- are applied when a window opens, so this runs again on show and on every render.
+function K:PlaceCompanion(window)
+    if not self.companion or not window or not _G.BankFrame then return end
+    window:ClearAllPoints(); window:SetPoint("TOPLEFT",_G.BankFrame,"TOPRIGHT",12,0)
 end
 function K:Render()
     local f=self.window; if not f or not f:IsShown() or InCombatLockdown() then return end
@@ -323,14 +373,17 @@ function K:Render()
     B:StorageHighlight(f.sortChoice,self.alphaSort)
     f.categoryChoice:SetText(B.categoryNames[category] or "Empty spaces"); f.categoryChoice:SetShown(not sidebar)
     B:StorageArrow(f.categoryChoice,not sidebar and "down" or nil,"RIGHT")
-    local slotCost=self:BankSlotPurchaseCost()
-    f.buySlot:SetShown(slotCost~=nil)
-    if slotCost then H:SetHelp(f.buySlot,"Next bank bag slot costs "..V:Money(slotCost)..". Review and confirm before purchasing.") end
+    local slotCost,slotReason=self:BankSlotState()
+    local showSlot=slotCost~=nil or slotReason~=nil
+    f.buySlot:SetShown(showSlot)
+    if slotCost then H:SetHelp(f.buySlot,"Next bank tab costs "..V:Money(slotCost)..". Review and confirm before purchasing.")
+    elseif slotReason then H:SetHelp(f.buySlot,slotReason)
+    else H:SetHelp(f.buySlot,"Blizzard only allows bank tab purchases from the original bank window. Click to open it.") end
     local controls={}
     if not sidebar then controls[#controls+1]={f.categoryChoice,102} end
     if f.sortChoice:IsShown() then controls[#controls+1]={f.sortChoice,92} end
     controls[#controls+1]={f.layoutChoice,126}
-    if slotCost then controls[#controls+1]={f.buySlot,148} end
+    if showSlot then controls[#controls+1]={f.buySlot,148} end
     local y=B:LayoutStorageToolbar(f,width,top,controls)
     y=B:LayoutStorageColumns(f,list,gridX,y,spec.width,size,self.quantitySort)
     f.transfer:SetShown(style=="Quartermaster"); f.transfer:SetEnabled(selected and not selected.locked or false)
@@ -394,6 +447,7 @@ function K:Render()
     local combined=B.window and B.window:IsShown() and B:StorageWidth()+width+12 or width
     f:SetScale(math.min(saved and saved.scale or 1,(UIParent:GetWidth()-32)/combined,(UIParent:GetHeight()-32)/f:GetHeight()))
     if f.fsContextHost and FS.Context then FS.Context:Position(f) end
+    self:PlaceCompanion(f)
 end
 
 function B:PlaceBankTools(f)
@@ -405,3 +459,8 @@ function B:PlaceBankTools(f)
 end
 local settings=K.SettingsChanged
 function K:SettingsChanged() settings(self); self:Native(self.open and self:Data().replace and FS:IsModuleEnabled(self.name)); if self.window and self.window:IsShown() then self:Refresh() end end
+
+-- The ForeverSuite bank window is retired. Visiting a banker opens the bags window instead,
+-- and the original bank stays as Blizzard shows it. This module keeps the bank state and the
+-- deposit helpers the bags window uses; it never creates or shows its own window.
+function K:ShowWindow() end

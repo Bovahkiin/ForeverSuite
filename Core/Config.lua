@@ -26,6 +26,23 @@ SlashCmdList.FOREVERSUITE = function(message)
         else FS:Print("No upgrade backup of personal lists was found.") end
         return
     end
+    if type(message)=="string" and message:lower():match("^%s*bankapi%s*$") then
+        -- Read-only: lists the bank functions and popups this client offers, for diagnosing bank slot purchases.
+        local functions={}
+        for name,value in pairs(_G.C_Bank or {}) do if type(value)=="function" then functions[#functions+1]=name end end
+        table.sort(functions)
+        FS:Print("Bank API: C_Bank functions: "..(#functions>0 and table.concat(functions,", ") or "none"))
+        local parts={}
+        for _,name in ipairs({"GetNumBankSlots","GetBankSlotCost","PurchaseSlot","StaticPopup_Show"}) do
+            parts[#parts+1]=name.."="..(type(_G[name])=="function" and "yes" or "no")
+        end
+        FS:Print("Bank API: "..table.concat(parts,", "))
+        local popups={}
+        for name in pairs(_G.StaticPopupDialogs or {}) do if tostring(name):find("BANK") then popups[#popups+1]=tostring(name) end end
+        table.sort(popups)
+        FS:Print("Bank API: bank popups: "..(#popups>0 and table.concat(popups,", ") or "none"))
+        return
+    end
     if type(message)=="string" and message:lower():match("^%s*errors%s*$") then
         if not FS.runtimeErrors or #FS.runtimeErrors==0 then FS:Print("No blocked addon actions recorded this session.") end
         for _,line in ipairs(FS.runtimeErrors or {}) do FS:Print(line) end
