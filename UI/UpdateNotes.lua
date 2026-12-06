@@ -1,5 +1,10 @@
 local _,FS=...
 FS.patchNotes={
+    {version="1.0.21",lines={
+        "Opening a bank now keeps the original bank visible and opens Bags beside it.",
+        "Use Deposit materials in Bags to move crafting materials to the open bank in bounded batches.",
+        "Bank tab purchase guidance stays available, while tab purchases remain in the Blizzard bank window.",
+    }},
     {version="1.0.20",lines={
         "The replacement bank now offers bank-slot purchases when supported by the client, with the cost shown and the game's confirmation required.",
         "Quartermaster shows Bags and Bank together; other layouts switch panes with the header buttons.",

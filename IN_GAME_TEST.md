@@ -1,3 +1,22 @@
+# 1.0.21 release checks
+
+1. Visit a banker and confirm the original bank remains visible. The ForeverSuite
+   bags window opens beside it; other layouts and screen layouts must not cover
+   Blizzard's bank controls or prevent normal item interaction.
+2. Open Bags while at a banker and confirm a **Deposit materials** control
+   appears. Move at least one crafting stack into the bags, click it, and verify
+   the material moves to the bank. Confirm combat blocks the action and no
+   quest items or totems are moved.
+3. Check bank tab purchase guidance where supported. Verify the cost appears
+   for a purchasable next tab and that the button hands off to the original
+   Blizzard bank window without attempting the purchase itself. At max tabs,
+   unsupported clients and in-combat states, confirm a clear status is shown.
+4. Run `/fs bankapi` and verify it reports C_Bank functions, legacy bank
+   globals and bank popup availability without changing settings or bank state.
+5. Open lower-screen context menus and verify they open upward and remain
+   fully visible. Then close or hide their launcher and confirm the menus hide
+   or remain attached correctly.
+
 # 1.0.20 release checks
 
 1. Open Guided Setup and step through theme, text, play style, layout, bags and

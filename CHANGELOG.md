@@ -1,3 +1,11 @@
+# 1.0.21 - 2026-12-06
+
+- Replaces the old standalone bank view with the ForeverSuite bags window beside the original bank. Bags and Bank can now remain visible together, and the game-owned bank controls stay available.
+- Adds a Deposit materials button to Bags while a bank is open. It deposits crafting materials in bounded batches and excludes quest items and totems.
+- Adds bank tab purchase guidance to the retained bank controls. The next-tab cost is shown when available, and purchases remain in the Blizzard bank window as required by the client.
+- Keeps context menus on screen when their launcher is in the lower half of the window.
+- Adds `/fs bankapi` as a read-only bank API and popup diagnostic for supported-client troubleshooting.
+
 # 1.0.20 - 2026-12-06
 
 - Adds a bank-slot purchase control to the replacement bank when the client supports it. The next-slot cost is shown, and purchases still require the game's confirmation dialog.
