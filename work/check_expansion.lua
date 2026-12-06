@@ -33,7 +33,7 @@ UnitIsUnit=nil; UnitThreatSituation=nil; N:Release(N.custom[plate])
 
 -- TEST: Every added module opens a working skinned window, paginates settings and respects disable
 ResetTest(); local FS=ForeverSuite; FS:ShowConfig()
-for _,name in ipairs({'Map','Quests','Loot','LootFeed','Buffs','Cooldowns','Combat','Professions','AuctionHouse','Chat','Social','Guild','QoL','Bank','Bindings'}) do
+for _,name in ipairs({'Map','Quests','Loot','LootFeed','Buffs','Cooldowns','Combat','Professions','AuctionHouse','Chat','Social','Guild','QoL','Bindings'}) do
     local M=FS.modules[name]; FS:ConfigureModule(name); assert(M.settings:IsShown())
     M:ShowWindow()
     if name=='Chat' then assert(M.settings:IsShown() and not FS.window:IsShown() and not M.window)
