@@ -1,3 +1,25 @@
+# 1.0.19 release checks
+
+1. Open Guided Setup and step through theme, text, play style, layout, bags and
+   supported addons. Confirm each choice stays staged until **Apply & finish**.
+   If supported navigation or nameplate addons are installed, cycle the
+   choices and check the review summary. Cancel setup and verify live settings
+   did not change.
+2. Finish setup with a different supported addon choice where available.
+   Confirm the chosen provider is active, module choices and bags layout are
+   saved, and the resulting settings survive reload. Verify unsupported or
+   not-yet-loaded providers are not silently selected.
+3. In Profile Center, export a community preset with metadata. Copy it, then
+   paste it as an import. Check that Preview lists metadata and changed
+   sections, selecting none blocks Apply, and editing the code invalidates the
+   previous preview.
+4. Apply selected settings as a named profile. Confirm unselected settings,
+   private notes, chat history and personal lists are preserved, and a backup
+   is created. Restore that backup and verify the prior profile state returns.
+5. Confirm the imported preset appears in the local library. Preview it,
+   apply it again, and remove it. Reload and verify remaining library entries
+   persist. Check a malformed preset is rejected without changing settings.
+
 ## 1.0.12 Screen tools and attached panels
 
 1. Restart the client after installing the new Lua files. Open Character tools:

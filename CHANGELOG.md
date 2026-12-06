@@ -1,3 +1,8 @@
+# 1.0.19 - 2026-12-05
+
+- Community preset exports include bounded setup metadata. Imports save up to 40 presets in a browsable Profile Center library, reuse section review, preserve private player data and restorable backups, and can be previewed or removed locally.
+- Guided Setup previews layout, theme, text, modules, bags and supported navigation/nameplate choices, then applies the staged setup together.
+
 # 1.0.18 - 2026-12-05
 
 - Keeps personal lists with your character instead of each profile: guild favorites, guild notes, wishlists, checklists, routes, the waypoint queue and run history no longer change when you switch profiles.

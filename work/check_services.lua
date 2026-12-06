@@ -670,7 +670,8 @@ assert(FS.db.layout.frames['Unit:player'].x==x)
 
 -- TEST: Wizard pages and layout controls fit large text and never include personal screenshot data
 ResetTest(); local FS=ForeverSuite; local I=FS.Installer; I:Show(); FS.db.typography.global.size=24; FS.Typography:Apply()
-for _,step in ipairs({2,4,6,3,5}) do I.step=step; I:Refresh(); local f=I.window; assert(f:GetHeight()*f:GetScale()<=UIParent:GetHeight()-47) end
+for _,step in ipairs({2,4,6,3,5,7,8}) do I.step=step; I:Refresh(); local f=I.window; assert(f:GetHeight()*f:GetScale()<=UIParent:GetHeight()-47) end
+I.step=5; I:Refresh()
 local f=I.window; assert(f.nativeLayout:IsShown() and -f.next.point[3]+f.next:GetHeight()<f:GetHeight())
 local allowed={Player=true,Target=true,Pet=true,Map=true,Quests=true,Chat=true,Meter=true,Menu=true,Bags=true,XP=true,Buffs=true,Waypoint=true,['1 2 3 4 5 6 7 8 9 0']=true,['Action bar 2']=true,['Action bar 3']=true}
 for _,part in pairs(f.layoutPreview.parts) do assert(allowed[part.frame.label:GetText()]) end

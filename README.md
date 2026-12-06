@@ -43,6 +43,13 @@ The two data addons load when their tools need them.
 4. Use **Settings** for customization, **Modules** to enable or disable features,
    and **Profiles** to save or switch your setup.
 
+In **Profiles**, export a community preset with optional name, description,
+author and version, or paste a shared preset to review its changed settings.
+Imported and exported presets are kept in a local library of up to 40 entries.
+Select one to preview its metadata and changes, apply selected sections, or
+remove it. Applying over a profile keeps a restorable backup. You can also
+import a shared preset from Guided Setup before finishing your setup.
+
 **Continue playing** takes you to queued waypoints, your selected talent build
 or your shopping goals when available. Hover a pinned tool's Open button for a
 short description.

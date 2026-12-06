@@ -82,6 +82,40 @@ assert(review.preset.name=='Compact healer')
 for _,section in ipairs(review.sections) do if section.key=='gear' then review.selected.gear=true end end
 assert(P:ImportSelected('Community imported',review))
 assert(FS.db.gear.warn==false and FS.db.profiles.current=='Community imported')
+assert(P:SaveCommunityPreset(code))
+assert(#P:CommunityPresetNames()==1)
+local saved=P:CommunityPresetNames()[1]
+assert(saved.preset.name=='Compact healer' and saved.preset.version=='1.2')
+assert(P:RemoveCommunityPreset(saved.id) and #P:CommunityPresetNames()==0)
+
+-- TEST: Profile Center previews matching presets and restores the pre-apply backup
+local FS,E,W=ExtensionFixture(); local P=FS.modules.Profiles
+FS.db.gear.warn=false
+W:Choose('Profiles')
+local code=assert(P:ExportCommunity('Library preset','Saved locally'))
+assert(P:SaveCommunityPreset(code))
+W:Build()
+local presetRow
+for _,row in ipairs(W.rows) do if row.kind=='communityPreset' then presetRow=row break end end
+assert(presetRow)
+W.selected=presetRow; W:Perform(1,'')
+assert(E.dialog:IsShown() and E.dialog.heading:GetText()=='Community preset preview',
+    'Preview dialog missing; heading='..tostring(E.dialog.heading:GetText())..', status='..tostring(W.status))
+assert(E.dialog.edit:GetText():find('Matches your current settings.',1,true))
+E.dialog.cancel:Click()
+FS.db.gear.warn=true
+W:Choose('Profiles')
+for _,row in ipairs(W.rows) do if row.kind=='communityPreset' then presetRow=row break end end
+W.selected=presetRow; W:Perform(2,'')
+local dialog=E.dialog
+assert(dialog.candidate and dialog.candidate.preset.name=='Library preset')
+dialog.reviewButtons[2]:GetScript('OnClick')()
+assert(dialog.apply:IsEnabled())
+dialog.apply:GetScript('OnClick')()
+assert(FS.db.profiles.current=='Library preset' and FS.db.gear.warn==false)
+local backup
+for i,item in ipairs(FS.db.profiles.backups) do if item.data.gear and item.data.gear.warn==true then backup=i break end end
+assert(backup and P:RestoreBackup(backup) and FS.db.gear.warn==true)
 
 -- TEST: Guided Setup imports a reviewed community preset and resumes its review step
 local FS,E,W=ExtensionFixture(); local P=FS.modules.Profiles; local I=FS.Installer

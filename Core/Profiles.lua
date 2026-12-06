@@ -163,6 +163,46 @@ function P:NormalizeSettings()
     local db=FS.db.profiles
     if type(db.current)~="string" or db.current=="" then db.current="Default" end
     for name,data in pairs(db.saved) do if type(name)~="string" or type(data)~="table" then db.saved[name]=nil end end
+    if type(db.communityPresets)~="table" then db.communityPresets={} end
+    local count=0
+    local names={}
+    for id,preset in pairs(db.communityPresets) do
+        if type(id)~="string" or type(preset)~="table" or type(preset.code)~="string" then db.communityPresets[id]=nil
+        else names[#names+1]={id=id,time=tonumber(preset.received) or 0} end
+    end
+    table.sort(names,function(a,b) if a.time~=b.time then return a.time>b.time end return a.id<b.id end)
+    for i=41,#names do db.communityPresets[names[i].id]=nil end
+end
+function P:CommunityPresetNames()
+    self:NormalizeSettings()
+    local names={}
+    for id,preset in pairs(FS.db.profiles.communityPresets) do
+        names[#names+1]={id=id,preset=preset}
+    end
+    table.sort(names,function(a,b)
+        local an=a.preset.name or a.id
+        local bn=b.preset.name or b.id
+        return an:lower()<bn:lower()
+    end)
+    return names
+end
+function P:SaveCommunityPreset(code)
+    local settings,preset=FS.modules.Profiles:PreviewCommunityImport(code)
+    if not settings then return false,preset end
+    self:NormalizeSettings()
+    local library=FS.db.profiles.communityPresets
+    local id="preset:"..preset.name:lower():gsub("[^%w]+","-"):gsub("^%-+",""):gsub("%-+$","")
+    if id=="preset:" then id="preset:"..tostring(time and time() or 0) end
+    local count=0
+    for _ in pairs(library) do count=count+1 end
+    if not library[id] and count>=40 then return false,"Keep up to 40 community presets." end
+    library[id]={name=preset.name,description=preset.description,author=preset.author,version=preset.version,code=code,received=time and time() or 0}
+    return true,id
+end
+function P:RemoveCommunityPreset(id)
+    if type(id)~="string" or not FS.db.profiles.communityPresets[id] then return false end
+    FS.db.profiles.communityPresets[id]=nil
+    return true
 end
 function P:SettingsChanged()
     self:NormalizeSettings()

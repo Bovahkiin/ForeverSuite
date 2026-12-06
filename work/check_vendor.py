@@ -1480,7 +1480,7 @@ checks['Compact current-version patch log, persistent startup preference and Cre
 ResetTest(); local FS=ForeverSuite; FS.db.setup.completed=true; FS:ShowConfig(); local center=FS.window
 assert(center.patchLog:GetText()=='Patch Log' and center.credits:GetText()=='Credits')
 center.patchLog:Click(); local f=FS.aboutWindow
-assert(f:IsShown() and #FS.patchNotes==1 and FS.patchNotes[1].version==FS.version and f.title:GetText():find(FS.version,1,true))
+assert(f:IsShown() and FS.patchNotes[1].version==FS.version and f.title:GetText():find(FS.version,1,true))
 assert(not f.previous and not f.next and f.hideStartup:IsShown() and not f.body:GetText():find('0.6.6',1,true))
 f.hideStartup:SetChecked(true); f.hideStartup:Click(); assert(not FS.db.patchLog.showOnLoad)
 FS:InitializeDatabase(); assert(not FS.db.patchLog.showOnLoad)

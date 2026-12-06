@@ -4,8 +4,8 @@
 
 | Feature | Scope |
 | --- | --- |
-| Community UI Presets | Build on profile import and export. Let players preview a shared setup, choose which settings to apply, and restore a backup. |
-| Setup Wizard | Expand Guided Setup into a complete first-run flow for layout, theme, text, modules, and supported addon conflicts. Preview choices and apply them together. |
+| Community UI Presets | Local foundation delivered in 1.0.19: bounded preset metadata, secure import/export, section preview, restorable backups and a 40-entry preset library in Profile Center. Online discovery and server-backed marketplace submission remain planned. |
+| Setup Wizard | Foundation delivered in 1.0.19: Guided Setup previews layout, theme, text, modules, bags and supported navigation/nameplate choices, then applies the staged setup together. |
 | DataHub | Foundation delivered in 1.0.9: a local, versioned account database, one-time Character stock import and automatic character identity updates. Extend its recorded sections as the account tools grow. |
 | Alt Tracker | First view delivered in 1.0.11: known characters, levels, professions, gear and bags; search by realm/name/class/faction, sorting and snapshot dates. Extend recorded sections as needed. |
 | Discord Feature Voting | Create a dedicated space for feature proposals, votes, and visible status updates. Use voting to inform roadmap decisions. |

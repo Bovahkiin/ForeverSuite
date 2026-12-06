@@ -11,7 +11,7 @@ local preferenceModules={
     PvE={},
     PvP={Quests=false},
 }
-local steps={2,5,7,4,6}
+local steps={2,5,7,4,8,6}
 local Bags=FS.modules.Bags
 
 function I:SelectPreference(name)
@@ -57,6 +57,13 @@ function I:Draft()
     self.draft.nativeLayout=FS.LayoutPresets:NativeAvailable()==true
     self.draft.preference=firstWelcome and "Casual" or "Custom"
     self.draft.storage=Bags:StorageLayout()
+    local compatibility=FS.Compatibility and FS.Compatibility:Data()
+    self.draft.waypoints=compatibility and compatibility.waypoints or "ForeverSuite"
+    self.draft.nameplates=compatibility and compatibility.nameplates or "ForeverSuite"
+    if FS.Compatibility then
+        if not FS.Compatibility:Known("waypoints",self.draft.waypoints) then self.draft.waypoints="ForeverSuite" end
+        if not FS.Compatibility:Known("nameplates",self.draft.nameplates) then self.draft.nameplates="ForeverSuite" end
+    end
     if firstWelcome then self:SelectPreference("Casual") end
 end
 function I:Dismiss()
@@ -84,6 +91,22 @@ function I:Apply()
     end
     if not FS.Themes:Set(d.theme) then return false end
     if Bags:StorageLayout()~=d.storage then Bags:SetStorageLayout(d.storage) end
+    if FS.Compatibility then
+        local current=FS.Compatibility:Data()
+        local waypoint=FS.Compatibility:Known("waypoints",d.waypoints or "ForeverSuite")
+        if d.waypoints and d.waypoints~= (current.waypoints or "ForeverSuite") then
+            local ok,message
+            if d.waypoints=="ForeverSuite" then ok,message=FS.Compatibility:ApplyWaypoints("ForeverSuite",true,false)
+            elseif waypoint and FS.Compatibility:Ready(waypoint) then ok,message=FS.Compatibility:ApplyWaypoints(d.waypoints,true,false)
+            else ok,message=false,"This navigation addon is not ready yet."
+            end
+            if not ok then FS:Print(message or "Could not apply the navigation choice."); return false end
+        end
+        if d.nameplates and d.nameplates~= (current.nameplates or "ForeverSuite") then
+            local ok,message=FS.Compatibility:ApplyNameplates(d.nameplates)
+            if not ok then FS:Print(message or "Could not apply the nameplate choice."); return false end
+        end
+    end
     if FS.firstInstallation then FS.db.patchLog.lastSeenVersion=FS.version end
     FS.db.setup.completed=true; FS.db.setup.dismissed=false; FS.db.setup.welcomePending=false
     FS.Layout:ApplyAll(); FS.modules.Profiles:PersistCurrent()
@@ -93,6 +116,7 @@ function I:Apply()
 end
 function I:ImportCommunityPreset()
     local P=FS.modules.Profiles
+    local presetCode
     local function returnToSetup()
         self:Draft()
         self.step=6
@@ -100,10 +124,14 @@ function I:ImportCommunityPreset()
         self.window:Show()
     end
     FS.Extensions:TextDialog('Import community preset for setup','',false,
-        function(code) return P:ReviewCommunityImport(code) end,
+        function(code) presetCode=code; return P:ReviewCommunityImport(code) end,
         function(review)
             local name=review.preset and review.preset.name
             if not name then return false,'This preset has no name.' end
+            if presetCode then
+                local saved,message=P:SaveCommunityPreset(presetCode)
+                if not saved then FS:Print('Preset imported but not added to the local library: '..tostring(message)) end
+            end
             return P:ImportSelected(name,review)
         end,
         returnToSetup,true,'Workbench')
@@ -127,6 +155,20 @@ function I:Create()
                 if self.preferences[index] then self:SelectPreference(self.preferences[index])
                 else local name=modules[index-#self.preferences]; self.draft.modules[name]=not self.draft.modules[name] end
             elseif self.step==5 then self.draft.layout=self:LayoutChoices()[index]
+            elseif self.step==8 then
+                if index==1 then
+                    local candidates=FS.Compatibility:Candidates("waypoints")
+                    local current=0
+                    for i,candidate in ipairs(candidates) do if candidate.id==self.draft.waypoints then current=i break end end
+                    current=(current%#candidates)+1
+                    self.draft.waypoints=candidates[current].id
+                else
+                    local candidates=FS.Compatibility:Candidates("nameplates")
+                    local current=0
+                    for i,candidate in ipairs(candidates) do if candidate.id==self.draft.nameplates then current=i break end end
+                    current=(current%#candidates)+1
+                    self.draft.nameplates=candidates[current].id
+                end
             elseif self.step==7 then self.draft.storage=Bags.storageLayouts[index] end
             self:Refresh()
         end); f.choices[index]=button
@@ -207,21 +249,22 @@ function I:Create()
 end
 function I:Refresh()
     local f=self.window; local d=self.draft; if not f or not d then return end
-    local titlesByStep={[2]="Choose your theme",[3]="Text and bar preview",[4]="Choose how you play",[5]="Choose your layout",[6]="Review your setup",[7]="Choose your bags and bank"}
+    local titlesByStep={[2]="Choose your theme",[3]="Text and bar preview",[4]="Choose how you play",[5]="Choose your layout",[6]="Review your setup",[7]="Choose your bags and bank",[8]="Choose supported addons"}
     local descriptions={
         [2]=self.themeOnly and "Preview frames, buttons, icons and the waypoint arrow." or "Welcome to ForeverSuite "..FS.version.."! Choose a theme to preview it. Created by DeluxiZ.",
         [3]="Preview text and action bar sizes. Text presets are saved when you finish setup.",
         [4]=d.preference=="Custom" and "Choose which modules to turn on." or "Casual keeps everyday tools handy. PvE adds combat tracking. PvP prioritizes buffs, cooldowns and nameplates.",
         [5]="Preview where your frames will be placed. Layouts fit the size of your screen.",
-        [6]="Theme: "..self:ThemeLabel(d.theme).."\nLayout: "..(FS.LayoutPresets.labels[d.layout] or d.layout).."\nBags & bank: "..d.storage.."\nProfile: "..d.preference,
+        [6]="Theme: "..self:ThemeLabel(d.theme).."\nLayout: "..(FS.LayoutPresets.labels[d.layout] or d.layout).."\nBags & bank: "..d.storage.."\nProfile: "..d.preference.."\nWaypoint: "..(d.waypoints or "ForeverSuite").." | Nameplates: "..(d.nameplates or "ForeverSuite"),
         [7]=Bags.storageDescriptions[d.storage],
+        [8]="Review waypoints and nameplates from addons installed on this character. Choices are previewed now and saved when you finish setup.",
     }
     f.title:SetText(titlesByStep[self.step]); f.description:SetText(descriptions[self.step])
     local function at(frame,x,y) frame:ClearAllPoints(); frame:SetPoint("TOPLEFT",x,-y) end
     local y=100+H:TextHeight(f.title,712,2)+14; at(f.description,24,y); y=y+H:TextHeight(f.description,712,4)+20
     local count=self.step==2 and (self.themeOnly and #FS.Themes.names or #self.themeChoices) or self.step==3 and 6
         or self.step==4 and (#self.preferences+(d.preference=="Custom" and #modules or 0))
-        or self.step==5 and #self:LayoutChoices() or self.step==7 and #Bags.storageLayouts or 0
+        or self.step==5 and #self:LayoutChoices() or self.step==7 and #Bags.storageLayouts or self.step==8 and 2 or 0
     local rowHeight=36
     for index,button in ipairs(f.choices) do
         button:SetShown(index<=count)
@@ -237,6 +280,20 @@ function I:Refresh()
                 else local name=modules[index-#self.preferences]; caption=titles[name]..": "..(d.modules[name] and "On" or "Off"); selected=d.modules[name] end
             elseif self.step==7 then
                 caption=Bags.storageLayouts[index]; selected=d.storage==caption
+            elseif self.step==8 then
+                if index==1 then
+                    local candidates=FS.Compatibility:Candidates("waypoints")
+                    caption="Waypoint: "
+                    for _,candidate in ipairs(candidates) do if candidate.id==d.waypoints then caption=caption..candidate.label break end end
+                    if caption=="Waypoint: " then caption="Waypoint: ForeverSuite" end
+                    selected=true
+                else
+                    local candidates=FS.Compatibility:Candidates("nameplates")
+                    caption="Nameplates: "
+                    for _,candidate in ipairs(candidates) do if candidate.id==d.nameplates then caption=caption..candidate.label break end end
+                    if caption=="Nameplates: " then caption="Nameplates: ForeverSuite" end
+                    selected=true
+                end
             else
                 local name=self:LayoutChoices()[index]
                 caption=FS.LayoutPresets.labels[name] or name
@@ -258,7 +315,7 @@ function I:Refresh()
     end
     at(f.previewTitle,24,y); y=y+H:TextHeight(f.previewTitle,712,1)+8; at(f.preview,24,y)
     local theme=FS.Themes:Index(d.theme) or 1
-    f.design:Hide(); f.preview:SetShown(self.step==4); f.layoutPreview:SetShown(self.step~=4 and self.step~=7)
+    f.design:Hide(); f.preview:SetShown(self.step==4);     f.layoutPreview:SetShown(self.step~=4 and self.step~=7 and self.step~=8)
     f.storagePreview:SetShown(self.step==7)
     if self.step==7 then
         at(f.storagePreview,24,y); Bags:PreviewStorage(f.storagePreview,d.storage,theme)
@@ -306,7 +363,7 @@ function I:Refresh()
     preview.tray:SetFrameLevel(preview:GetFrameLevel()+1)
     for _,tile in ipairs(preview.tiles) do tile:SetFrameLevel(preview:GetFrameLevel()+2) end
     FS.modules.ActionBars:StyleTray(preview.tray,d.style,show("ActionBars"))
-    y=y+(self.step==4 and preview:GetHeight() or self.step==7 and f.storagePreview:GetHeight() or f.layoutPreview:GetHeight())+16
+    y=y+(self.step==4 and preview:GetHeight() or self.step==7 and f.storagePreview:GetHeight() or self.step==8 and 120 or f.layoutPreview:GetHeight())+16
     f.themeSample:SetShown(self.step==2)
     if self.step==2 then
         at(f.themeSample,24,y)

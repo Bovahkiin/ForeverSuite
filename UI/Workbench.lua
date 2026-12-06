@@ -631,7 +631,7 @@ function W:Build()
         for _,r in ipairs(E:SettingsIndex()) do if view=='Settings' or d.settingFavorites[r.id] then rows[#rows+1]=r end end
         self.status='Search labels or module names. Open goes to the module; Change cycles a value; Favorite pins it.'
     elseif view=='Profiles' then
-        owner='Profiles'; labels={'Open / compare','Use / restore','Assign login'}
+        owner='Profiles'; labels={'Preview / compare','Apply / use / restore','Remove / assign'}
         rows={
             row('export','Export active profile (private notes and chat history excluded)','export'),
             row('import','Import profile: enter a name below, then open the paste window','import'),
@@ -639,6 +639,13 @@ function W:Build()
             row('community-import','Import community preset: preview and choose settings','communityImport'),
             row('assignment','Login profile: '..(FS.db.profiles.characters[E:CharacterKey() or ''] or 'Not assigned')..' (Assign login clears this entry)','assignment')
         }
+        for _,entry in ipairs(FS.modules.Profiles:CommunityPresetNames()) do
+            local preset=entry.preset
+            local label='Preset: '..preset.name
+            if preset.author~='' then label=label..' | '..preset.author end
+            if preset.version~='' then label=label..' | v'..preset.version end
+            rows[#rows+1]=row('communityPreset:'..entry.id,label,'communityPreset',{presetId=entry.id})
+        end
         for _,name in ipairs(FS.modules.Profiles:Names()) do rows[#rows+1]=row('profile:'..name,'Profile: '..name,'profile',{name=name}) end
         for i,b in ipairs(FS.db.profiles.backups) do rows[#rows+1]=row('backup:'..i,'Backup: '..b.name..' | '..b.reason,'backup',{index=i}) end
         self.status='Name the resulting profile below. Preview compares the export with your active profile before you choose what to apply.'
@@ -964,7 +971,38 @@ function W:Perform(action,text)
         end
     elseif view=='Profiles' then
         local P=FS.modules.Profiles; if not r then return end
-        if action==3 then P:AssignCharacter(r.kind=='profile' and r.name or nil)
+        if r.kind=='communityPreset' then
+            local entry=P:CommunityPresetNames(); local preset
+            for _,candidate in ipairs(entry) do if candidate.id==r.presetId then preset=candidate.preset; break end end
+            if not preset then return end
+            if action==3 then
+                if P:RemoveCommunityPreset(r.presetId) then P:SettingsChanged(); self.status='Community preset removed.' end
+            elseif action==1 then
+                local incoming,metadata=P:PreviewCommunityImport(preset.code)
+                if not incoming then self.status=metadata or 'This preset could not be previewed.'; return end
+                local review,message=P:ReviewSections(incoming,'This preset matches your current settings.')
+                if not review and message~='This preset matches your current settings.' then self.status=message or 'This preset could not be previewed.'; return end
+                local lines={'Name: '..preset.name,'Description: '..(preset.description~='' and preset.description or 'None'),'Author: '..(preset.author~='' and preset.author or 'Not specified'),'Version: '..(preset.version~='' and preset.version or 'Not specified')}
+                if review then
+                    for _,section in ipairs(review.sections) do
+                        local fields={}
+                        for i,key in ipairs(section.changes) do fields[i]=settingLabel(key) end
+                        lines[#lines+1]=settingLabel(section.key)..': '..(#fields>0 and table.concat(fields,", ") or 'Value changed')
+                    end
+                else
+                    lines[#lines+1]='Matches your current settings.'
+                end
+                E:TextDialog('Community preset preview',table.concat(lines,'\n'),true)
+            elseif action==2 then
+                E:TextDialog('Apply community preset: '..preset.name,'',false,function(code) return P:ReviewCommunityImport(code) end,
+                    function(review)
+                        local presetName=review.preset and review.preset.name or preset.name
+                        return P:ImportSelected(presetName,review)
+                    end,nil,true)
+                local dialog=E.dialog
+                if dialog then dialog.edit:SetText(preset.code); dialog.preview:GetScript('OnClick')() end
+            end
+        elseif action==3 then P:AssignCharacter(r.kind=='profile' and r.name or nil)
         elseif action==2 then if r.kind=='profile' then P:Load(r.name) elseif r.kind=='backup' then P:RestoreBackup(r.index) end
         elseif r.kind=='export' then local ok,code=pcall(P.Export,P); if ok then E:TextDialog('Export profile',code,true) else self.status=tostring(code) end
         elseif r.kind=='import' then
@@ -981,14 +1019,24 @@ function W:Perform(action,text)
             },function(presetName,description,author,version)
                 local code,message=P:ExportCommunity(presetName,description,author,version)
                 if not code then return false,message end
+                local saved,saveMessage=P:SaveCommunityPreset(code)
+                if not saved then FS:Print('Preset exported but not added to the local library: '..tostring(saveMessage)) end
                 E:TextDialog('Community preset: '..presetName,code,true)
                 return true
             end,'Export preset')
         elseif r.kind=='communityImport' then
             local name=text:match('^%s*(.-)%s*$'); if name=='' then name='Community preset' end
-            E:TextDialog('Import community preset: '..name,'',false,function(code) return P:ReviewCommunityImport(code) end,
+            local pastedCode
+            E:TextDialog('Import community preset: '..name,'',false,function(code)
+                pastedCode=code
+                return P:ReviewCommunityImport(code)
+            end,
                 function(review)
                     local presetName=review.preset and review.preset.name or name
+                    if pastedCode then
+                        local saved,saveMessage=P:SaveCommunityPreset(pastedCode)
+                        if not saved then FS:Print('Preset imported but not added to the local library: '..tostring(saveMessage)) end
+                    end
                     return P:ImportSelected(presetName,review)
                 end,nil,true)
         elseif r.kind=='profile' then

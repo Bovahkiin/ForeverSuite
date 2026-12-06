@@ -118,7 +118,7 @@ FS.defaults = {
     minimap = { show = true, angle = 225 },
     window = { x = 0, y = 0, pinnedTools = {bags=true, map=true, gear=true, mail=true} },
     modules = {},
-    profiles = { current = "Default", saved = {} },
+    profiles = { current = "Default", saved = {}, communityPresets = {} },
     bags = { enabled = true, replaceNative = true, scale = 0.85, width = 820, height = 500, storageLayout = "Satchels", viewMode = "categories", showRecent = true, customCategories = {}, sort = "category", category = "All", showEmpty = false, showCooldowns = true, showNewLoot = true, uiVersion = 1, openAtMerchant = true, x = 0, y = 0, categoryOverrides = {}, favorites = { [6948] = true } },
     gear = { enabled = true, showButton = true, warn = true, warningPercent = 25, x = 0, y = 0 },
     unitFrames = { enabled = true, scale = 1, x = 0, y = 200, player = { x = -430, y = 224 }, target = { x = 430, y = 224 }, focus = { x = 430, y = 330 }, pet = { x = -430, y = 150 }, showPet = true, party = { x = -660, y = 540 }, raid = { x = -500, y = 570 }, showFocus = true, showParty = true, showRaid = true },
