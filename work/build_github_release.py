@@ -18,6 +18,12 @@ COMPANION_FILES = {
     'ForeverSuite_ProfessionData/Catalog.lua',
 }
 
+INTERNAL_FILES = {
+    'ForeverSuite/IN_GAME_TEST.md',
+    'ForeverSuite/ROADMAP.md',
+    'ForeverSuite/GITHUB_UPDATES.md',
+}
+
 
 
 def metadata(root):
@@ -61,7 +67,9 @@ def build(root):
             if name in COMPANION_FILES:
                 continue
             parts = PurePosixPath(name).parts
-            if parts[0] != 'ForeverSuite' or '..' in parts or any(p in {'work', '.git', '.github', 'dist'} for p in parts):
+            if name in INTERNAL_FILES:
+                raise ValueError('Internal file included in release: ' + name)
+            if parts[0] != 'ForeverSuite' or '..' in parts or any(p in {'work', '.git', '.github', 'dist', 'docs', '.previews'} for p in parts):
                 raise ValueError('Unexpected release file: ' + name)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     if checksum.read_text(encoding='utf-8').split()[0] != digest:
