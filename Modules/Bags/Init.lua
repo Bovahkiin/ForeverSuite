@@ -89,9 +89,6 @@ function B:ShowWindow()
     if InCombatLockdown() then return end
     if not FS:IsModuleEnabled("Bags") then return end
     local bank=FS.modules.Bank
-    if bank.open and not bank.switchingPane and bank.window and bank.window:IsShown() and self:StorageLayout()~="Quartermaster" then
-        return bank:SelectStoragePane("bags")
-    end
     FS:CloseSettingsScreens()
     if FS.window then FS.window:Hide() end
     if FS.modules.Vendor.window then FS.modules.Vendor.window:Hide() end

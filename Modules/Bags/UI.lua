@@ -254,7 +254,6 @@ function B:CreateWindow()
     f.summary = label(f, "", 12, -190, 310)
     f.money = label(f, "", 330, -190, 218); f.money:SetJustifyH("RIGHT")
     f.status = label(f, "", 12, -213, 536); f.status:SetHeight(32)
-    f.transfer = button(f, "Deposit", 0, 0, 104, function() FS.modules.Bank:Transfer(self.selected, false) end)
     f.inspectItem = button(f, "Item options", 0, 0, 124, function() self.inspectOpen=not self.inspectOpen; self:Refresh() end)
     self:CreateStorageColumns(f,function() self.quantitySort=false; self.page=1; self:Refresh() end,
         function() self.quantitySort=true; self.page=1; self:Refresh() end)
@@ -328,13 +327,10 @@ function B:Refresh(sharedPlan)
         place(f.vendorInfo,14,vendorY+29); f.vendorInfo:SetWidth(width-28)
     end
     local bank=FS.modules.Bank
-    local transfer=self:StorageLayout()=="Quartermaster" and bank.open and bank.window and bank.window:IsShown() and not merchant
-    f.transfer:SetShown(not not transfer)
+    local transfer=false
     local detailButton=math.max(124,math.ceil(fontSize*6.6))
     f.inspectItem:SetWidth(detailButton); H:TextHeight(f.inspectItem.caption,detailButton-14,1)
     f.inspectItem:SetHeight(math.max(26,fontSize+10))
-    f.transfer:SetHeight(f.inspectItem:GetHeight())
-    place(f.transfer,width-118,inspectY)
     place(f.inspectItem,width-14-detailButton-(transfer and 110 or 0),inspectY)
     place(f.status,14,inspectY+4); H:TextHeight(f.status,width-detailButton-37-(transfer and 110 or 0),1)
     f.status:Show()
@@ -402,7 +398,6 @@ function B:Refresh(sharedPlan)
     if s and not s.empty and not s.stock and not current then self.selected = nil; s = nil end
     local selected = s and s.id ~= nil
     f.inspectItem:SetShown(not not selected)
-    f.transfer:SetEnabled(transfer and current~=nil and not current.locked or false)
     f.inspectItem:SetEnabled(not not selected)
     self:BindItemUse(f.use, s, "1")
     f.favorite:SetShown(selected)
