@@ -114,6 +114,13 @@ function B:CreateWindow()
         local _,message=self:DepositMaterials(); self.status=message; self:Refresh()
     end)
     f.depositMaterials.help="Move every crafting material from your bags into the open bank."
+    f.protectToggle=button(f,"Protect gear: On",0,0,124,function()
+        local db=FS.modules.Vendor:Settings(); db.protectRare=not db.protectRare
+        FS.modules.Vendor:SettingsChanged()
+        self.status="Protect valuable gear is "..(FS.db.vendor.protectRare and "On" or "Off")..". Rare and higher items "..(FS.db.vendor.protectRare and "stay protected." or "can be sold.")
+        self:Refresh()
+    end)
+    f.protectToggle.help="Turn Protect valuable gear on or off. Off lets rare and higher items be sold as junk."
     f.layoutPicker=button(f,"",0,0,124,function(control) self:ChooseStorageLayout(f,control) end)
     f.filter = button(f, "Filter", 378, -42, 76, function()
         self:RefreshStorageFilters(f)

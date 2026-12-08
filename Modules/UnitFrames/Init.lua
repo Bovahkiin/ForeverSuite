@@ -9,15 +9,65 @@ function U:NormalizeSettings()
         db[unit].y = FS.modules.Vendor:ValidNumber(db[unit].y, 0, 2000) or 224
     end
 end
+-- The percentage needs a calculation the client may not allow in addon code. When the client
+-- provides UnitHealthPercent, it is drawn directly; otherwise the percentage stays empty.
+function U:ShowRestrictedPercent(unit,fontString)
+    local getter=_G.UnitHealthPercent
+    if type(getter)~="function" then fontString:SetText(""); return end
+    local curve=_G.CurveConstants and _G.CurveConstants.ScaleTo100
+    local ok,percent=pcall(getter,unit,true,curve)
+    if ok and percent~=nil then self:ShowRestrictedText(fontString,"%.0f",percent) else fontString:SetText("") end
+end
+-- Restricted values cannot be read or calculated, but the game can still draw them directly.
+-- If the client refuses, the text stays empty.
+function U:ShowRestrictedText(fontString,format,...)
+    local ok=pcall(fontString.SetFormattedText,fontString,format,...)
+    if not ok then fontString:SetText("") end
+end
+-- Target and focus use a compact layout: no portrait, a big percentage on the right of the
+-- health bar, and the absolute value small underneath. The health bar matches the player's.
+function U:ApplyCompactStyle(f)
+    f.compact=true; f.portrait:Hide(); f:SetSize(226,56)
+    if f.SetBackdropBorderColor then f:SetBackdropBorderColor(0,0,0,0) end
+    f.health:ClearAllPoints(); f.health:SetPoint("TOPLEFT",4,-4); f.health:SetSize(218,37)
+    f.power:ClearAllPoints(); f.power:SetPoint("TOPLEFT",4,-43); f.power:SetSize(218,10)
+    f.percent=H:Label(f.health,"",0,0,80); f.percent:ClearAllPoints(); f.percent:SetPoint("RIGHT",f.health,"RIGHT",-6,8)
+    f.percent:SetJustifyH("RIGHT"); if f.percent.SetWordWrap then f.percent:SetWordWrap(false) end; FS:ApplyFont(f.percent,14,"OUTLINE")
+    f.value:ClearAllPoints(); f.value:SetPoint("BOTTOMRIGHT",f.health,"BOTTOMRIGHT",-6,4); f.value:SetJustifyH("RIGHT")
+    f.powerValue:ClearAllPoints(); f.powerValue:SetPoint("CENTER",f.power,"CENTER",0,0); FS:ApplyFont(f.powerValue,8,"OUTLINE")
+    -- The level sits under the name, on the left, so it never meets the percentage on the right.
+    if f.level then f.level:ClearAllPoints(); f.level:SetPoint("BOTTOMLEFT",f.health,"BOTTOMLEFT",6,4); f.level:SetJustifyH("LEFT") end
+end
+-- Hides the thin decorative theme border pieces (corners and edge strips) on a unit frame.
+-- Thin 1-pixel lines, the bars, the background and the portrait image itself stay.
+function U:StripFrameBorder(f)
+    if not f or not f.GetRegions then return end
+    for _,r in ipairs({f:GetRegions()}) do
+        if r~=f.portrait and r.GetObjectType and r:GetObjectType()=="Texture" then
+            local w,h=r:GetWidth() or 0,r:GetHeight() or 0
+            local square=math.abs(w-h)<=2 and w>=40 and w<=50   -- the square ring around a portrait
+            if (math.max(w,h)>=17 and math.min(w,h)<=30) or square then r:Hide() end
+        end
+    end
+    -- The square frame around a portrait is a child frame, not a texture.
+    for _,c in ipairs({f:GetChildren()}) do
+        if c.GetObjectType and c:GetObjectType()=="Frame" then
+            local w,h=c:GetWidth() or 0,c:GetHeight() or 0
+            if math.abs(w-h)<=2 and w>=40 and w<=50 then c:Hide() end
+        end
+    end
+end
 function U:CreateUnit(unit)
     local f = CreateFrame("Button", "ForeverSuiteUnit" .. unit, UIParent, "SecureUnitButtonTemplate,BackdropTemplate")
-    self.frames[unit] = f; H:Skin(f); f:SetSize(270, 54); f:SetClampedToScreen(true)
+    self.frames[unit] = f; H:Skin(f); f:SetSize(270, 58); f:SetClampedToScreen(true)
     f:SetAttribute("unit", unit); f:SetAttribute("type1", "target"); f:SetAttribute("type2", "togglemenu")
     f:SetAttribute("*type1", "target"); f:RegisterForClicks("AnyUp")
     f.portrait = f:CreateTexture(nil, "ARTWORK"); f.portrait:SetSize(46, 46)
     local right = unit == "target"; f.portrait:SetPoint(right and "TOPRIGHT" or "TOPLEFT", right and -4 or 4, -4)
-    local x = right and 4 or 54
-    f.health = CreateFrame("StatusBar", nil, f); f.health:SetSize(212, 37); f.health:SetPoint("TOPLEFT", x, -4); f.health:SetStatusBarTexture(H.texture)
+    if unit=="player" then f.portrait:Hide() end
+    local x = (right or unit=="player") and 4 or 54
+    local barW = unit=="player" and 262 or 212
+    f.health = CreateFrame("StatusBar", nil, f); f.health:SetSize(barW, 37); f.health:SetPoint("TOPLEFT", x, -4); f.health:SetStatusBarTexture(H.texture)
     local bg = f.health:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.10, 0.12, 0.16, 1)
     f.name = H:Label(f.health, "", 5, -5, 202); f.name:SetHeight(14)
     if unit=="player" or unit=="target" or unit=="focus" or unit=="pet" then
@@ -26,14 +76,16 @@ function U:CreateUnit(unit)
         if f.name.SetMaxLines then f.name:SetMaxLines(1); f.level:SetMaxLines(1) end
         self:LayoutLevel(f)
     end
-    f.powerValue=H:Label(f.health,"",5,-21,76); FS:ApplyFont(f.powerValue,10,"OUTLINE")
-    f.value = H:Label(f.health, "", 5, -21, 202); f.value:SetJustifyH("RIGHT")
-    f.power = CreateFrame("StatusBar", nil, f); f.power:SetSize(212, 7); f.power:SetPoint("TOPLEFT", x, -43); f.power:SetStatusBarTexture(H.texture)
+    f.value = H:Label(f.health, "", 0, 0, 180); f.value:ClearAllPoints(); f.value:SetPoint("BOTTOMLEFT", f.health, "BOTTOMLEFT", 6, 4); f.value:SetJustifyH("LEFT"); if f.value.SetWordWrap then f.value:SetWordWrap(false) end
+    f.power = CreateFrame("StatusBar", nil, f); f.power:SetSize(barW, 12); f.power:SetPoint("TOPLEFT", x, -43); f.power:SetStatusBarTexture(H.texture)
     f.powerBG = f.power:CreateTexture(nil, "BACKGROUND"); f.powerBG:SetAllPoints(); f.powerBG:SetColorTexture(0.1, 0.12, 0.16, 1)
+    f.powerValue=H:Label(f.power,"",0,0,212); f.powerValue:ClearAllPoints(); f.powerValue:SetPoint("CENTER", f.power, "CENTER", 0, 0); f.powerValue:SetJustifyH("CENTER"); if f.powerValue.SetWordWrap then f.powerValue:SetWordWrap(false) end; FS:ApplyFont(f.powerValue,9,"OUTLINE")
     f:SetScript("OnEnter", function(b) GameTooltip:SetOwner(b, "ANCHOR_TOP"); GameTooltip:SetUnit(unit); GameTooltip:Show() end)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
     if unit=="pet" then self:CreatePetHappiness(f) end
     -- Existence/visibility is controlled by secure code even when targets change in combat.
+    if unit=="target" or unit=="focus" then self:ApplyCompactStyle(f) end
+    self:StripFrameBorder(f)
     self:CreateCast(f); RegisterUnitWatch(f); return f
 end
 function U:LayoutLevel(f)
@@ -45,6 +97,7 @@ function U:LayoutLevel(f)
 end
 function U:RefreshUnit(unit)
     local f = self.frames[unit]; if not f or not UnitExists(unit) then return end
+    self:StripFrameBorder(f)
     f.name:SetText(UnitName(unit))
     if f.level then
         local level=UnitLevel and UnitLevel(unit)
@@ -55,9 +108,27 @@ function U:RefreshUnit(unit)
     f.health:SetMinMaxValues(0, maximum); f.health:SetValue(current)
     if H:Safe(current) and H:Safe(maximum) and type(current) == "number" and type(maximum) == "number" and maximum > 0 then
         local dead = UnitIsDeadOrGhost(unit)
-        f.value:SetText(H:Safe(dead) and dead and "Dead" or (H:Number(current) .. " | " .. math.floor(current / maximum * 100 + 0.5) .. "%"))
+        if f.compact then
+            f.percent:SetText(H:Safe(dead) and dead and "" or (math.floor(current / maximum * 100 + 0.5) .. ""))
+            f.value:SetText(H:Safe(dead) and dead and "Dead" or H:Number(current))
+        else
+            f.value:SetText(H:Safe(dead) and dead and "Dead" or (H:Number(current) .. " | " .. math.floor(current / maximum * 100 + 0.5) .. "%"))
+        end
+    elseif not H:Safe(current) then
+        self:ShowRestrictedText(f.value,"%s",current)
+        if f.compact then self:ShowRestrictedPercent(unit,f.percent) end
     else f.value:SetText("") end
     f.health:SetStatusBarColor(H:Color(unit))
+    local _,classFile=FS.Tools:Call(UnitClass,unit)
+    local classColor=UnitIsPlayer(unit) and H:Safe(classFile) and type(classFile)=="string" and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
+    if classColor then f.name:SetTextColor(classColor.r,classColor.g,classColor.b) else f.name:SetTextColor(1,1,1) end
+    if f.classIcon then
+        if UnitIsPlayer(unit) and H:Safe(classFile) and type(classFile)=="string" then
+            local coords=_G.CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[classFile]
+            if coords then f.classIcon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles"); f.classIcon:SetTexCoord(coords[1],coords[2],coords[3],coords[4]); f.classIcon:SetSize(18,18); f.classIcon:Show()
+            else f.classIcon:Hide() end
+        else f.classIcon:Hide() end
+    end
     local index, token = UnitPowerType(unit)
     local c = H:Safe(token) and PowerBarColor and PowerBarColor[token] or nil
     f.power:SetStatusBarColor(c and c.r or 0.15, c and c.g or 0.5, c and c.b or 0.9)
@@ -65,6 +136,7 @@ function U:RefreshUnit(unit)
     f.power:SetMinMaxValues(0,powerMax); f.power:SetValue(power)
     if H:Safe(power) and H:Safe(powerMax) and type(power)=="number" and type(powerMax)=="number" then
         f.powerValue:SetText(H:Number(power).." / "..H:Number(powerMax))
+    elseif not H:Safe(power) or not H:Safe(powerMax) then self:ShowRestrictedText(f.powerValue,"%s / %s",power,powerMax)
     else f.powerValue:SetText("") end
     if SetPortraitTexture then SetPortraitTexture(f.portrait, unit) end
     if unit=="pet" then self:RefreshPetHappiness() end

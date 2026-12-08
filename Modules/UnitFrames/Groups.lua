@@ -62,12 +62,14 @@ function U:CreateGroup(kind,count)
     header:SetSize(kind=="party" and 180 or 552,kind=="party" and 256 or 272)
     for i=1,count do
         local unit=kind..i; local f=self:CreateUnit(unit); f:SetParent(header); f.portrait:SetAlpha(0)
-        local raid=kind=="raid"; local width=raid and 108 or 176
+        if kind=="party" then self:ApplyCompactStyle(f) end
+        local raid=kind=="raid"; local width=raid and 108 or 176; local left=4; local nameLeft=(kind=="party") and 22 or 4
         f:SetSize(width,raid and 32 or 50)
-        f.health:ClearAllPoints(); f.health:SetPoint("TOPLEFT",4,-4); f.health:SetSize(width-8,raid and 23 or 34)
+        f.health:ClearAllPoints(); f.health:SetPoint("TOPLEFT",left,-4); f.health:SetSize(width-left-4,raid and 23 or 34)
         f.name:SetWidth(width-16); f.value:SetWidth(width-16); FS:ApplyFont(f.name,raid and 10 or 12); FS:ApplyFont(f.value,raid and 9 or 11)
-        f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",4,-2); f.value:ClearAllPoints(); f.value:SetPoint("BOTTOMRIGHT",-4,1)
-        f.power:ClearAllPoints(); f.power:SetPoint("TOPLEFT",4,raid and -28 or -40); f.power:SetSize(width-8,raid and 2 or 6)
+        f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",nameLeft,-2); f.value:ClearAllPoints(); f.value:SetPoint("BOTTOMRIGHT",-4,1)
+        f.power:ClearAllPoints(); f.power:SetPoint("TOPLEFT",left,raid and -28 or -39); f.power:SetSize(width-left-4,raid and 2 or 10)
+        if kind=="party" then f.classIcon=f:CreateTexture(nil,"ARTWORK"); f.classIcon:SetSize(18,18); f.classIcon:SetPoint("TOPLEFT",f,"TOPLEFT",5,-7) end
         f.cast:SetSize(width,10); f.cast.label:SetWidth(width-10); FS:ApplyFont(f.cast.label,9)
     end
 end

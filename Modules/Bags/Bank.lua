@@ -3,7 +3,7 @@ local T=FS.Tools
 local B,V,H=FS.modules.Bags,FS.modules.Vendor,FS.HUD
 local filters={"All","Favorites","Gear","Consumables","Materials","Quest Items","Empty"}
 local K=T:Module("Bank","bank","Bank","Search and organize bank items while visiting a banker.",
-    {replace=true,account=false,showEmpty=true},
+    {account=false,showEmpty=true},
     {"BANKFRAME_OPENED","BANKFRAME_CLOSED","BANK_TABS_CHANGED","PLAYERBANKSLOTS_CHANGED",
         "PLAYERBANKBAGSLOTS_CHANGED","PLAYER_MONEY","BAG_UPDATE_DELAYED","GET_ITEM_INFO_RECEIVED","PLAYER_REGEN_ENABLED"})
 K.options={{key="account",label="Show account bank"},{key="showEmpty",label="Show empty bank spaces"}}
@@ -114,9 +114,6 @@ function K:Event(event)
         if FS.modules.Bags.window and FS.modules.Bags.window:IsShown() then FS.modules.Bags.window:Hide() end
         if self.window then self.window:Hide() end
         B:Refresh()
-    elseif event=="PLAYER_REGEN_ENABLED" and self.open and self:Data().replace then
-        self:Native(true)
-        self:SelectStoragePane(self.storagePane or "bank")
     end
 end
 local show=K.ShowWindow
@@ -458,7 +455,7 @@ function B:PlaceBankTools(f)
     if not button.fsStorageControl then B:StorageSkin(button,"button"); button.fsStorageControl=true end
 end
 local settings=K.SettingsChanged
-function K:SettingsChanged() settings(self); self:Native(self.open and self:Data().replace and FS:IsModuleEnabled(self.name)); if self.window and self.window:IsShown() then self:Refresh() end end
+function K:SettingsChanged() settings(self); self:Native(false); if self.window and self.window:IsShown() then self:Refresh() end end
 
 -- The ForeverSuite bank window is retired. Visiting a banker opens the bags window instead,
 -- and the original bank stays as Blizzard shows it. This module keeps the bank state and the

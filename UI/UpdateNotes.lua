@@ -1,5 +1,9 @@
 local _,FS=...
 FS.patchNotes={
+    {version="1.0.22",lines={
+        "Target and focus frames are compact: a large percentage on the bar, the absolute value underneath, and the same health bar as your player frame.",
+        "Party frames show the class icon next to the name. Bank visits open the Bags window with a Deposit materials button, and a Protect gear toggle is in the Bags toolbar.",
+    }},
     {version="1.0.21",lines={
         "Opening a bank now keeps the original bank visible and opens Bags beside it.",
         "Use Deposit materials in Bags to move crafting materials to the open bank in bounded batches.",

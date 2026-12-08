@@ -134,8 +134,6 @@ function C:Discover()
         if chat then C:Attach(chat,{owner='Chat',label='Chat tools',width=104,entries=function(host) return C:ChatEntries(host) end,
             place=function(button,host) button:SetPoint('BOTTOMRIGHT',host,'TOPRIGHT',0,36) end}) end
     end
-    local unit=FS.modules.UnitFrames.frames and FS.modules.UnitFrames.frames.target
-    if unit then C:Attach(unit,{owner='Nameplates',label='...',width=24,entries=function(host) return C:TargetEntries(host) end,x=-2,y=-2}) end
     local collector=FS.modules.MinimapButtons
     if collector.button then
         self:BindExisting(collector.button,collector.button,function(host)

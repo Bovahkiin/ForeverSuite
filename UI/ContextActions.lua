@@ -188,19 +188,6 @@ function C:JournalEntries()
     end),entry('Run Notes','Workbench',function(host) C:Run(host,function() W:Choose('Run Notes',instance) end) end),
         view('Gear Wishlist','Gear Wishlist','GearAdvisor'),tool('Saved lockouts','Map')}
 end
-function C:TargetEntries(host)
-    return {entry('Appearance for this NPC','Nameplates',function()
-        local id=E:NPCID('target'); if not id then return message('Target an NPC first.') end
-        C:Open(host,'Workbench','NPC rules')
-        W.window.input:SetText(tostring(id))
-    end),view('Important casts','Important casts','Nameplates'),
-        entry('Mark the current cast as important','Nameplates',function()
-            local cast={T:Call(UnitCastingInfo,'target')}; local id=cast[9]
-            if not cast[1] then cast={T:Call(UnitChannelInfo,'target')}; id=cast[8] end
-            if not T:Number(id) then return message('Target an NPC with a readable active cast first.') end
-            E:Data().importantSpells[id]=true; message('Cast added to important casts.')
-        end)}
-end
 local function headerTools(button,host) button:SetPoint('TOPLEFT',host,'TOPLEFT',48,-4) end
 local function mailTools(button,host)
     -- The inbox list begins below the header strip. Keep the launcher within it,

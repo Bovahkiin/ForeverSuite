@@ -1,3 +1,16 @@
+# 1.0.22 - 2026-12-07
+
+- Unit frames: target and focus are compact, with the health percentage large on the right and the absolute value below it. The health bar matches the player frame.
+- Party frames show a class icon next to the name, with the name in class colour and the same compact layout as target.
+- Player frame: the portrait is removed and the bars use the full width.
+- Unit frames no longer show the decorative theme border, the portrait ring or the thick corner pieces. Thin edges stay.
+- Health and power text is drawn on the bars: health bottom left under the name, power centred on its bar.
+- Bank visits open the Bags window beside the original bank. The original bank stays as Blizzard shows it.
+- Deposit materials moves crafting materials from your bags into the open bank in one click. Totems and miscellaneous items stay in your bags.
+- Protect gear toggle in the Bags toolbar.
+- The tools menu opens upward when its button is in the lower half of the screen, so it stays on screen.
+- The ForeverSuite bank window and the "Use ForeverSuite bank" option are retired.
+
 # 1.0.21 - 2026-12-06
 
 - Replaces the old standalone bank view with the ForeverSuite bags window beside the original bank. Bags and Bank can now remain visible together, and the game-owned bank controls stay available.

@@ -150,12 +150,14 @@ function B:RefreshSidebar(view)
     self:StorageArrow(f.filter,not sidebar and "down" or nil,"RIGHT")
     f.organize:SetShown(not list and style~="Satchels")
     f.depositMaterials:SetShown(FS.modules.Bank.open==true)
+    f.protectToggle:SetText("Protect gear: "..(FS.modules.Vendor:Settings().protectRare and "On" or "Off")); f.protectToggle:SetShown(true)
     f.filter:SetShown(not sidebar)
     f.sidebar:SetShown(sidebar)
     local controls={}
     if not sidebar then controls[#controls+1]={f.filter,102} end
     if f.organize:IsShown() then controls[#controls+1]={f.organize,92} end
     if f.depositMaterials:IsShown() then controls[#controls+1]={f.depositMaterials,124} end
+    controls[#controls+1]={f.protectToggle,124}
     controls[#controls+1]={f.layoutPicker,126}
     controls[#controls+1]={f.more,100}
     self:StorageHighlight(f.organize,db.sort=="name")
