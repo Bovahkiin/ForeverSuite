@@ -20,7 +20,7 @@ function U:UpdateCastProgress(bar)
         local immediate=Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.Immediate
         if immediate then bar:SetValue(bar.channel and (1-progress) or progress,immediate)
         else bar:SetValue(bar.channel and (1-progress) or progress) end
-        bar.time:SetFormattedText("%.1f", math.max(0, bar.durationSeconds - elapsed))
+        bar.time:SetText(string.format("%.1f", math.max(0, bar.durationSeconds - elapsed)))
         if elapsed>=bar.durationSeconds then bar:Hide() end
     else
         -- Restricted timestamps go directly to the widget, without arithmetic.
