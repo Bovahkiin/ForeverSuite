@@ -62,6 +62,10 @@ local function remember(scan,id,price,kind,stamp)
     if not row then scan[id]={price=price,kind=kind,time=stamp}
     elseif price<row.price then row.price=price end
 end
+-- Price rows are read through these helpers. Today a row is { price, kind, time }.
+function A.PriceOf(row) return row and row.price end
+function A.KindOf(row) return row and row.kind end
+function A.TimeOf(row) return row and row.time end
 function A:StoreScan(scan)
     if not FS.Hub:Writable() or FS.databaseReadOnly or not next(scan) then return end
     local prices=self:Prices()
@@ -114,7 +118,7 @@ local function observedPrice(observation,showDate)
         local formatted=T:Call(date,"%d %b %H:%M",observation.time)
         if formatted then stamp=" ("..formatted..")" end
     end
-    return "Observed "..FS.modules.Vendor:Money(observation.price).." "..observation.kind..stamp
+    return "Observed "..FS.modules.Vendor:Money(A.PriceOf(observation)).." "..A.KindOf(observation)..stamp
 end
 function A:ShoppingQuantity(id,target)
     local bank=self:Data().countBank
@@ -130,14 +134,14 @@ function A:Build()
         local known=held~=nil
         if not db.hideSatisfied or not known or count>held then
             local quantity=known and ("Have "..held.."/"..count.." | Need "..missing) or ("Stock unknown | Goal "..count)
-            self.rows[#self.rows+1]={id=id,link=link,price=price and price.price or math.huge,time=price and price.time or 0,
+            self.rows[#self.rows+1]={id=id,link=link,price=price and A.PriceOf(price) or math.huge,time=price and A.TimeOf(price) or 0,
                 text="[Shopping] "..(name or "Item "..id).." | "..quantity.." | "..observedPrice(price,db.showDates)}
         end
     end
     for id,price in pairs(prices) do
         if not db.shoppingOnly and not self.contextShoppingOnly and not included[id] then
             local name,link=T:Call(itemInfo,id)
-            self.rows[#self.rows+1]={id=id,link=link,price=price.price,time=price.time,
+            self.rows[#self.rows+1]={id=id,link=link,price=A.PriceOf(price),time=A.TimeOf(price),
                 text=(name or "Item "..id).." | "..observedPrice(price,db.showDates)}
         end
     end
