@@ -1,5 +1,9 @@
 local _,FS=...
 FS.patchNotes={
+    {version="1.0.23",lines={
+        "The cast bar under target and focus matches the frame width and shows the remaining cast time.",
+        "A ZZZ icon shows on your player frame while you are resting in an inn or city.",
+    }},
     {version="1.0.22",lines={
         "Target and focus frames are compact: a large percentage on the bar, the absolute value underneath, and the same health bar as your player frame.",
         "Party frames show the class icon next to the name. Bank visits open the Bags window with a Deposit materials button, and a Protect gear toggle is in the Bags toolbar.",

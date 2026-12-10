@@ -1,3 +1,10 @@
+# 1.0.23 - 2026-12-08
+
+- The cast bar under the target and focus frames is as wide as the frame, and shows the remaining cast time on the right.
+- A ZZZ indicator appears on the player frame while you are resting in an inn or city, in the colour of your active theme.
+- The addon version is read from the .toc file, so the version shown in game always matches the release.
+- Internal: the retired bank window code and its leftover options are removed.
+
 # 1.0.22 - 2026-12-07
 
 - Unit frames: target and focus are compact, with the health percentage large on the right and the absolute value below it. The health bar matches the player frame.
