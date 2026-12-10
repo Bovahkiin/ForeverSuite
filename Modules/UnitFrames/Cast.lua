@@ -2,9 +2,12 @@ local _, FS = ...
 local U, H = FS.modules.UnitFrames, FS.HUD
 function U:CreateCast(f)
     local bar = CreateFrame("StatusBar", nil, f, "BackdropTemplate"); H:Skin(bar,f.fsSecretAnchor)
-    bar:SetSize(270, 18); bar:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -4)
+    -- Compact frames (target, focus) get a cast bar as wide as the frame, with the remaining time on the right.
+    local width = f.compact and 226 or 270
+    bar:SetSize(width, 18); bar:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -4)
     bar:SetStatusBarTexture(H.texture); bar:SetStatusBarColor(0.12, 0.72, 0.86)
-    bar.label = H:Label(bar, "", 5, -3, 260); bar.label:SetHeight(14)
+    bar.label = H:Label(bar, "", 5, -3, width - 60); bar.label:SetHeight(14)
+    bar.time = H:Label(bar, "", 0, -3, 50); bar.time:ClearAllPoints(); bar.time:SetPoint("RIGHT", bar, "RIGHT", -5, 0); bar.time:SetJustifyH("RIGHT")
     bar:SetScript("OnUpdate", function(b) U:UpdateCastProgress(b) end)
     bar:EnableMouse(false); bar:Hide(); f.cast = bar
 end
@@ -17,10 +20,11 @@ function U:UpdateCastProgress(bar)
         local immediate=Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.Immediate
         if immediate then bar:SetValue(bar.channel and (1-progress) or progress,immediate)
         else bar:SetValue(bar.channel and (1-progress) or progress) end
+        bar.time:SetText(string.format("%.1f", math.max(0, bar.durationSeconds - elapsed)))
         if elapsed>=bar.durationSeconds then bar:Hide() end
     else
         -- Restricted timestamps go directly to the widget, without arithmetic.
-        bar:SetValue(GetTime()*1000)
+        bar:SetValue(GetTime()*1000); bar.time:SetText("")
     end
 end
 function U:RefreshCast(unit, frame)

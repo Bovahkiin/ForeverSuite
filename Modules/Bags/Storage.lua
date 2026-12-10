@@ -30,10 +30,6 @@ function B:SetStorageLayout(name,pane)
     self.page, self.selected, self.itemOptions, self.inspectOpen = 1, nil, false, false
     local bank = FS.modules.Bank
     bank.page, bank.selected, bank.categoryIndex, bank.transferStatus = 1, nil, 1, nil
-    if bank.open then
-        if name=="Quartermaster" then bank:ShowWindow()
-        else bank:SelectStoragePane(pane or bank.storagePane or "bank") end
-    else bank:Render() end
     self:Refresh()
     FS.modules.Profiles:PersistCurrent()
     return true
@@ -76,7 +72,7 @@ function B:ChooseStorageLayout(host,anchor)
     local entries={}
     for _,name in ipairs(self.storageLayouts) do
         entries[#entries+1]={name=name,help=self.storageDescriptions[name],selected=self:StorageLayout()==name,
-            choose=function() self:SetStorageLayout(name,host==FS.modules.Bank.window and "bank" or "bags") end}
+            choose=function() self:SetStorageLayout(name,"bags") end}
     end
     self:StorageMenu(host,anchor,entries)
 end
@@ -228,12 +224,9 @@ function B:CreateStorageHeader(frame,title,bank)
     p.brand:SetText("FOREVERSUITE"); p.brand:SetTextColor(.79,.71,.55,1)
     p.title=title; title:SetParent(p)
     p.close=H:Button(p,"×",0,0,34,function() frame:Hide() end)
-    p.bags=H:Button(p,"Bags",0,0,66,function() FS.modules.Bank:SelectStoragePane("bags") end)
-    p.bank=H:Button(p,"Bank",0,0,66,function() FS.modules.Bank:SelectStoragePane("bank") end)
-    p.bank:Hide()
-    for _,control in ipairs({p.bags,p.bank,p.close}) do self:StorageSkin(control,"button") end
-    self:StorageHighlight(p.bags,not bank); self:StorageHighlight(p.bank,bank)
-    H:SetHelp(p.bank,"Visit a banker to open your bank.")
+    p.bags=H:Button(p,"Bags",0,0,66,function() self:ShowWindow() end)
+    for _,control in ipairs({p.bags,p.close}) do self:StorageSkin(control,"button") end
+    self:StorageHighlight(p.bags,true)
     H:SetHelp(p.close,"Close")
     return p
 end
@@ -247,21 +240,15 @@ function B:LayoutStorageHeader(frame,width,title,bank)
     local tabWidth=math.max(64,(fontSize or 14)*3.1)
     local closeWidth=math.max(30,(fontSize or 14)+12)
     local height=0
-    for i,control in ipairs({p.close,p.bank,p.bags}) do
+    for i,control in ipairs({p.close,p.bags}) do
         local w=i==1 and closeWidth or tabWidth
         control:SetWidth(w); height=math.max(height,H:FitButton(control,1))
     end
     local x=width-13-closeWidth
-    position(p.close,x,12); position(p.bank,x-8-tabWidth,12); position(p.bags,x-14-2*tabWidth,12)
+    position(p.close,x,12); position(p.bags,x-14-tabWidth,12)
     H:TextHeight(p.title,math.max(115,x-14-2*tabWidth-65),2)
     p:SetHeight(math.max(57,25+math.max(titleHeight,p.title:GetHeight())+9,24+height))
-    local canBank=FS.modules.Bank.open and FS:IsModuleEnabled("Bank")
-    p.bank:SetEnabled(not not (canBank and not bank))
-    if not bank then
-        if canBank then p.bank.fsLabel:SetTextColor(.91,.94,.98,1)
-        else p.bank.fsLabel:SetTextColor(.58,.65,.71,1) end
-    end
-    p.bags:SetEnabled(bank and FS:IsModuleEnabled("Bags"))
+    p.bags:SetEnabled(FS:IsModuleEnabled("Bags"))
     return p:GetHeight()+10
 end
 

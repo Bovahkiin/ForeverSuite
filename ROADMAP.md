@@ -1,5 +1,34 @@
 # ForeverSuite 2.0 roadmap
 
+## Recently delivered (1.0.20 to 1.0.22)
+
+- Unit frames: compact target and focus with the percentage large on the bar and the absolute value underneath; the health bar matches the player frame.
+- Party frames: compact layout with the class icon next to the name and class-coloured names.
+- Player frame: portrait removed and bars at full width; health and power text drawn on their bars.
+- Unit frames: decorative theme borders, portrait ring and thick corners hidden; thin edges kept.
+- Cast bar matches the target and focus frame width and shows the remaining time.
+- ZZZ indicator on the player frame while resting, coloured by the active theme.
+- Bags: Deposit materials moves crafting materials into the open bank in one click (totems stay put); Protect gear toggle in the toolbar; tools menu opens upward near the bottom of the screen.
+- Bank: the ForeverSuite bank window is retired. Visiting a banker opens the Bags window beside the original bank.
+- Bank cleanup (in progress): companion mode, the bank tab and the bank-only transfer were removed; the unused window code is still to go.
+
+## Technical follow-ups
+
+- **Compact auction price cache (P1-2).** Store one number per item instead of a table, with one scan timestamp. Saves about 75% of memory and SavedVariables space. Needs a hub migration and the readers in AuctionHouse Init, Scan and Tooltips updated together.
+- **One version source (P0-3).** Read the version from the .toc in game; keep the release check and the test harness in step.
+- **`/fs diag` (P1-5).** One copyable support report with version, client, loaded modules and recent errors.
+- **Bank module cleanup, phase 3.** Remove the unused bank window code (CreateWindow, Render, Build) and keep only the bank state the Bags module reads.
+- **Restore Bags layout tests.** Tests for Quartermaster and the storage layouts were removed with the bank window and need rewriting against the Bags code alone.
+- **Raid frames in the new style.** Apply the compact look and class colours to the raid grid.
+- **Localisation.** About 2,400 English strings sit in the code; extract them before translating.
+
+## My ideas
+
+- Use a theme-styled icon instead of the ZZZ text for the rested indicator.
+- Show tank and healer role icons next to party names.
+- A guild bank version of Deposit materials, using the same button.
+- Explain the protect rules in the tooltip, so it is clear why an item is kept.
+
 ## Highest priority
 
 | Feature | Scope |

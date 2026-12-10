@@ -38,7 +38,6 @@ function K:BankSlotState()
     if not V:ValidNumber(cost,0,999999998) or cost~=math.floor(cost) then return nil,"The next bank tab cost is unavailable right now." end
     return cost,nil,kind
 end
-function K:BankSlotPurchaseCost() return (self:BankSlotState()) end
 -- Blizzard only lets the original bank window buy bank tabs; addon code that starts the
 -- purchase is blocked. So the button hands off to that window and reports why otherwise.
 function K:ShowNativeTabPurchase()
@@ -50,10 +49,6 @@ function K:ShowNativeTabPurchase()
 end
 function K:BuyBankSlot()
     local cost,reason=self:BankSlotState()
-    if cost and self.companion then
-        self.transferStatus="Use the Purchase button in the Blizzard bank window."
-        FS:Print(self.transferStatus); self:Refresh(); return
-    end
     if cost then self:ShowNativeTabPurchase(); return end
     self.transferStatus=reason or "Bank tab purchase is not available right now."
     FS:Print(self.transferStatus)
@@ -107,10 +102,10 @@ function K:Event(event)
     if event=="BANKFRAME_OPENED" then
         self.open=true
         -- The bags window opens with the bank; the original bank stays as Blizzard shows it.
-        self.companion=nil; self:Native(false)
+        self:Native(false)
         if FS:IsModuleEnabled("Bags") and not InCombatLockdown() then FS.modules.Bags:ShowWindow() end
     elseif event=="BANKFRAME_CLOSED" then
-        self.open=false; self.companion=nil; self.storagePane=nil; self:Native(false)
+        self.open=false; self.storagePane=nil; self:Native(false)
         if FS.modules.Bags.window and FS.modules.Bags.window:IsShown() then FS.modules.Bags.window:Hide() end
         if self.window then self.window:Hide() end
         B:Refresh()
@@ -130,33 +125,12 @@ function K:ShowWindow()
     self.storagePaired=B:StorageLayout()=="Quartermaster" and B.window and B.window:IsShown()
     if not self.storagePaired and B.window then B.window:Hide() end
     show(self)
-    self:PlaceCompanion(self.window)
     self.switchingPane=false
     B:Refresh()
 end
 
-function K:SelectStoragePane(pane)
-    if InCombatLockdown() then return end
-    if pane=="bank" then
-        if self.open then self:ShowWindow() end
-        return
-    end
-    if not FS:IsModuleEnabled("Bags") then return end
-    self.switchingPane=true
-    if self.open then self.storagePane="bags" end
-    if B:StorageLayout()~="Quartermaster" and self.window then self.window:Hide() end
-    B:ShowWindow()
-    self.switchingPane=false
-    if B.window and B.window.Raise then B.window:Raise() end
-end
 
 function K:CloseStorageSession()
-    if self.companion and self.open then
-        -- The original bank is still in use, so only the ForeverSuite window closes.
-        self.storagePane=nil; self.selected=nil; self.transferStatus=nil
-        self:Native(false)
-        return
-    end
     self.storagePane=nil
     self.rows={}; self.selected=nil; self.transferStatus=nil; self.categoryIndex=1
     if self.open then
@@ -172,52 +146,6 @@ function K:CloseStorageSession()
     end
 end
 
-function K:Transfer(row, fromBank)
-    if not self.open or not self.window or not self.window:IsShown() or not FS:IsModuleEnabled("Bank")
-        or not FS:IsModuleEnabled("Bags") or not row or row.empty or row.stock or not B:Guard() or CursorHasItem() then return false end
-    local function finish(message)
-        self.transferStatus=fromBank and message or nil
-        B.status=not fromBank and message or nil
-        self:Refresh(); B:Refresh()
-    end
-    local ids=self:BagIDs()
-    local bankSlot=false
-    for _,id in ipairs(ids) do if id==row.bag then bankSlot=true; break end end
-    if fromBank~=bankSlot or (not fromBank and (row.bag<0 or row.bag>V:BagLimit())) then return false end
-    local current=V:ReadItem(row.bag,row.slot)
-    if not current or current.locked or current.id~=row.id or current.link~=row.link or current.count~=row.count
-        or (row.guid and current.guid~=row.guid) then finish("The stack changed. Select it again."); return false end
-    if fromBank then
-        ids={}
-        for bag=0,V:BagLimit() do ids[#ids+1]=bag end
-    end
-    local targetBag,targetSlot
-    for _,bag in ipairs(ids) do
-        local free,family=T:Call(C_Container.GetContainerNumFreeSlots,bag)
-        if V:ValidNumber(free,1,1000) and not V:IsSecret(family) and family==0 then
-            for slot=1,(T:Call(C_Container.GetContainerNumSlots,bag) or 0) do
-                if not C_Container.GetContainerItemInfo(bag,slot) then targetBag,targetSlot=bag,slot; break end
-            end
-        end
-        if targetSlot then break end
-    end
-    if not targetSlot then finish("No empty general-purpose space. Drag the stack to move it manually."); return false end
-    T:Call(C_Container.PickupContainerItem,row.bag,row.slot)
-    if not CursorHasItem() then finish("The stack could not be picked up."); return false end
-    if not C_Container.GetContainerItemInfo(targetBag,targetSlot) then
-        T:Call(C_Container.PickupContainerItem,targetBag,targetSlot)
-    end
-    if CursorHasItem() then
-        if not C_Container.GetContainerItemInfo(row.bag,row.slot) then
-            T:Call(C_Container.PickupContainerItem,row.bag,row.slot)
-        end
-        ClearCursor()
-        finish("The stack could not be moved to that space."); return false
-    end
-    self.selected,B.selected=nil,nil
-    finish((fromBank and "Withdrew " or "Deposited ")..current.name.." ×"..current.count)
-    return true
-end
 local create=K.CreateWindow
 function K:CreateWindow()
     if self.window then return self.window end
@@ -292,7 +220,6 @@ function K:CreateWindow()
         B:StorageSkin(header,"button")
         f.storageHeaders[i]=header
     end
-    f:HookScript("OnShow",function(w) self:PlaceCompanion(w) end)
     f:HookScript("OnHide",function()
         if f.storageMenu then f.storageMenu:Hide() end
         for _,button in ipairs(f.grid) do button.row=nil end
@@ -300,12 +227,6 @@ function K:CreateWindow()
     end)
     function f:LayoutText() K:Render() end
     return f
-end
--- In companion mode the window sits to the right of the original bank. Saved tool positions
--- are applied when a window opens, so this runs again on show and on every render.
-function K:PlaceCompanion(window)
-    if not self.companion or not window or not _G.BankFrame then return end
-    window:ClearAllPoints(); window:SetPoint("TOPLEFT",_G.BankFrame,"TOPRIGHT",12,0)
 end
 function K:Render()
     local f=self.window; if not f or not f:IsShown() or InCombatLockdown() then return end
@@ -444,7 +365,6 @@ function K:Render()
     local combined=B.window and B.window:IsShown() and B:StorageWidth()+width+12 or width
     f:SetScale(math.min(saved and saved.scale or 1,(UIParent:GetWidth()-32)/combined,(UIParent:GetHeight()-32)/f:GetHeight()))
     if f.fsContextHost and FS.Context then FS.Context:Position(f) end
-    self:PlaceCompanion(f)
 end
 
 function B:PlaceBankTools(f)

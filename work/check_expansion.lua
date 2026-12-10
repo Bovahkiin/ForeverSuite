@@ -412,7 +412,7 @@ B:SelectView('categories'); f.search:SetText(''); f.search.scripts.OnTextChanged
 assert(#B.view.rows==2 and not f.filter:IsShown())
 f.layoutPicker:Click(); assert(f.storageMenu:IsShown() and #f.storageMenu.rows==5)
 f.storageMenu.rows[5]:Click(); assert(B:StorageLayout()=='Satchels' and not f.sidebar:IsShown())
-assert(f.storageHeader.bank:IsEnabled()==false and f.storageSections[1]:IsShown())
+assert(f.storageHeader.bank==nil and f.storageSections[1]:IsShown())
 f.layoutPicker:Click(); f.storageMenu.rows[4]:Click()
 assert(B:StorageLayout()=='Ledger' and f.storageColumns[1]:IsShown())
 f.storageColumns[4]:Click(); assert(B.quantitySort and f.cells[1].row.count==20)

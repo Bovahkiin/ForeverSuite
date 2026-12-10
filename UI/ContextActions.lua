@@ -13,7 +13,6 @@ function C:ItemID(item)
     if T:Number(id) and id>0 and id%1==0 then return id end
 end
 function C:SelectedItem(host)
-    if host and (host==FS.modules.Bank.window or host==BankFrame) then return FS.modules.Bank.selected end
     return FS.modules.Bags.selected
 end
 function C:ItemEntries(host,item)
