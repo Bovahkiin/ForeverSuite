@@ -1,6 +1,7 @@
 local addonName, FS = ...
 FS.name = addonName
-FS.version = "1.0.22"
+-- The version comes only from the .toc (## Version). Tests provide the same value.
+FS.version = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version")) or "unknown"
 FS.icon = "Interface\\AddOns\\ForeverSuite\\Assets\\Icon-FS.png"
 FS.logo = "Interface\\AddOns\\ForeverSuite\\Assets\\Logo-wordmark.png"
 FS.emblem = "Interface\\AddOns\\ForeverSuite\\Assets\\Logo-transparent.png"

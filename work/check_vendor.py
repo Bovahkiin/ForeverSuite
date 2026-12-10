@@ -25,6 +25,9 @@ root = Path('.')
 files = [line.strip() for line in (root/'ForeverSuite.toc').read_text().splitlines()
          if line.strip() and not line.startswith('#')]
 lua = LuaRuntime(unpack_returned_tuples=True)
+import re as _re
+_toc_version = _re.search(r'^## Version:\s*(\S+)', Path('ForeverSuite.toc').read_text(encoding='utf-8-sig'), _re.M).group(1)
+lua.execute('C_AddOns = {GetAddOnMetadata = function(name, key) if key == "Version" then return "%s" end end}' % _toc_version)
 lua.execute(r'''
 TEST = { timers = {}, frames = {}, childrenByParent = {}, now = 0, money = 1000000, bags = {}, data = {}, merchant = {}, buyback = {},
     actions = {}, delay = 0.25, guid = 0, repair = 0, guildMoney = 1000000, guildAllowance = 1000000 }

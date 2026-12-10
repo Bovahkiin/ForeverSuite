@@ -84,6 +84,11 @@ function U:CreateUnit(unit)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
     if unit=="pet" then self:CreatePetHappiness(f) end
     -- Existence/visibility is controlled by secure code even when targets change in combat.
+    if unit=="player" then
+        -- "ZZZ" shows while you are resting (inns and cities). Its colour follows the active theme.
+        f.rested=H:Label(f.health,"ZZZ",0,0,40); f.rested:ClearAllPoints(); f.rested:SetPoint("TOPRIGHT",f.health,"TOPRIGHT",-36,-5)
+        f.rested:SetJustifyH("RIGHT"); FS:ApplyFont(f.rested,11,"OUTLINE"); f.rested:Hide()
+    end
     if unit=="target" or unit=="focus" then self:ApplyCompactStyle(f) end
     self:StripFrameBorder(f)
     self:CreateCast(f); RegisterUnitWatch(f); return f
@@ -98,6 +103,14 @@ end
 function U:RefreshUnit(unit)
     local f = self.frames[unit]; if not f or not UnitExists(unit) then return end
     self:StripFrameBorder(f)
+    if f.rested then
+        local resting=_G.IsResting and IsResting() and true or false
+        f.rested:SetShown(resting)
+        if resting then
+            local ok,r,g,b=pcall(FS.Themes.Accent,FS.Themes)
+            if ok and type(r)=="number" then f.rested:SetTextColor(r,g,b,1) else f.rested:SetTextColor(1,0.82,0.2,1) end
+        end
+    end
     f.name:SetText(UnitName(unit))
     if f.level then
         local level=UnitLevel and UnitLevel(unit)
@@ -174,7 +187,7 @@ function U:SettingsChanged()
 end
 function U:Initialize()
     self.events = CreateFrame("Frame")
-    for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "ADDON_LOADED", "PLAYER_TARGET_CHANGED", "PLAYER_LEVEL_UP", "UNIT_LEVEL", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "UNIT_NAME_UPDATE", "UNIT_PORTRAIT_UPDATE", "UNIT_FACTION", "UNIT_FLAGS", "UNIT_PET", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do FS:RegisterClientEvent(self.events,event) end
+    for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "ADDON_LOADED", "PLAYER_TARGET_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_UPDATE_RESTING", "UNIT_LEVEL", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "UNIT_NAME_UPDATE", "UNIT_PORTRAIT_UPDATE", "UNIT_FACTION", "UNIT_FLAGS", "UNIT_PET", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do FS:RegisterClientEvent(self.events,event) end
     for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_CHANNEL_STOP" }) do FS:RegisterClientEvent(self.events,event) end
     self.events:SetScript("OnEvent", function(_, event, unit)
         if event == "PLAYER_REGEN_DISABLED" then self:ToggleMovers(false)
@@ -182,7 +195,7 @@ function U:Initialize()
         elseif event == "PLAYER_ENTERING_WORLD" or (event == "ADDON_LOADED" and unit=="Blizzard_UnitFrame") then self:SettingsChanged()
         elseif self.active then
             if event=="PLAYER_TARGET_CHANGED" then self:RefreshUnit("target")
-            elseif event=="PLAYER_LEVEL_UP" then self:RefreshUnit("player")
+            elseif event=="PLAYER_LEVEL_UP" or event=="PLAYER_UPDATE_RESTING" then self:RefreshUnit("player")
             elseif event:match("^UNIT_") and H:Safe(unit) and (unit=="player" or unit=="target") then self:RefreshUnit(unit) end
         end
     end)

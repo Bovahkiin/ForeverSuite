@@ -29,9 +29,10 @@ class ReleaseChecks(unittest.TestCase):
         self.assertIn('Current fix', notes)
         self.assertNotIn('Earlier fix', notes)
 
-    def test_mismatched_version_stops_release(self):
+    def test_version_comes_from_toc_only(self):
         self.write('Core/Init.lua', 'FS.version = "0.8.9"')
-        with self.assertRaises(ValueError): builder.metadata(self.root)
+        version, _ = builder.metadata(self.root)
+        self.assertEqual(version, '0.8.10')
 
     def test_missing_current_notes_stops_release(self):
         self.write('CHANGELOG.md', '# 0.8.9 - 2026-11-08\n\n- Earlier.\n')
@@ -47,7 +48,7 @@ class ReleaseChecks(unittest.TestCase):
 
     def test_missing_source_stops_release(self):
         (self.root / 'Core/Init.lua').unlink()
-        with self.assertRaises(FileNotFoundError): builder.metadata(self.root)
+        with self.assertRaises(ValueError): builder.metadata(self.root)
 
 
 if __name__ == '__main__':

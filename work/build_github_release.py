@@ -32,9 +32,6 @@ def metadata(root):
     if len(matches) != 1 or not re.fullmatch(r'\d+\.\d+\.\d+', matches[0]):
         raise ValueError('ForeverSuite.toc needs one numeric version, for example 0.8.10.')
     version = matches[0]
-    init = (root / 'Core/Init.lua').read_text(encoding='utf-8-sig')
-    if not re.search(r'FS\.version\s*=\s*"' + re.escape(version) + r'"', init):
-        raise ValueError('The TOC and Core/Init.lua versions must match.')
     changelog = (root / 'CHANGELOG.md').read_text(encoding='utf-8-sig')
     first = re.search(r'^# (\S+) - (\d{4}-\d{2}-\d{2})\s*$', changelog, re.M)
     if not first or first.group(1) != version:
