@@ -33,6 +33,24 @@ function FS:RegisterClientEvent(frame,event)
     return false
 end
 
+-- Prints a short report for support: version, client, enabled modules and recent errors.
+-- Copy the lines from the chat window and send them to the support channel.
+function FS:PrintDiagnostics()
+    self:Print("Diagnostics for support:")
+    self:Print("Version "..tostring(self.version).." | Settings "..tostring(self.db and self.db.schemaVersion).." | Language "..tostring(self.db and self.db.language))
+    local client=self:RefreshClient()
+    self:Print("Client "..tostring(client.version or "unknown").." | Build "..tostring(client.build or "unknown").." | Interface "..tostring(client.interface or "unknown"))
+    local enabled,disabled={},{}
+    for name in self:EachModule() do if self:IsModuleEnabled(name) then enabled[#enabled+1]=name else disabled[#disabled+1]=name end end
+    self:Print("Enabled modules: "..(#enabled>0 and table.concat(enabled,", ") or "none"))
+    if #disabled>0 then self:Print("Disabled modules: "..table.concat(disabled,", ")) end
+    if self.migrationFailure then self:Print("Upgrade failed: "..tostring(self.migrationFailure.label).." version "..tostring(self.migrationFailure.version)) end
+    local errors=self.runtimeErrors or {}
+    if #errors==0 then self:Print("Recent errors: none") else
+        self:Print("Recent errors: "..#errors)
+        for i=math.max(1,#errors-4),#errors do self:Print("  "..tostring(errors[i]):sub(1,200)) end
+    end
+end
 function FS:ClientStatusLines()
     local client=self:RefreshClient()
     local lines={

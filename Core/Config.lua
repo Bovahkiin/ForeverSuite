@@ -10,6 +10,7 @@ SlashCmdList.FOREVERSUITE = function(message)
     if type(message)=="string" and message:lower():match("^%s*undo%s*$") then if FS.initialized then FS.Extensions:Undo() end; return end
     if type(message)=="string" and message:lower():match("^%s*audit%s*$") then if FS.initialized then FS.modules.Workbench:Choose('Maintenance') end; return end
     if type(message)=="string" and message:lower():match("^%s*status%s*$") then FS:PrintClientStatus(); return end
+    if type(message)=="string" and message:lower():match("^%s*diag%s*$") then FS:PrintDiagnostics(); return end
     if not FS.initialized then return end
     local performanceLabel=type(message)=="string" and message:match("^%s*[Pp][Ee][Rr][Ff]%s+(.-)%s*$")
     if performanceLabel and performanceLabel~="" then FS.Performance:Capture(performanceLabel); return end
