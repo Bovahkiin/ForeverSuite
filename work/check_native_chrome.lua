@@ -91,9 +91,9 @@ f:Hide(); AchievementFrame=old; FS:SetModuleEnabled('ActionBars',true)
 -- TEST: Map settings paginate all options inside panel with separate navigation hint and open controls
 ResetTest(); local FS=ForeverSuite; local M=FS.modules.Map; FS:ConfigureModule('Map'); local f=M.settings
 assert(f.optionPages==2 and f.optionsPage==1 and not f.previousOptions:IsEnabled() and f.nextOptions:IsEnabled())
-assert(f.minimapStyle:IsShown() and f.navSize:IsShown() and not f.navFont:IsShown() and not f.arrival:IsShown() and not f.trail:IsShown())
+assert(f.minimapStyle:IsShown() and f.navSize:IsShown() and f.navFont:IsShown() and not f.arrival:IsShown() and not f.trail:IsShown())
 for _,o in ipairs(M.options) do local b=f[o.key]; if b:IsShown() then assert(-b.point[3]+b:GetHeight()<318) end end
-f.nextOptions:Click(); assert(f.optionsPage==2 and not f.minimapStyle:IsShown() and f.navFont:IsShown() and f.arrival:IsShown() and f.trailOpacity:IsShown() and not f.nextOptions:IsEnabled())
+f.nextOptions:Click(); assert(f.optionsPage==2 and not f.minimapStyle:IsShown() and not f.navFont:IsShown() and f.arrival:IsShown() and f.trailOpacity:IsShown() and not f.nextOptions:IsEnabled())
 local before=FS.db.map.trail; f.trail:Click(); assert(FS.db.map.trail~=before and f.optionsPage==2)
 for _,o in ipairs(M.options) do local b=f[o.key]; if b:IsShown() then assert(-b.point[3]+b:GetHeight()<318) end end
 assert(-f.open.point[3]+f.open:GetHeight()<=f:GetHeight())
