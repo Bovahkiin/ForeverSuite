@@ -34,6 +34,11 @@ function N:CopyDesign(value)
 end
 function N:NormalizeDesign()
     local db=FS.db.nameplates; FS:ApplyDefaults(db,self.designDefaults)
+    -- The nameplate code still reads these aura numbers, so keep them valid even though their settings are hidden.
+    for key,range in pairs({auraCount={1,8},auraSize={12,36},auraSpacing={0,12}}) do
+        local v=FS.modules.Vendor:ValidNumber(db[key],range[1],range[2])
+        db[key]=math.floor((v or self.designDefaults[key])+.5)
+    end
     for _,group in ipairs(self.designGroups) do for _,option in ipairs(group.options) do
         local value=db[option.key]
         if option.min then
