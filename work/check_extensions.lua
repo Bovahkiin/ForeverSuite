@@ -193,15 +193,15 @@ FS.runtimeErrors=old; E.dialog:Hide()
 -- TEST: Layout presets switch placement visibility and alerts without changing other settings
 local FS,E,W=ExtensionFixture(); local L=FS.Layout
 FS.db.layout.frames.Clock={x=40,y=90,scale=1}
-FS.db.quests.tracker=false; FS.db.map.coordinates=true
+FS.db.quests.tracker=false
 FS.db.extras.alerts.Keyword={sound='Bell',channel='SFX'}
 W:Choose('Layout presets'); W:Perform(1,'Farming'); W:Build()
 assert(#W.rows==1 and W.rows[1].id=='Farming')
-FS.db.layout.frames.Clock.x=100; FS.db.quests.tracker=true; FS.db.map.coordinates=false
+FS.db.layout.frames.Clock.x=100; FS.db.quests.tracker=true
 FS.db.extras.alerts.Keyword.sound='Silent'; FS.db.gear.warn=false
 TEST.combat=true; assert(not E:UseContext('Farming')); TEST.combat=false
 W.selected=W.rows[1]; W:Perform(2,'')
-assert(FS.db.layout.frames.Clock.x==40 and not FS.db.quests.tracker and FS.db.map.coordinates)
+assert(FS.db.layout.frames.Clock.x==40 and not FS.db.quests.tracker)
 assert(FS.db.extras.alerts.Keyword.sound=='Bell' and not FS.db.gear.warn)
 assert(FS.db.profiles.saved[FS.db.profiles.current].layout.frames.Clock.x==40)
 W:Perform(3,''); assert(not FS.db.extras.contexts.Farming)

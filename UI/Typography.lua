@@ -1,6 +1,6 @@
 local _,FS=...
 local F={regions=setmetatable({},{__mode="k"}),roots=setmetatable({},{__mode="k"})}; FS.Typography=F
-local moduleRootKeys={"settings","window","root","tracker","navigator","coordinateFrame","indicator","editor","menuRoot","clock","bar"}
+local moduleRootKeys={"settings","window","root","tracker","navigator","indicator","editor","menuRoot","clock","bar"}
 local defaults={family="Default",scale=1,weight="Default",outline="Default",shadow="Default",size=0}
 FS.defaults.typography={global=defaults,modules={},scope="All modules"}
 F.families={Default=FS.font,["Arial Narrow"]=FS.font,["Friz Quadrata"]="Fonts\\FRIZQT__.TTF",["Morpheus"]="Fonts\\MORPHEUS.TTF",["Skurri"]="Fonts\\SKURRI.TTF",["Arial Bold"]="Interface\\AddOns\\ForeverSuite\\Assets\\Arial-Bold.ttf"}

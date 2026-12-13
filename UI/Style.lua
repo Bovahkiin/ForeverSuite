@@ -113,7 +113,7 @@ function S:CoordinateDuplicates(hidden)
     end
     remember(_G._EBS_CoordFrame)
     local function scan(frame,depth)
-        if not frame or depth>2 or frame==FS.modules.Map.coordinateFrame or frame.fsSuiteStyle then return end
+        if not frame or depth>2 or frame.fsSuiteStyle then return end
         for _,region in ipairs(frame.GetRegions and {frame:GetRegions()} or {}) do
             if region.GetObjectType and region:GetObjectType()=="FontString" and region.GetText then
                 local text=region:GetText()

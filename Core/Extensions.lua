@@ -178,7 +178,7 @@ function E:SaveContext(name)
     end
     contexts[name]={
         layout=copy(FS.db.layout), alerts=copy(self:Data().alerts),
-        tracker=FS.db.quests.tracker, coordinates=FS.db.map.coordinates,
+        tracker=FS.db.quests.tracker,
     }
     FS.modules.Profiles:PersistCurrent()
     return true
@@ -187,7 +187,7 @@ function E:UseContext(name)
     if not self:Allowed() then return false end
     local preset=self:Data().contexts[name]
     if type(preset)~="table" or type(preset.layout)~="table" or type(preset.layout.frames)~="table"
-        or type(preset.alerts)~="table" or type(preset.tracker)~="boolean" or type(preset.coordinates)~="boolean" then return false end
+        or type(preset.alerts)~="table" or type(preset.tracker)~="boolean" then return false end
     local layout=FS.Layout
     layout:Stop()
     local previous=FS.db.layout.frames
@@ -196,7 +196,6 @@ function E:UseContext(name)
     layout:Normalize()
     self:Data().alerts=copy(preset.alerts)
     FS.db.quests.tracker=preset.tracker
-    FS.db.map.coordinates=preset.coordinates
     self:Normalize()
     for id in pairs(previous) do
         if not FS.db.layout.frames[id] then layout:RestoreTarget(id) end

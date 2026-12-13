@@ -23,14 +23,14 @@ function P:Plan(name,w,h)
     local function at(id,x,y,scale) frames[id]={x=w*x,y=h*y,scale=math.max(.6,math.min(1.4,s*(scale or 1)))} end
     at("Unit:player",-.164,.357); at("Unit:target",.164,.357); at("Unit:pet",-.18,.294,.75)
     at("Unit:focus",.164,.42,.85); at("UnitGroup:party",-.39,.50,.85); at("UnitGroup:raid",-.28,.59,.8)
-    at("Minimap",.417,.825); at("QuestTracker",.397,.45); at("Coordinates",.417,.694,1.4)
+    at("Minimap",.417,.825); at("QuestTracker",.397,.45)
     at("Clock",.417,.66,1.4); at("Waypoint",0,.82,1.1); at("ExperienceBar",0,.982,1.4)
     at("GearButton",.285,.107); at("AddonButtons",.34,.89); at("MainMenu",.35,.018); at("BagsBar",.14,.019)
     at("DamageMeterSessionWindow1",-.405,.94); at("DamageMeter",-.405,.94)
     if name=="Compact" or name=="Minimal" then
         at("Unit:player",-.10,.27,.85); at("Unit:target",.10,.27,.85); at("Unit:pet",-.115,.22,.65)
         at("Unit:focus",.10,.33,.75); at("QuestTracker",.41,.48,.85); at("Minimap",.43,.855,.85)
-        at("Coordinates",.43,.746); at("Clock",.43,.717); at("Waypoint",0,.87)
+        at("Clock",.43,.717); at("Waypoint",0,.87)
         if name=="Minimal" then
             at("UnitGroup:party",-.43,.52,.68); at("UnitGroup:raid",-.40,.62,.68)
             at("QuestTracker",.425,.47,.74); at("Minimap",.445,.875,.75)
@@ -46,11 +46,11 @@ function P:Plan(name,w,h)
         at("Unit:focus",.18,.54,.9); at("BuffReminder",0,.47); at("QuestTracker",.43,.46,.7)
     elseif name=="Questing" then
         at("QuestTracker",.39,.51,1.05); at("Minimap",.43,.84,.95)
-        at("Waypoint",.14,.72,1.2); at("Coordinates",.43,.71,1.2); at("Clock",.43,.67,1.15)
+        at("Waypoint",.14,.72,1.2); at("Clock",.43,.67,1.15)
     elseif name=="Immersive" then
         at("Unit:player",-.32,.31,.7); at("Unit:target",.32,.31,.7); at("Unit:pet",-.32,.24,.6)
         at("Unit:focus",.33,.39,.7); at("Minimap",.443,.881,.7); at("QuestTracker",.436,.48,.72)
-        at("Coordinates",.443,.77,.8); at("Clock",.443,.73,.8); at("Waypoint",0,.88,.8)
+        at("Clock",.443,.73,.8); at("Waypoint",0,.88,.8)
     end
     local bars={MultiBarRight={.489,.30},MultiBarLeft={.463,.30}}
     local native={}; for id,p in pairs(bars) do native[id]={x=p[1]*w,y=p[2]*h} end
