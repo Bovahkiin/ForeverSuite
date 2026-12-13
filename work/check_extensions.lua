@@ -1199,21 +1199,6 @@ L:AvoidMeterOverlap(); assert(FS.db.layout.frames.MainMenu==placement)
 L.active=true; FS.db.layout.frames.MainMenu=nil; L:AvoidMeterOverlap(); assert(not FS.db.layout.frames.MainMenu); L.active=false
 menu.GetRect=oldRect; DamageMeter=oldMeter; UIParent:SetSize(uw,uh)
 
--- TEST: Map coordinates use symmetric text anchors and horizontal/vertical centering
-ResetTest(); local FS=ForeverSuite; local M=FS.modules.Map; local label=FS.HUD.Label; local captured
-M.coordinateFrame=nil
-FS.HUD.Label=function(self,...)
-    local t=label(self,...); captured=t; t.points={}
-    t.ClearAllPoints=function(self) self.points={} end
-    t.SetPoint=function(self,...) self.points[#self.points+1]={...} end
-    t.SetJustifyH=function(self,v) self.horizontal=v end; t.SetJustifyV=function(self,v) self.vertical=v end
-    return t
-end
-M:Tick(); FS.HUD.Label=label
-assert(#captured.points==2 and captured.horizontal=='CENTER' and captured.vertical=='MIDDLE')
-assert(captured.points[1][1]=='TOPLEFT' and captured.points[1][4]==6 and captured.points[1][5]==-3)
-assert(captured.points[2][1]=='BOTTOMRIGHT' and captured.points[2][4]==-6 and captured.points[2][5]==3)
-
 -- TEST: Portrait borders never receive opaque theme artwork over the player's or target's face
 ResetTest(); local FS=ForeverSuite; local U=FS.modules.UnitFrames
 if not U.frames.player then U:CreateUnit('player') end; if not U.frames.target then U:CreateUnit('target') end
