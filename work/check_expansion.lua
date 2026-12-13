@@ -884,7 +884,7 @@ S:Minimap(); assert(_EBS_CoordFrame:GetAlpha()==.9)
 assert(S.minimap.zone.font[1]=='Interface\\AddOns\\ForeverSuite\\Assets\\Arial-Bold.ttf')
 S.minimap:Hide(); S.mapRim:Hide(); S.minimap=nil; S.mapRim=nil; _EBS_CoordFrame=nil; Minimap=old
 
--- TEST: Local clock ignores server timezone and coordinate duplicates cannot be re-enabled by another addon
+-- TEST: Local clock ignores server timezone and another addon's coordinate label keeps its own alpha
 ResetTest(); local FS=ForeverSuite; local S=FS.Style; local old=Minimap; local oldDate=date
 Minimap=CreateFrame('Frame',nil,UIParent); S.minimap=nil; S.mapRim=nil
 local extra=Minimap:CreateFontString(nil,'OVERLAY'); extra:SetText('43.3, 23.5'); extra:SetAlpha(.8)
@@ -893,7 +893,7 @@ date=function(format) assert(format=='*t'); return {hour=22,min=25} end
 GetGameTime=function() return 13,24 end
 S:Minimap(); assert(S.clock.text:GetText()=='22:25' and extra:GetAlpha()==.8 and name:GetAlpha()==1)
 extra:SetAlpha(1); assert(extra:GetAlpha()==1)
-S:Minimap(); assert(extra:GetAlpha()==1)
+S:Minimap(); assert(extra:GetAlpha()==.8)
 S.minimap:Hide(); S.mapRim:Hide(); S.minimap=nil; S.mapRim=nil; Minimap=old; date=oldDate; GetGameTime=nil; FS:SetModuleEnabled('Map',true)
 
 -- TEST: Contacts styling keeps friend and raid actions, disabled controls, icons and original restoration
