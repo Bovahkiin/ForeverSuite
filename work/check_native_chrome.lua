@@ -97,7 +97,7 @@ f.nextOptions:Click(); assert(f.optionsPage==2 and not f.minimapStyle:IsShown() 
 local before=FS.db.map.trail; f.trail:Click(); assert(FS.db.map.trail~=before and f.optionsPage==2)
 for _,o in ipairs(M.options) do local b=f[o.key]; if b:IsShown() then assert(-b.point[3]+b:GetHeight()<318) end end
 assert(-f.open.point[3]+f.open:GetHeight()<=f:GetHeight())
-f.previousOptions:Click(); assert(f.optionsPage==1 and f.coordinates:IsShown() and not f.trailOpacity:IsShown())
+f.previousOptions:Click(); assert(f.optionsPage==1 and f.minimapStyle:IsShown() and not f.trailOpacity:IsShown())
 f:Hide()
 
 -- TEST: Control Center typography reflows cards profile controls navigation and footer without cumulative growth

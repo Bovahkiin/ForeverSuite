@@ -225,7 +225,6 @@ function S:ApplyMinimapFrame(enabled)
     if square then self.mapRim:SetVertexColor(headerInk(1,1,1)) else self.mapRim:SetVertexColor(1,1,1,1) end
     self:PositionMinimapRim(); self.mapRim:SetShown(enabled)
     self:MinimapPanel(self.minimap,square)
-    self:MinimapPanel(FS.modules.Map.coordinateFrame,square)
     self:MinimapHeaderControls(enabled)
     if self.minimap and self.minimap.zone then
         if square then self.minimap.zone:SetTextColor(headerInk(.91,.85,.73))
