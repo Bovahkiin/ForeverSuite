@@ -33,6 +33,15 @@ function FS:RegisterClientEvent(frame,event)
     return false
 end
 
+-- Addon code is not always allowed to reload the interface directly. This asks through a
+-- Blizzard confirmation, so the reload happens after the player clicks Reload.
+StaticPopupDialogs["FORESUITE_RELOAD"]={
+    text="ForeverSuite needs to reload the interface to finish. Reload now?",
+    button1=YES, button2=NO, timeout=0, whileDead=true, hideOnEscape=true, preferredIndex=3,
+    OnAccept=function() ReloadUI() end,
+}
+function FS:RequestReload() StaticPopup_Show("FORESUITE_RELOAD") end
+
 -- Prints a short report for support: version, client, enabled modules and recent errors.
 -- Copy the lines from the chat window and send them to the support channel.
 function FS:PrintDiagnostics()

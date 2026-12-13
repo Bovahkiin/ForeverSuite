@@ -319,15 +319,15 @@ b.GetCenter=originalCenter; b.SetPoint=originalPoint
 
 -- TEST: A competing collector prompts before changing addon state and switches only after explicit choice
 ResetTest(); local FS=ForeverSuite; local M=FS.modules.MinimapButtons; local oldAddons,oldReload=C_AddOns,ReloadUI
-local enabled=true; local reloads=0; local disabled={}
+local enabled=true; local reloads=0; local disabled={}; local popups=0; local oldPopup=StaticPopup_Show; StaticPopup_Show=function() popups=popups+1 end
 C_AddOns={IsAddOnLoaded=function(name) return name=='MinimapButtonButton' end,
     DisableAddOn=function(name,character) disabled[#disabled+1]=name; enabled=false end,
     GetAddOnEnableState=function() return enabled and 2 or 0 end}
 ReloadUI=function() reloads=reloads+1 end
 M:Scan(); M:ToggleTray(); assert(M.conflict:IsShown() and #disabled==0 and reloads==0 and not M.tray:IsShown())
 TEST.combat=true; assert(not M:ChooseCollector(true) and #disabled==0); TEST.combat=false
-assert(M:ChooseCollector(true)); assert(#disabled==1 and disabled[1]=='MinimapButtonButton' and reloads==1)
-C_AddOns,ReloadUI=oldAddons,oldReload
+assert(M:ChooseCollector(true)); assert(#disabled==1 and disabled[1]=='MinimapButtonButton' and popups==1 and reloads==0)
+C_AddOns,ReloadUI=oldAddons,oldReload; StaticPopup_Show=oldPopup
 
 -- TEST: A failed collector switch never reloads or disables unrelated addons
 ResetTest(); local M=ForeverSuite.modules.MinimapButtons; local oldAddons,oldReload=C_AddOns,ReloadUI

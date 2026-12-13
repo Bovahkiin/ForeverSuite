@@ -8,7 +8,7 @@ local shortcuts={
     {"Notifications",function() FS.modules.Workbench:Choose("Notification Center") end},
     {"Reload UI",function()
         if not FS.modules.Profiles:Allowed() then return end
-        FS.modules.Profiles:PersistCurrent(); ReloadUI()
+        FS.modules.Profiles:PersistCurrent(); FS:RequestReload()
     end},
 }
 function FS:ShowMinimapShortcuts(owner)

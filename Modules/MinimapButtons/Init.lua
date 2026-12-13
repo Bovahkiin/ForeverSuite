@@ -125,7 +125,7 @@ function M:ChooseCollector(useSuite)
     if not ok or (C_AddOns.GetAddOnEnableState and T:Call(C_AddOns.GetAddOnEnableState,name,character)~=0) then return false end
     if self.conflict then self.conflict:Hide() end
     if FS.modules.Profiles then FS.modules.Profiles:PersistCurrent() end
-    if type(ReloadUI)=='function' then ReloadUI() end
+    FS:RequestReload()
     return true
 end
 function M:ShowCollectorChoice()

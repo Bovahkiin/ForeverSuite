@@ -230,7 +230,7 @@ function C:Show(category,automatic)
             else ok,message=self:ApplyNameplates(self.selected) end
             if not ok then f.status:SetText(message); return end
             FS.Extensions.skipUndo=true
-            f:Hide(); if self.category=="nameplates" then ReloadUI() else self:Scan() end
+            f:Hide(); if self.category=="nameplates" then FS:RequestReload() else self:Scan() end
         end)
         f.later=H:Button(f,"Choose later",338,-365,300,function()
             self.snoozed[self.category]=true; f:Hide()
