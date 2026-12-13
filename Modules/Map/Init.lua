@@ -258,7 +258,7 @@ function M:Tick()
     if self.UpdateNavigation then self:UpdateNavigation() end
 end
 local base=M.SettingsChanged
-function M:SettingsChanged() base(self) end
+function M:SettingsChanged() base(self); self:UpdatePins(); if self.UpdateNavigation then self:UpdateNavigation() end; if FS.Style and not InCombatLockdown() then FS.Style:Minimap() end end
 M.actions={{label="Save location",run=function(self,text) self:SavePin(text) end},
     {label="Navigate to pin",run=function(self) self:Waypoint(self.selected) end},
     {label="Remove pin",run=function(self) if self.selected and self.selected.pin then table.remove(self:Data().pins,self.selected.pin); self.selected=nil; self:UpdatePins() end end},
