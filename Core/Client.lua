@@ -35,7 +35,8 @@ end
 
 -- Addon code is not always allowed to reload the interface directly. This asks through a
 -- Blizzard confirmation, so the reload happens after the player clicks Reload.
-StaticPopupDialogs["FORESUITE_RELOAD"]={
+_G.StaticPopupDialogs=_G.StaticPopupDialogs or {}
+_G.StaticPopupDialogs["FORESUITE_RELOAD"]={
     text="ForeverSuite needs to reload the interface to finish. Reload now?",
     button1=YES, button2=NO, timeout=0, whileDead=true, hideOnEscape=true, preferredIndex=3,
     OnAccept=function() ReloadUI() end,
