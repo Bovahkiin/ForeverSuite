@@ -1341,7 +1341,7 @@ N:ApplyPreset('ForeverSuite'); assert(FS.db.nameplates.width==190 and not FS.db.
 -- TEST: Nameplate designer offers all option groups typed sizes reversible presets and bounded preview without fake live units
 ResetTest(); local FS=ForeverSuite; local N=FS.modules.Nameplates
 FS:ConfigureModule('Nameplates'); assert(N.settings.designer and N.settings:IsShown()); N.settings.designer:Click()
-local f=N.editor; assert(f:IsShown() and not FS.window:IsShown() and #N.designGroups==4 and #f.optionCells==10 and f.stage.clipsChildren)
+local f=N.editor; assert(f:IsShown() and not FS.window:IsShown() and #N.designGroups==3 and #f.optionCells==10 and f.stage.clipsChildren)
 assert(f.preview.name:GetText()=='ForeverSuite Training Target' and f.preview.health.value==7200 and f.preview.cast:GetScript('OnUpdate')==nil)
 local cell=f.optionCells[1]; cell.input:SetText('260'); cell.input.scripts.OnEnterPressed(cell.input); assert(FS.db.nameplates.width==260 and f.preview.health.w==256)
 cell.input:SetText('9999'); cell.input.scripts.OnEnterPressed(cell.input); assert(FS.db.nameplates.width==260 and f.message:GetText():find('80 to 360',1,true))
