@@ -243,12 +243,12 @@ end
 
 -- TEST: Plain language search finds text sizing pet feeding lost arrows moving bags and exact options
 ResetTest(); local FS=ForeverSuite; FS:ShowConfig(); local B=FS.Beginner
-for _,query in ipairs({'text size','restore waypoint','feed pet','move bags','show coordinates'}) do
+for _,query in ipairs({'text size','restore waypoint','feed pet','move bags','minimap style'}) do
  local rows=B:Find(query); assert(#rows>0,query); assert(type(rows[1].run)=='function')
 end
 FS.window.moduleSearch:SetText('text size'); FS.window.moduleSearch.scripts.OnTextChanged(FS.window.moduleSearch); FS.window.moduleSearch.scripts.OnEnterPressed(FS.window.moduleSearch)
 assert(B.searchWindow:IsShown() and not FS.window:IsShown()); B.searchWindow.rows[1]:Click(); assert(FS.Typography.window:IsShown())
-B:Search('show coordinates'); B.searchWindow.rows[1]:Click(); assert(FS.modules.Map.settings:IsShown())
+B:Search('minimap style'); B.searchWindow.rows[1]:Click(); assert(FS.modules.Map.settings:IsShown())
 assert(FS.modules.Map.settings:GetParent()==UIParent and not FS.window:IsShown())
 
 -- TEST: Move Frames selects a handle and centers aligns or restores only that selected frame

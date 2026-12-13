@@ -876,16 +876,13 @@ assert(S.clock.text:GetText()=='00:05' and S.clock.point[4]*1.2==120 and S.clock
 S:Clock(0,5,false); assert(not S.clock:IsShown())
 FS.db.layout.frames.Clock=nil; S.clock:ClearAllPoints(); S.clock:SetPoint('BOTTOM',UIParent,'BOTTOM',0,12); S.clock:SetScale(1)
 
--- TEST: Duplicate Ellesmere coordinate label is hidden only while suite coordinates are enabled
+-- TEST: Another addon's coordinate label is left alone, because ForeverSuite no longer draws coordinates
 ResetTest(); local FS=ForeverSuite; local S=FS.Style; local old=Minimap
 Minimap=CreateFrame('Frame',nil,UIParent); S.minimap=nil; S.mapRim=nil
 _EBS_CoordFrame=Minimap:CreateFontString(nil,'OVERLAY'); _EBS_CoordFrame:SetAlpha(.9)
-S:Minimap(); assert(_EBS_CoordFrame:GetAlpha()==0)
-FS.db.map.coordinates=false; S:Minimap(); assert(_EBS_CoordFrame:GetAlpha()==.9)
-FS.db.map.coordinates=true; S:Minimap(); assert(_EBS_CoordFrame:GetAlpha()==0)
-FS:SetModuleEnabled('Map',false); S:Minimap(); assert(_EBS_CoordFrame:GetAlpha()==.9)
+S:Minimap(); assert(_EBS_CoordFrame:GetAlpha()==.9)
 assert(S.minimap.zone.font[1]=='Interface\\AddOns\\ForeverSuite\\Assets\\Arial-Bold.ttf')
-S.minimap:Hide(); S.mapRim:Hide(); S.minimap=nil; S.mapRim=nil; _EBS_CoordFrame=nil; Minimap=old; FS:SetModuleEnabled('Map',true)
+S.minimap:Hide(); S.mapRim:Hide(); S.minimap=nil; S.mapRim=nil; _EBS_CoordFrame=nil; Minimap=old
 
 -- TEST: Local clock ignores server timezone and coordinate duplicates cannot be re-enabled by another addon
 ResetTest(); local FS=ForeverSuite; local S=FS.Style; local old=Minimap; local oldDate=date
@@ -894,10 +891,9 @@ local extra=Minimap:CreateFontString(nil,'OVERLAY'); extra:SetText('43.3, 23.5')
 local name=Minimap:CreateFontString(nil,'OVERLAY'); name:SetText('Thendal Village')
 date=function(format) assert(format=='*t'); return {hour=22,min=25} end
 GetGameTime=function() return 13,24 end
-S:Minimap(); assert(S.clock.text:GetText()=='22:25' and extra:GetAlpha()==0 and name:GetAlpha()==1)
-extra:SetAlpha(1); assert(extra:GetAlpha()==0)
-FS.db.map.coordinates=false; S:Minimap(); assert(extra:GetAlpha()==.8)
-FS.db.map.coordinates=true; FS:SetModuleEnabled('Map',false); S:Minimap(); assert(extra:GetAlpha()==.8)
+S:Minimap(); assert(S.clock.text:GetText()=='22:25' and extra:GetAlpha()==.8 and name:GetAlpha()==1)
+extra:SetAlpha(1); assert(extra:GetAlpha()==1)
+S:Minimap(); assert(extra:GetAlpha()==1)
 S.minimap:Hide(); S.mapRim:Hide(); S.minimap=nil; S.mapRim=nil; Minimap=old; date=oldDate; GetGameTime=nil; FS:SetModuleEnabled('Map',true)
 
 -- TEST: Contacts styling keeps friend and raid actions, disabled controls, icons and original restoration

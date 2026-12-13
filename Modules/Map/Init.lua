@@ -252,9 +252,13 @@ function M:UpdatePins()
     end
     for i=stopCount+1,#self.routeFrames do self.routeFrames[i]:Hide() end
 end
--- Coordinates are left to Blizzard's own display.
-function M:Tick() end
-function M:SettingsChanged() base(self); if self.coordinateFrame then self.coordinateFrame:SetShown(FS:IsModuleEnabled(self.name) and self:Data().coordinates) end; self:UpdatePins(); if self.UpdateNavigation then self:UpdateNavigation() end; if FS.Style and not InCombatLockdown() then FS.Style:Minimap() end end
+-- Coordinates are left to Blizzard's own display. The tick still refreshes pins and navigation.
+function M:Tick()
+    self:UpdatePins()
+    if self.UpdateNavigation then self:UpdateNavigation() end
+end
+local base=M.SettingsChanged
+function M:SettingsChanged() base(self) end
 M.actions={{label="Save location",run=function(self,text) self:SavePin(text) end},
     {label="Navigate to pin",run=function(self) self:Waypoint(self.selected) end},
     {label="Remove pin",run=function(self) if self.selected and self.selected.pin then table.remove(self:Data().pins,self.selected.pin); self.selected=nil; self:UpdatePins() end end},

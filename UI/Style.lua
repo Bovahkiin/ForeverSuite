@@ -88,7 +88,7 @@ function S:Minimap()
         f.time=H:Label(f,"",0,-5,40); f.time:SetPoint("TOPRIGHT",-4,-5); f.time:SetJustifyH("RIGHT")
         f:SetBackdropColor(.018,.027,.038,.92); f:SetBackdropBorderColor(.95,.68,.24,.6)
     end
-    self:CoordinateDuplicates(enabled and FS.db.map.coordinates)
+    self:CoordinateDuplicates(false)
     self.minimap:SetShown(enabled)
     self.minimap.zone:SetText(FS.Tools:Call(GetMinimapZoneText) or FS.Tools:Call(GetSubZoneText) or "Map")
     self.minimap.time:Hide()
