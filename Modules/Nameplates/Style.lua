@@ -27,9 +27,6 @@ N.designGroups={
         {key="friendlyColor",label="Friendly color",values=N.colorNames},
         {key="borderColor",label="Border color",values={"Cyan","Gold","Red","Green","Blue","Purple","Pink","Orange","White","Gray","None"}},
         {key="targetColor",label="Target outline color",values=N.colorNames},{key="targetHighlight",label="Highlight your target"},{key="castColor",label="Cast color",values=N.colorNames}}},
-    {name="Auras",options={{key="debuffs",label="Show aura icons"},{key="auraType",label="Aura type",values={"Debuffs","Buffs"}},
-        {key="onlyMine",label="Only your auras"},{key="auraCount",label="Maximum icons",min=1,max=8,step=1},
-        {key="auraSize",label="Icon size",min=12,max=36,step=1},{key="auraSpacing",label="Icon spacing",min=0,max=12,step=1},{key="auraCountdown",label="Aura cooldown display"}}},
 }
 function N:CopyDesign(value)
     if type(value)~="table" then return value end

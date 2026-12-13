@@ -119,6 +119,7 @@ function L:Collect()
     for _,name in ipairs({"MainActionBar","MainMenuBar","MultiBarBottomLeft","MultiBarBottomRight","MultiBarLeft","MultiBarRight","StanceBar","PetActionBar","BagsBar"}) do
         if not (name=="MainMenuBar" and MainActionBar) then self:Register(name,_G[name],name) end
     end
+    self:Register("Chat",_G.ChatFrame1,"Chat")
     local minimap=MinimapCluster and MinimapCluster.SetScale and MinimapCluster or Minimap
     self:Register("Minimap",minimap,"Minimap")
     self:Register("MainMenu",A.menuRoot,"Main Menu")
@@ -169,7 +170,7 @@ function L:CreateGrid()
     f.centerHorizontal:SetPoint("LEFT",f,"LEFT",0,0)
     f.centerHorizontal:SetPoint("RIGHT",f,"RIGHT",0,0)
     local toolbar=CreateFrame("Frame",nil,f,"BackdropTemplate"); H:Skin(toolbar)
-    f.toolbar=toolbar; toolbar:SetSize(760,65); toolbar:SetPoint("TOP",0,-20); toolbar:EnableMouse(true)
+    f.toolbar=toolbar; toolbar:SetSize(760,112); toolbar:SetPoint("TOP",0,-120); toolbar:EnableMouse(true)
     f.toolbarHint=H:Label(toolbar,"MOVE FRAMES  |  Drag handles to move. Drag the corner arrow to resize.",12,-9,736)
     f.save=H:Button(toolbar,"Save",12,-30,132,function() self:SaveChanges(false) end)
     f.done=H:Button(toolbar,"Save & close",154,-30,132,function() self:SaveChanges(true) end)
@@ -178,7 +179,11 @@ function L:CreateGrid()
     f.close=H:Button(toolbar,"Cancel",600,-30,148,function()
         self:Stop(); FS:ShowConfig()
     end)
-    f.selection=H:Label(toolbar,"Click a handle for alignment tools.",12,-80,736)
+    f.selection=H:Label(toolbar,"Click a handle for alignment tools.",12,-98,736)
+    -- Action bars are protected Blizzard frames, so they are moved in Edit Mode, not here.
+    f.actionBars=H:Button(toolbar,"Action bars: Edit Mode",12,-66,220,function()
+        local A=FS.modules.ActionBars; if A and A.OpenNativeLayout then A:OpenNativeLayout() end
+    end)
     f.center=H:Button(toolbar,"Center selected frame",12,-110,234,function() self:AlignSelected("center") end)
     f.below=H:Button(toolbar,"Below player frame",262,-110,234,function() self:AlignSelected("below") end)
     f.restore=H:Button(toolbar,"Restore this frame",512,-110,234,function() self:AlignSelected("restore") end)
@@ -429,7 +434,9 @@ function L:Start()
                     local scale=math.max(0.6,math.min(1.4,target.frame:GetScale()+delta*0.05)); self:Save(id,frame,scale)
                 end)
             end
-            h:ClearAllPoints(); h:SetPoint("CENTER",target.frame,"CENTER")
+            h:ClearAllPoints()
+            -- Small frames (such as the clock) keep their handle above them, so the frame stays visible.
+            if (target.frame:GetWidth() or 0) < 120 then h:SetPoint("BOTTOM",target.frame,"TOP",0,2) else h:SetPoint("CENTER",target.frame,"CENTER") end
             -- Hidden windows and the target frame still have movable handles.
             h.caption:SetText(target.title.."  "..math.floor(target.frame:GetScale()*100+.5).."%")
             h:SetBackdropBorderColor(.12,.72,.86,1)

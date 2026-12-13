@@ -1,3 +1,13 @@
+# 1.0.24 - 2026-12-09
+
+- Move Frames: the damage meter can now be moved.
+- Layout Studio: the chat window can be moved, and an "Action bars: Edit Mode" button opens the action bar layout in Edit Mode. The toolbar no longer covers the experience bar.
+- Small frames such as the clock keep their move handle above the frame, so the frame stays visible.
+- The ForeverSuite map coordinates are removed. Blizzard's own coordinates are used instead.
+- Nameplates: the aura icon settings are removed, because the game does not allow addons to read them. The default preset is called Normal.
+- Type /fs diag to print a short support report you can paste into Discord.
+- Internal: the version is read from the .toc, the retired bank code is removed, and auction price reads use shared helpers.
+
 # 1.0.23 - 2026-12-08
 
 - The cast bar under the target and focus frames is as wide as the frame, and shows the remaining cast time on the right.

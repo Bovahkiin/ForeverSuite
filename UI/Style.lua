@@ -437,7 +437,7 @@ function S:Meter()
         if id then FS.Layout:Register(id,f,"Damage Meter") end
     end
     if DamageMeter and DamageMeter.ForEachSessionWindow and DamageMeter.windowDataList then
-        DamageMeter:ForEachSessionWindow(function(f) skin(f) end)
+        local meters=0; DamageMeter:ForEachSessionWindow(function(f) meters=meters+1; skin(f,"DamageMeter:"..meters) end)
     end
     if DamageMeter then skin(DamageMeter,"DamageMeter") end
     for i=1,5 do skin(_G["DamageMeterSessionWindow"..i]) end

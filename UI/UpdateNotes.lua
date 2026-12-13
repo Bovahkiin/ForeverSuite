@@ -1,5 +1,9 @@
 local _,FS=...
 FS.patchNotes={
+    {version="1.0.24",lines={
+        "Move Frames can now move the damage meter and the chat window. Layout Studio has a button that opens the action bar layout in Edit Mode.",
+        "The ForeverSuite coordinates are removed in favour of Blizzard's. Nameplate aura settings are removed, and /fs diag prints a support report.",
+    }},
     {version="1.0.23",lines={
         "The cast bar under target and focus matches the frame width and shows the remaining cast time.",
         "A ZZZ icon shows on your player frame while you are resting in an inn or city.",

@@ -1,6 +1,6 @@
 local _,FS=...
 local N,H=FS.modules.Nameplates,FS.HUD
-N.parts={{"name","Name"},{"healthText","Health text"},{"level","Level"},{"threat","Threat text"},{"cast","Cast bar"},{"auras","Aura icons"}}
+N.parts={{"name","Name"},{"healthText","Health text"},{"level","Level"},{"threat","Threat text"},{"cast","Cast bar"}}
 function N:SetDesignOption(option,value)
     if InCombatLockdown() then FS:Print("Leave combat to edit nameplates."); return false end
     if option.min then
@@ -38,12 +38,12 @@ function N:UpdatePreview()
     f.cast:SetMinMaxValues(0,2); f.cast:SetValue(1.2); f.cast.label:SetText("Frostbolt"); f.cast:SetStatusBarColor(unpack(self.colors[db.castColor])); f.cast:SetShown(db.showCast)
     f.cast.icon:SetTexture(135846); f.cast.icon:SetShown(db.castIcon); f.cast.time:SetText(db.castTime and "1.2s" or "")
     for i,cell in ipairs(f.auras) do
-        cell:SetShown(db.debuffs and i<=db.auraCount); cell.icon:SetTexture(i%2==0 and 135991 or 136208)
+        cell:SetShown(false); cell.icon:SetTexture(i%2==0 and 135991 or 136208)
         cell.cooldown:SetShown(db.auraCountdown); if db.auraCountdown then cell.cooldown:SetCooldown(GetTime(),20) end
     end
     f:Show()
     local regions={name=f.name,healthText=f.value,level=f.level,threat=f.threat,cast=f.cast,auras=f.auraAnchor}
-    local shown={name=db.showName,healthText=db.showHealth,level=db.showLevel,threat=db.showThreat,cast=db.showCast,auras=db.debuffs}
+    local shown={name=db.showName,healthText=db.showHealth,level=db.showLevel,threat=db.showThreat,cast=db.showCast,auras=false}
     for key,handle in pairs(editor.handles) do
         handle:ClearAllPoints(); handle:SetAllPoints(regions[key]); handle:SetShown(shown[key]); handle:SetBackdropColor(.12,.72,.86,.04)
         handle:SetBackdropBorderColor(key==self.selectedPart and .95 or .12,key==self.selectedPart and .68 or .72,key==self.selectedPart and .24 or .86,.65)
@@ -150,7 +150,7 @@ function N:CreateDesigner()
     f.groupButtons={}; for i,group in ipairs(self.designGroups) do f.groupButtons[i]=H:Button(f,group.name,16+(i-1)*158,-352,148,function() self:EditorGroup(i) end) end
     H:Button(f,"Reset selected position",662,-352,278,function() local p=self.designDefaults.positions[self.selectedPart]; self:MovePart(self.selectedPart,p.x,p.y) end)
     f.message=H:Label(f,"Saved automatically. Visibility and V stay in the game's control.",16,-582,920)
-    local presets={"ForeverSuite","Compact","Large","Minimal"}
+    local presets={"Normal","Compact","Large","Minimal"}
     for i,name in ipairs(presets) do H:Button(f,name,16+(i-1)*138,-610,128,function() self:ApplyPreset(name) end) end
     H:Button(f,"Save current profile",584,-610,216,function() local P=FS.modules.Profiles; if P:Save(FS.db.profiles.current) then f.message:SetText("Current profile updated.") end end)
     H:Button(f,"Close",812,-610,128,function() f:Hide() end)
