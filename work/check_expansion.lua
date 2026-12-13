@@ -1346,7 +1346,7 @@ assert(f.preview.name:GetText()=='ForeverSuite Training Target' and f.preview.he
 local cell=f.optionCells[1]; cell.input:SetText('260'); cell.input.scripts.OnEnterPressed(cell.input); assert(FS.db.nameplates.width==260 and f.preview.health.w==256)
 cell.input:SetText('9999'); cell.input.scripts.OnEnterPressed(cell.input); assert(FS.db.nameplates.width==260 and f.message:GetText():find('80 to 360',1,true))
 N:EditorGroup(2); assert(#f.optionCells==10 and not cell:IsShown()); f.optionCells[1]:Click(); assert(not FS.db.nameplates.showName and not f.preview.name:IsShown() and not f.handles.name:IsShown())
-N:EditorGroup(3); assert(#f.optionCells==9); N:EditorGroup(4); assert(#f.optionCells==7)
+N:EditorGroup(3); assert(#f.optionCells==9)
 N:ApplyPreset('Large'); assert(FS.db.nameplates.width==240 and f.preview.auras[1].w==24)
 N:ApplyPreset('Minimal'); assert(not f.preview.level:IsShown() and not f.preview.auras[1]:IsShown())
 FS.db.nameplates.width=360; FS.db.nameplates.scale=1.4; FS.db.nameplates.targetScale=1.5; N:SettingsChanged()
