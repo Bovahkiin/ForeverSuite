@@ -1258,7 +1258,7 @@ TEST.combat=false; M:NavigationEvent('PLAYER_REGEN_ENABLED'); assert(not M.relea
 d:restore()
 
 -- TEST: Waypoint settings validate migrate save in profiles and share stable Move Frames position and resize
-local FS,M,d=NavigationFixture(); assert(#M.options==23); FS:ConfigureModule('Map'); assert(M.settings.navColor and M.settings.navStyle and M.settings.trail and M.settings.worldControls and M.settings.minimapStyle)
+local FS,M,d=NavigationFixture(); assert(#M.options==22); FS:ConfigureModule('Map'); assert(M.settings.navColor and M.settings.navStyle and M.settings.trail and M.settings.worldControls and M.settings.minimapStyle)
 FS.db.map.navColor='invalid'; FS.db.map.arrival=10000; FS.db.map.navHideCombat='bad'; M:SettingsChanged()
 assert(FS.db.map.navColor=='Cyan' and FS.db.map.arrival==20 and FS.db.map.navHideCombat==false)
 M:NavigationEvent('QUEST_ACCEPTED',11); local f=M.navigator
