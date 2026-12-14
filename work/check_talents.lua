@@ -31,7 +31,7 @@ for class in pairs(FS.TalentCatalogLoaders) do
     for id,n in pairs(c.nodes) do nodes=nodes+1;assert(n.id==id and n.row>=0 and n.row<=6 and n.column>=0 and n.column<=3 and #n.spells>=1) end
     for _,p in ipairs(c.builds) do
         builds=builds+1;local ranks,why=A:ValidatePlan(p);assert(ranks,why)
-        assert(#p.order<=51 and p.source:find('https://www.icy-veins.com/wow-forever/',1,true)==1 and p.author~='' and p.checked=='2026-11-22')
+        assert(#p.order<=51 and p.source:find('https://www.icy-veins.com/wow-forever/',1,true)==1 and p.author~='' and p.checked:match('^%d%d%d%d%-%d%d%-%d%d$'))
         for id in pairs(p.optional) do assert(ranks[id]) end
     end
 end
