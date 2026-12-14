@@ -194,6 +194,8 @@ function B:CreateWindow()
             if row.id and FS.db.bags.favorites[row.id] then GameTooltip:AddLine("Favorite", 0.25, 0.82, 0.94) end
             if row.id and V:Settings().alwaysKeep[row.id] then GameTooltip:AddLine("Always Keep", 0.3, 0.8, 1)
             elseif row.reason then GameTooltip:AddLine(row.reason, 1, 0.85, 0.3) end
+            local okProtect,protection=pcall(V.Protection,V,row)
+            if okProtect and protection and protection~="" then GameTooltip:AddLine("Protected: "..protection, 0.6, 0.9, 0.6) end
             if row.stock then GameTooltip:AddLine("Held " .. row.count .. " | Reserved " .. row.reserve .. " | Missing " .. row.missing) end
             if not row.empty and not row.stock then
                 GameTooltip:AddLine("Click to inspect. Use Item options for actions.", 0.7, 0.85, 1)

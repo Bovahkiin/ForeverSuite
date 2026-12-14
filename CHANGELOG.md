@@ -1,3 +1,10 @@
+# 1.0.25 - 2026-12-10
+
+- Fixed an "action blocked" error when applying a profile or nameplate setting. The game now asks you to confirm a reload instead of reloading straight away.
+- Bag items you cannot sell as junk show "Protected:" with the reason in their tooltip.
+- /fs diag opens a window with the support report, so you can select and copy it.
+- Internal: the removed-features check runs in CI, so references to removed features fail the build.
+
 # 1.0.24 - 2026-12-09
 
 - Move Frames: the damage meter can now be moved.
