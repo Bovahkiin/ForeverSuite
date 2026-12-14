@@ -3,6 +3,7 @@
 - Fixed an "action blocked" error when applying a profile or nameplate setting. The game now asks you to confirm a reload instead of reloading straight away.
 - Bag items you cannot sell as junk show "Protected:" with the reason in their tooltip.
 - /fs diag opens a window with the support report, so you can select and copy it.
+- Talent Advisor: the talent catalog and guide builds are refreshed to the current WoW Forever version.
 - Internal: the removed-features check runs in CI, so references to removed features fail the build.
 
 # 1.0.24 - 2026-12-09

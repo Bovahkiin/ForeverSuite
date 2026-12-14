@@ -3,6 +3,7 @@ FS.patchNotes={
     {version="1.0.25",lines={
         "Applying a profile or nameplate setting asks you to confirm a reload, instead of failing with an action blocked error.",
         "Protected bag items show the reason in their tooltip, and /fs diag opens a window you can copy the report from.",
+        "Talent Advisor is updated to the current WoW Forever talent catalog and guide builds.",
     }},
     {version="1.0.24",lines={
         "Move Frames can now move the damage meter and the chat window. Layout Studio has a button that opens the action bar layout in Edit Mode.",
