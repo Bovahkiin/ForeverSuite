@@ -33,6 +33,10 @@ function N:Art(region,enabled,opacity)
 end
 function N:IsIcon(frame,region)
     if own(region) then return true end
+    -- Mail attachment buttons show the item icon as their normal texture. Keep it as an icon,
+    -- so the styling does not cover it when several attachments are shown.
+    local frameName=frame.GetName and frame:GetName() or ""
+    if frameName:find("Attachment",1,true) and frame.GetNormalTexture and frame:GetNormalTexture()==region then return true end
     local progress=self.progress[frame]
     if progress and progress.fill[region] then return true end
     if frame.GetThumbTexture and frame:GetThumbTexture()==region then return true end
@@ -384,6 +388,10 @@ function N:ProfessionRecipeRow(frame,root)
         or (root==CraftFrame and name:match("^craft%d+$"))
 end
 function N:Tree(frame,enabled,root,depth,deco,role)
+    -- The autocomplete list of a name box is a separate popup. Leave its own background alone,
+    -- otherwise the text of the fields underneath shows through it.
+    local popupName=frame and frame.GetName and frame:GetName() or ""
+    if popupName:find("AutoComplete",1,true) then return end
     if not frame or forbidden(frame) or own(frame) then return end
     depth=depth or 0; if depth>14 then return end
     -- Map tiles, labels and both native and addon pins live in the canvas subtree.
@@ -427,7 +435,19 @@ function N:Tree(frame,enabled,root,depth,deco,role)
             self:GuildRow(frame,enabled)
         else self:Control(frame,enabled,glyph) end
     elseif kind=="EditBox" then
-        local p=S:Plate(frame); p:ClearAllPoints(); p:SetAllPoints(frame); p.gold:Hide(); p.cyan:Hide(); p:SetShown(enabled); self:Surface(p,enabled,"Button"); self:Font(frame,enabled)
+        -- A multi-line box grows with its text. Its frame is anchored to the scroll frame around it,
+        -- so the box keeps its size while the text is typed and scrolls inside.
+        local anchor=frame
+        if frame.IsMultiLine and frame:IsMultiLine() then
+            local node=frame
+            for _=1,4 do
+                local parent=node.GetParent and node:GetParent()
+                if not parent then break end
+                if parent.GetObjectType and parent:GetObjectType()=="ScrollFrame" then anchor=parent; break end
+                node=parent
+            end
+        end
+        local p=S:Plate(frame); p:ClearAllPoints(); p:SetAllPoints(anchor); p.gold:Hide(); p.cyan:Hide(); p:SetShown(enabled); self:Surface(p,enabled,"Button"); self:Font(frame,enabled)
     end
     local barTexture=kind=="StatusBar" and frame:GetStatusBarTexture()
     local compactLabels=root==PlayerSpellsFrame or root==SpellBookFrame

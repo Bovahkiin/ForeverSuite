@@ -1,9 +1,9 @@
 local _,FS=...
 local T=FS.Tools
 local M=T:Module('Mail','mail','Mail','Read your inbox and collect mail at a mailbox. COD and GM mail are always left for manual handling.',
-    {autoOpen=true,styleWindow=true,collectMoney=true,collectItems=true,sort='Newest',showExpiry=true},
+    {styleWindow=true,collectMoney=true,collectItems=true,sort='Newest',showExpiry=true},
     {'MAIL_SHOW','MAIL_CLOSED','MAIL_INBOX_UPDATE','MAIL_FAILED','PLAYER_REGEN_DISABLED'})
-M.options={{key='autoOpen',label='Open Mail tools at a mailbox'},{key='styleWindow',label='Theme the game mailbox'},
+M.options={{key='styleWindow',label='Theme the game mailbox'},
     {key='collectMoney',label='Collect attached money'},{key='collectItems',label='Collect attached items'},
     {key='sort',label='Inbox order',values={'Newest','Sender','Expiry'}},{key='showExpiry',label='Show days until expiry'}}
 local function num(value) return T:Number(value) and value>=0 and value or 0 end
@@ -138,8 +138,39 @@ function M:Collect(all)
     self:Step()
 end
 M.actions={{label='Collect',run=function(self) self:Collect(false) end},{label='Collect all',run=function(self) self:Collect(true) end},{label='Stop',run=function(self) self:Stop('Collection stopped.') end}}
+-- Shows money as gold, silver and copper with the game's coin icons. Amounts are in copper.
+local function coinText(copper)
+    copper=math.floor(tonumber(copper) or 0)
+    local gold,silver,cu=math.floor(copper/10000),math.floor((copper%10000)/100),copper%100
+    return gold.." |TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t  "..silver.." |TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t  "..cu.." |TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
+end
+-- Add non-blocking tooltips to native send controls; no visible overlays are created.
+function M:DecorateSend()
+    local function hover(frame,title,getText)
+        if not frame or frame.fsExplained or not frame.HookScript then return end
+        frame.fsExplained=true; frame:EnableMouse(true)
+        frame:HookScript("OnEnter",function(self)
+            GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:AddLine(title,1,.82,0); GameTooltip:AddLine(getText(),1,1,1,true); GameTooltip:Show()
+        end)
+        frame:HookScript("OnLeave",function() GameTooltip:Hide() end)
+    end
+    local function price() return type(_G.GetSendMailPrice)=="function" and GetSendMailPrice() or 0 end
+    local function money() return type(_G.GetMoney)=="function" and GetMoney() or 0 end
+    local cost,amount=_G.SendMailCostMoneyFrame,_G.SendMailMoneyFrame
+    local function removeOldLabel(frame,key)
+        local label=frame and frame[key]
+        if label and label.Hide then label:Hide() end
+        if frame then frame[key]=nil end
+    end
+    removeOldLabel(amount,"fsMoneyLabel")
+    removeOldLabel(cost,"fsPostageLabel")
+    hover(cost,"Postage",function() return "The fee for sending this mail. It is charged when you send: "..coinText(price())..". " end)
+    hover(amount,"Amount to send",function() return "Gold, silver and copper you attach to this mail. You have "..coinText(money())..". " end)
+    -- Keep Blizzard's native money labels. Extra text under these frames collided with
+    -- the subject row and the mailbox tabs at the bottom of the send panel.
+end
 function M:Event(event)
-    if event=='MAIL_SHOW' then self.atMailbox=true; self:Apply(); self.selected=nil; if self:Data().autoOpen then self:ShowWindow() end
+    if event=='MAIL_SHOW' then self.atMailbox=true; self:Apply(); self.selected=nil; self:DecorateSend()
     elseif event=='MAIL_CLOSED' then self.atMailbox=false; self:Stop(); if self.window then self.window:Hide() end
     elseif event=='MAIL_FAILED' or event=='PLAYER_REGEN_DISABLED' then self:Stop('Collection stopped. Check mailbox, bag space and game messages.')
     elseif event=='MAIL_INBOX_UPDATE' then self:Schedule() end
