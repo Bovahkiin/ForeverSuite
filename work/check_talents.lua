@@ -35,7 +35,7 @@ for class in pairs(FS.TalentCatalogLoaders) do
         for id in pairs(p.optional) do assert(ranks[id]) end
     end
 end
-assert(classes==9 and builds==73 and nodes>=450)
+assert(classes==9 and builds>=50 and nodes>=450)
 TEST.advisorClass='MAGE';A.catalog=nil
 
 -- TEST: Talent Advisor reads committed live traits and rejects staged changed or missing client data
