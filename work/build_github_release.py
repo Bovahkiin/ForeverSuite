@@ -91,5 +91,12 @@ if __name__ == '__main__':
     source = Path(__file__).resolve().parent.parent
     if args.check:
         print('Validated source version:', metadata(source)[0])
+        notes = (source / 'Modules/TalentAdvisor/DATA_SOURCES.md').read_text(encoding='utf-8')
+        match = re.search(r'Checked on \*\*(\d{4}-\d{2}-\d{2})\*\*', notes)
+        if match:
+            import datetime
+            age = (datetime.date.today() - datetime.date.fromisoformat(match.group(1))).days
+            if age > 60:
+                print(f'WARNING: talent data was last checked {age} days ago. Run work/update_data.py.')
     else:
         build(source)

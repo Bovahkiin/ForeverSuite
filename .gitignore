@@ -20,6 +20,7 @@ Thumbs.db
 !/work/check_trail.lua
 !/work/validate_talents.lua
 !/work/check_removed_features.py
+!/work/update_data.py
 !/work/check_native_chrome.lua
 !/work/check_extensions.lua
 !/work/check_systems.lua

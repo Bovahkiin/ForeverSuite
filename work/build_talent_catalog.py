@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]; CACHE=ROOT/'work/talent-research'
 OUT=ROOT/'Modules/TalentAdvisor/Data';OUT.mkdir(parents=True,exist_ok=True)
 VERSION=json.loads((CACHE/'icy-index.json').read_text())['latest']
-CHECKED='2026-11-22'
+CHECKED=datetime.date.today().isoformat()
 def lua(v):
     if isinstance(v,str):return json.dumps(v,ensure_ascii=False)
     if v is True:return 'true'
