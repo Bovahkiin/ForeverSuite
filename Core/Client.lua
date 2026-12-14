@@ -41,7 +41,10 @@ _G.StaticPopupDialogs["FORESUITE_RELOAD"]={
     button1=YES, button2=NO, timeout=0, whileDead=true, hideOnEscape=true, preferredIndex=3,
     OnAccept=function() ReloadUI() end,
 }
-function FS:RequestReload() StaticPopup_Show("FORESUITE_RELOAD") end
+-- The confirmation exists in the game client. Where it does not (test harness), reload directly.
+function FS:RequestReload()
+    if type(_G.StaticPopup_Show)=="function" then _G.StaticPopup_Show("FORESUITE_RELOAD") else ReloadUI() end
+end
 
 -- Prints a short report for support: version, client, enabled modules and recent errors.
 -- Copy the lines from the chat window and send them to the support channel.
