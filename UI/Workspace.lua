@@ -44,8 +44,6 @@ local shortcuts = {
     {"alerts", nil, "Alerts", "Choose when ForeverSuite shows its alerts.", "Alerts", "Help"},
     {"notifications", nil, "Notification Center", "Review recent ForeverSuite notifications.", "Notification Center", "Help"},
     {"recommendations", "Professions", "Profession recommendations", "Read skill-up and gathering suggestions.", "Profession recommendations"},
-    {"layout", nil, "Layout Presets", "Preview predefined layouts for different screens and play styles.",
-        function() FS.Installer:ShowLayouts() end, "Grid"},
 }
 
 local function canOpen(tool)
@@ -54,14 +52,14 @@ end
 
 function W:Build(frame)
     local host = CreateFrame("Frame", nil, frame.bodyContent)
-    host:SetPoint("TOPLEFT")
-    host:SetSize(916, 1)
-    self.host = host
-    frame.profiles:SetParent(host)
+    host:SetPoint("TOPLEFT"); host:EnableMouse(false)
+    host:SetSize(frame.contentWidth, 1)
+    self.host = host; frame.workspaceHost=host
+    frame.profiles:SetParent(frame.bodyContent)
     self.heading = FS.Widgets:Label(host, "ForeverSuiteFontLarge")
     self.heading:SetJustifyH("LEFT")
     self.note = H:Label(host, "", 24, 0, 650)
-    self.browse = H:Button(host, "Browse all tools", 693, -16, 210, function()
+    self.browse = H:Button(host, "Browse all tools", 666, -16, 210, function()
         FS:ShowWorkspacePage("allTools")
     end)
     self.back = H:Button(host, "Back to Home", 24, -18, 196, function()
@@ -151,7 +149,7 @@ function W:LayoutRow(index, tool, isHome, x, y)
     row.summary:SetText(tool.description)
     row.summary:SetShown(not isHome)
     H:SetHelp(row.open,isHome and tool.description or nil)
-    local width = isHome and 430 or 882
+    local width = isHome and 430 or 852
     local copyWidth = isHome and 355 or 407
     local titleHeight = H:TextHeight(row.title,copyWidth,2)
     at(row.summary,56,15+titleHeight)
@@ -223,7 +221,7 @@ function W:LayoutResume(isHome,y)
         local button=self.resume[i]
         button:SetText(entry.label.."\n"..entry.detail)
         H:SetHelp(button,entry.label..": "..entry.detail)
-        at(button,24+(i-1)*298,y)
+        at(button,24+(i-1)*288,y)
         height=math.max(height,H:FitButton(button,3))
     end
     for i=1,#entries do self.resume[i]:SetHeight(height) end
@@ -231,58 +229,33 @@ function W:LayoutResume(isHome,y)
 end
 
 function W:Layout(frame, page)
-    local isHome = page=="home"
-    local isProfiles = page=="profiles"
-    local show = isHome or page=="allTools" or isProfiles
+    local show=page=="tools" or page=="allTools" or page=="all"
     self.host:SetShown(show)
-    if not show then return 0 end
-    self.profiles:SetShown(isProfiles)
-    self.browse:SetShown(isHome)
-    self.back:SetShown(page=="allTools")
-    self.heading:SetText(isHome and "Pinned tools" or isProfiles and "Profiles" or "All Tools")
-    local y=18
-    if page=="allTools" then
-        y=y+H:FitButton(self.back,2)+14
-    end
-    y=self:LayoutResume(isHome,y)
-    at(self.heading,24,y)
-    local headingHeight=H:TextHeight(self.heading,isHome and 620 or 650,2)
-    if isHome then
-        at(self.browse,693,y)
-        headingHeight=math.max(headingHeight,H:FitButton(self.browse,2))
-    end
-    y=y+headingHeight+8
+    if not show then self.host:SetHeight(1); return 0 end
+    self.profiles:SetShown(false); self.browse:SetShown(false); self.back:SetShown(false)
+    self.heading:SetText("Tools")
     local query=frame.moduleQuery
-    self.note:SetShown(not isHome)
-    self.note:SetText(isProfiles
-        and "Save or switch your layout, theme and module settings."
-        or query~="" and "Search results" or "Find a tool, see what it does and pin it to Home.")
-    at(self.note,24,y)
-    if not isHome then y=y+H:TextHeight(self.note,650,2)+16 end
-    if isProfiles then
-        for _,row in ipairs(self.rows) do row:Hide() end
-        FS.modules.Profiles:LayoutBar(y)
-        y=y+frame.profiles:GetHeight()+16
-        at(self.profiles,24,y)
-        return y+H:FitButton(self.profiles,2)+12
-    end
-    local shown, rowHeight = 0, 0
-    for _,tool in ipairs(self.tools) do
-        local matches = isHome and FS.db.window.pinnedTools[tool.id]
-            or not isHome and FS.Beginner:Matches(tool.searchText,query)
-        if matches then
-            shown=shown+1
-            local column=isHome and (shown-1)%2 or 0
-            rowHeight=math.max(rowHeight,self:LayoutRow(shown,tool,isHome,24+column*446,y))
-            if not isHome or column==1 then y=y+rowHeight+12; rowHeight=0 end
+    local y=self:LayoutResume(query=="",18)
+    at(self.heading,24,y); y=y+H:TextHeight(self.heading,650,1)+8
+    local matches={}
+    for order,tool in ipairs(self.tools) do
+        if FS.Beginner:Matches(tool.searchText,query) then
+            matches[#matches+1]={tool=tool,order=order,pinned=FS.db.window.pinnedTools[tool.id]==true}
         end
     end
-    for i=shown+1,#self.rows do self.rows[i]:Hide() end
-    if shown==0 then
-        self.note:Show()
-        at(self.note,24,y)
-        self.note:SetText(isHome and "No pinned tools yet. Browse All Tools to get started." or "No tools match. Press Enter to search individual settings.")
-        y=y+H:TextHeight(self.note,650,2)
+    table.sort(matches,function(a,b)
+        if a.pinned~=b.pinned then return a.pinned end
+        return a.order<b.order
+    end)
+    self.note:SetShown(true)
+    self.note:SetText(#matches==0 and "No tools match this search. Clear the search field to show everything."
+        or query~="" and "Filtered tools. Module cards and settings are filtered at the same time."
+        or "Pinned tools appear first. Click a tool to open it, or pin it for quick access.")
+    at(self.note,24,y); y=y+H:TextHeight(self.note,820,2)+14
+    for index,entry in ipairs(matches) do
+        y=y+self:LayoutRow(index,entry.tool,false,24,y)+12
     end
-    return y+rowHeight+12
+    for i=#matches+1,#self.rows do self.rows[i]:Hide() end
+    local bottom=y+12; self.host:SetHeight(bottom)
+    return bottom
 end

@@ -371,7 +371,7 @@ function B:ShowWelcome()
         local logo=f:CreateTexture(nil,"ARTWORK")
         logo:SetTexture(FS.logo); logo:SetSize(230,60); logo:SetPoint("TOPLEFT",20,-12)
         f.heading=H:Label(f,"Welcome to ForeverSuite",24,-84,572)
-        f.description=H:Label(f,"Take a short tour of the Control Center, or go straight to Guided Setup.",24,0,572)
+        f.description=H:Label(f,"Take a short tour of the Control Center, or go straight to Setup.",24,0,572)
         f.start=H:Button(f,"Start ForeverSuite Tour",24,0,276,function()
             if self:ShowTour(1) then self.firstRunTour=true end
         end)
@@ -395,9 +395,10 @@ function B:ShowWelcome()
 end
 
 local tour = {
-    {title = "1 / 3  Find and pin tools", text = "Use Browse all tools to see what each tool does and pin your favorites. The search box finds tools as you type. Press Enter to search individual settings.", target = "moduleSearch"},
-    {title = "2 / 3  Move Frames", text = "Use Move Frames to drag or resize parts of your interface. Select a handle for alignment options, then click Save.", target = "move", above = true},
-    {title = "3 / 3  Profiles", text = "The Profiles tab saves and switches named setups. Use Settings to customize modules and Modules to turn them on or off.", target = "profileTab"},
+    {title = "1 / 4  Find tools", text = "All tools are listed together, with pinned tools first. Use the search field to filter tools and module cards as you type.", section = "tools", target = "moduleSearch"},
+    {title = "2 / 4  Settings", text = "Settings has its own scrollable section for interface preferences, appearance and help tools.", section = "settings", nav = "settings"},
+    {title = "3 / 4  Modules", text = "Browse all feature cards in this scrollable section. Open a card for its options or use its button to enable or disable the module.", section = "modules", nav = "modules"},
+    {title = "4 / 4  Profiles and shortcuts", text = "Profiles save and switch named setups. The sidebar shortcuts open Setup, Quick Tour, Layout Presets, Patch Log and Credits.", section = "profiles", nav = "profiles"},
 }
 
 function B:ShowTour(index)
@@ -405,8 +406,9 @@ function B:ShowTour(index)
     local firstRun=self.firstRunTour
     FS:ShowConfig()
     self.firstRunTour=firstRun
-    index = math.max(1, math.min(3, index or 1))
-    if index==1 then FS:ShowWorkspacePage("home") end
+    index = math.max(1, math.min(#tour, index or 1))
+    local step=tour[index]
+    FS:ShowWorkspacePage(step.section or "tools")
     local f = self.tourWindow
     if not f then
         f = CreateFrame("Frame", "ForeverSuiteQuickTour", UIParent, "BackdropTemplate")
@@ -422,7 +424,7 @@ function B:ShowTour(index)
         f.skip = H:Button(f, "Skip", 20, -150, 170, function() self:EndTour(false) end)
         f.dismiss = H:Button(f, "Do not show again", 210, -150, 200, function() self:EndTour(true) end)
         f.next = H:Button(f, "Next", 430, -150, 170, function()
-            if self.tourStep == 3 then FS.db.setup.tourCompleted = true; self:EndTour(false)
+            if self.tourStep == #tour then FS.db.setup.tourCompleted = true; self:EndTour(false)
             else self:ShowTour(self.tourStep + 1) end
         end)
         f.highlight=CreateFrame("Frame",nil,UIParent,"BackdropTemplate")
@@ -437,7 +439,6 @@ function B:ShowTour(index)
         UISpecialFrames[#UISpecialFrames + 1] = f:GetName()
     end
     self.tourStep = index
-    local step = tour[index]
     f.heading:SetText(step.title)
     f.text:SetText(step.text)
     local y = 18 + H:TextHeight(f.heading, 580, 2) + 12
@@ -448,13 +449,12 @@ function B:ShowTour(index)
         button:ClearAllPoints(); button:SetPoint("TOPLEFT", ({20, 210, 430})[i], -y)
         height = math.max(height, H:FitButton(button, 3))
     end
-    f.next:SetText(index == 3 and "Finish tour" or "Next")
+    f.next:SetText(index == #tour and "Finish tour" or "Next")
     f:SetHeight(y + height + 20)
     f:SetScale(math.min(1, (UIParent:GetWidth() - 32) / 620, (UIParent:GetHeight() - 32) / f:GetHeight()))
     f:ClearAllPoints(); f:SetPoint("CENTER")
-    local target = step.target=="profileTab" and FS.window.tabs.profiles or FS.window[step.target]
+    local target=step.nav and FS.window.tabs[step.nav] or FS.window[step.target]
     if target then
-        if step.target == "moduleSearch" then FS:ScrollConfig(0) end
         f.highlight:ClearAllPoints()
         f.highlight:SetPoint("TOPLEFT",target,"TOPLEFT",-6,6)
         f.highlight:SetPoint("BOTTOMRIGHT",target,"BOTTOMRIGHT",6,-6)

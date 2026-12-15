@@ -1,9 +1,7 @@
 local _, FS = ...
 local WHITE = "Interface\\Buttons\\WHITE8X8"
+local WINDOW_WIDTH, SIDEBAR_WIDTH, CONTENT_WIDTH = 1120, 190, 900
 local tabs = {{"home","Tools"},{"settings","Settings"},{"modules","Modules"},{"profiles","Profiles"}}
-local function modulePage(page)
-    return page=="modules" or page=="settings"
-end
 FS.settingsTop=-526
 FS.moduleCardColors = {
     Bags={.12,.72,.86}, Vendor={.95,.68,.24}, Gear={.65,.45,.95},
@@ -23,6 +21,9 @@ local function text(parent, value, x, y, width, font)
 end
 local function button(parent, value, width, action)
     local f = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    f:EnableMouse(true)
+    if f.SetMouseClickEnabled then f:SetMouseClickEnabled(true) end
+    f:RegisterForClicks("LeftButtonUp")
     f:SetSize(width, 28)
     FS.Themes:Register(f,"Button")
     f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
@@ -49,16 +50,12 @@ function FS:DisableAllModules()
 end
 function FS:SetModuleFilter(query,mode)
     local f=self.window; if not f then return end
-    local wasDefault=(f.moduleQuery or "")=="" and (f.moduleFilter or "All")=="All"
     query=type(query)=="string" and query:lower():match("^%s*(.-)%s*$") or f.moduleQuery or ""
     mode=mode or f.moduleFilter or "All"
     if mode~="All" and mode~="Enabled" and mode~="Disabled" then mode="All" end
-    local isDefault=query=="" and mode=="All"
-    if wasDefault and not isDefault then f.unfilteredPage=f.cardPage end
     f.moduleQuery=query; f.moduleFilter=mode
-    f.cardPage=isDefault and (wasDefault and f.cardPage or f.unfilteredPage or 1) or 1
+    f.cardPage=1
     self:RefreshConfig()
-    self:ScrollConfig(0)
 end
 function FS:ClearModuleFilter()
     local f=self.window; if not f then return end
@@ -67,10 +64,14 @@ function FS:ClearModuleFilter()
 end
 function FS:ShowWorkspacePage(page)
     local f=self:CreateConfigWindow()
-    if f.workspacePage~=page then f.cardPage=1; f.unfilteredPage=1 end
-    f.workspacePage=page
-    self:ClearModuleFilter()
-    if not f:IsShown() then self:ShowConfig() end
+    local sections={home="tools",allTools="tools",tools="tools",settings="settings",general="settings",modules="modules",profiles="profiles"}
+    local section=sections[page] or "tools"
+    f.sectionScrollOffsets=f.sectionScrollOffsets or {}
+    if f.workspacePage then f.sectionScrollOffsets[f.workspacePage]=f.scrollOffset or 0 end
+    f.workspacePage=section; f.activeSection=section
+    f.scrollOffset=f.sectionScrollOffsets[section] or 0
+    if not f:IsShown() then self:ShowConfig() else self:RefreshConfig() end
+    self:ScrollConfig(f.scrollOffset)
 end
 function FS:FilterModuleCards()
     local f=self.window; local names={}; local tokens={}
@@ -79,11 +80,10 @@ function FS:FilterModuleCards()
         local card=f.cards[name]; local enabled=self:IsModuleEnabled(name)
         local match=f.moduleFilter=="All" or (f.moduleFilter=="Enabled" and enabled) or (f.moduleFilter=="Disabled" and not enabled)
         for _,token in ipairs(tokens) do if not card.searchText:find(token,1,true) then match=false; break end end
-        if match then names[#names+1]=name; card.page=math.floor((#names-1)/8)+1; card.position=(#names-1)%8
+        if match then names[#names+1]=name; card.page=1; card.position=#names-1
         else card.page=0 end
     end
-    f.filteredNames=names; f.filteredCount=#names; f.filteredPages=math.max(1,math.ceil(#names/8))
-    f.cardPage=math.max(1,math.min(f.filteredPages,f.cardPage))
+    f.filteredNames=names; f.filteredCount=#names; f.filteredPages=1; f.cardPage=1
 end
 function FS:PaintModuleCard(name)
     local card=self.window and self.window.cards[name]; if not card then return end
@@ -105,6 +105,24 @@ function FS:PaintControlCenter()
     local f=self.window; if not f then return end
     local r,g,b=self.Themes:Accent(); local paper=self.Themes:Current()==10
     if self.NativeWindows then self.NativeWindows:Surface(f,true) end
+    if f.sidebarFill then f.sidebarFill:SetColorTexture(paper and .18 or .022,paper and .13 or .031,paper and .09 or .047,1) end
+    if f.sidebarRule then f.sidebarRule:SetColorTexture(r,g,b,.48) end
+    if f.sidebarHeading then f.sidebarHeading:SetTextColor(r,g,b,.8) end
+    for _,entry in ipairs(tabs) do
+        local tab=f.tabs and f.tabs[entry[1]]
+        if tab then
+            local section=entry[1]=="home" and "tools" or entry[1]; local selected=section==f.activeSection
+            local shade=selected and .12 or .045
+            tab:SetBackdropColor(paper and shade+.10 or shade,paper and shade+.07 or shade+.01,paper and shade+.04 or shade+.025,1)
+            if selected then
+                self.Themes:Paint(tab,"SetBackdropBorderColor",r,g,b,.95)
+                tab.fsLabel:SetTextColor(r,g,b)
+            else
+                self.Themes:Paint(tab,"SetBackdropBorderColor",.14,.20,.27,.7)
+                tab.fsLabel:SetTextColor(.76,.80,.86)
+            end
+        end
+    end
     f.headerFill:SetDrawLayer("ARTWORK",-1)
     if f.headerFill.SetGradient and CreateColor then
         -- Gradients multiply the base texture color. Start from white rather
@@ -123,17 +141,22 @@ function FS:CreateConfigWindow()
     if self.window then return self.window end
     local frame = CreateFrame("Frame", "ForeverSuiteConfigWindow", UIParent, "BackdropTemplate")
     self.window = frame
-    frame.workspacePage = "home"
-    frame:SetSize(940, 760)
-    frame:SetScale(math.min(1, (UIParent:GetWidth() - 32) / 940, (UIParent:GetHeight() - 32) / 760))
+    frame.workspacePage = "tools"; frame.activeSection="tools"; frame.sectionScrollOffsets={}
+    frame:SetSize(WINDOW_WIDTH, 760)
+    frame.sidebarWidth=SIDEBAR_WIDTH; frame.contentLeft=SIDEBAR_WIDTH; frame.contentWidth=CONTENT_WIDTH
+    frame:SetScale(math.min(1, (UIParent:GetWidth() - 32) / WINDOW_WIDTH, (UIParent:GetHeight() - 32) / 760))
     frame:SetPoint("CENTER", UIParent, "CENTER", self.db.window.x, self.db.window.y)
     frame:SetFrameStrata("DIALOG"); frame:SetClampedToScreen(true); frame:SetMovable(true)
     frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
     frame:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
     frame:SetBackdropColor(0.035, 0.045, 0.065, 0.98); frame:SetBackdropBorderColor(0.16, 0.22, 0.29, 1)
     FS.Themes:Register(frame)
+    local sidebar=frame:CreateTexture(nil,"BACKGROUND",nil,1); frame.sidebarFill=sidebar
+    sidebar:SetColorTexture(.022,.031,.047,1); sidebar:SetPoint("TOPLEFT",1,-1); sidebar:SetPoint("BOTTOMLEFT",1,1); sidebar:SetWidth(SIDEBAR_WIDTH-1)
+    local sidebarRule=frame:CreateTexture(nil,"ARTWORK"); frame.sidebarRule=sidebarRule
+    sidebarRule:SetPoint("TOPLEFT",SIDEBAR_WIDTH,-1); sidebarRule:SetPoint("BOTTOMLEFT",SIDEBAR_WIDTH,1); sidebarRule:SetWidth(1)
     local header = frame:CreateTexture(nil, "BACKGROUND")
-    frame.headerFill=header; header:SetColorTexture(0.055, 0.075, 0.105, 1); header:SetSize(938, 84); header:SetPoint("TOPLEFT", 1, -1)
+    frame.headerFill=header; header:SetColorTexture(0.055, 0.075, 0.105, 1); header:SetPoint("TOPLEFT", SIDEBAR_WIDTH, -1); header:SetPoint("TOPRIGHT", -1, -1); header:SetHeight(84)
     local watermark = frame:CreateTexture(nil, "ARTWORK"); frame.brandWatermark=watermark; watermark:SetTexture(self.emblem)
     watermark:SetSize(330, 330); watermark:SetPoint("BOTTOMRIGHT", -46, 65); watermark:SetAlpha(0.075)
     local accent = frame:CreateTexture(nil, "ARTWORK"); FS.Themes:Paint(accent,"SetColorTexture",.12,.72,.86,1)
@@ -148,18 +171,19 @@ function FS:CreateConfigWindow()
     frame.close=button(frame,"X",32,function() frame:Hide() end); frame.close:SetPoint("TOPRIGHT",-8,-8)
     local logo = frame:CreateTexture(nil, "ARTWORK")
     frame.logo = logo
-    logo:SetTexture(self.logo); logo:SetSize(182, 48); logo:SetPoint("TOPLEFT", 24, -10)
-    frame.author = text(frame, "Made by DeluxiZ", 218, -24, 172)
-    frame.title = text(frame, "Control Center", 402, -24, 178, "ForeverSuiteFontNormal")
+    logo:SetTexture(self.logo); logo:SetSize(148, 40); logo:SetPoint("TOPLEFT", 20, -12)
+    frame.author = text(frame, "Made by DeluxiZ", 20, -60, 150)
+    frame.sidebarHeading=text(frame,"SECTIONS",18,-112,150)
+    frame.title = text(frame, "Tools", SIDEBAR_WIDTH+28, -24, 390, "ForeverSuiteFontNormal")
     frame.tabs={}
     for _,entry in ipairs(tabs) do
         local page=entry[1]
         local tab=button(frame,entry[2],128,function() self:ShowWorkspacePage(page) end)
         tab.indicator=tab:CreateTexture(nil,"OVERLAY")
         FS.Themes:Paint(tab.indicator,"SetColorTexture",.24,.80,.90,1)
-        tab.indicator:SetHeight(2)
-        tab.indicator:SetPoint("BOTTOMLEFT",1,0)
-        tab.indicator:SetPoint("BOTTOMRIGHT",-1,0)
+        tab.indicator:SetWidth(3)
+        tab.indicator:SetPoint("TOPLEFT",1,-2)
+        tab.indicator:SetPoint("BOTTOMLEFT",1,2)
         frame.tabs[page]=tab
     end
     frame.profiles=self.modules.Profiles:CreateBar(frame)
@@ -170,11 +194,7 @@ function FS:CreateConfigWindow()
     frame.searchHint=text(frame.moduleSearch,"Search tools and settings",12,-8,270); frame.searchHint:SetTextColor(.5,.65,.75)
     frame.moduleSearch:SetScript("OnTextChanged",function(b)
         if frame.filterUpdating then return end
-        local value=b:GetText()
-        if value:find("%S") and (frame.workspacePage=="home" or frame.workspacePage=="profiles" or frame.workspacePage=="general") then
-            frame.workspacePage="allTools"
-        end
-        self:SetModuleFilter(value)
+        self:SetModuleFilter(b:GetText())
     end)
     frame.moduleSearch:SetScript("OnEscapePressed",function() self:ClearModuleFilter() end)
     frame.moduleSearch:SetScript("OnEnterPressed",function(b)
@@ -224,7 +244,9 @@ function FS:CreateConfigWindow()
         frame.moduleOrder[#frame.moduleOrder+1]=data.name
         local name, color = data.name, self.moduleCardColors[data.name]
         local card = CreateFrame("Button", nil, frame, "BackdropTemplate")
-        card:SetSize(432, 80); local position=(i-1)%8; card:SetPoint("TOPLEFT",24+(position%2)*460,-176-math.floor(position/2)*88)
+        card:SetSize(432, 80); local position=(i-1)%8; card:SetPoint("TOPLEFT",24+(position%2)*444,-176-math.floor(position/2)*88)
+        card:EnableMouse(true)
+        if card.SetMouseClickEnabled then card:SetMouseClickEnabled(true) end
         card:RegisterForClicks("LeftButtonUp")
         card:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
         card:SetBackdropColor(0.045 + color[1] * 0.025, 0.06 + color[2] * 0.025, 0.08 + color[3] * 0.025, 1)
@@ -266,48 +288,46 @@ function FS:CreateConfigWindow()
         terms[#terms+1]=FS.Beginner:SearchText(name)
         frame.cards[name].searchText=table.concat(terms," "):lower()
     end
-    frame.previousModules=button(frame,"Previous modules",150,function() frame.cardPage=math.max(1,frame.cardPage-1); self:RefreshConfig(); self:ScrollConfig(0) end); frame.previousModules:SetPoint("TOPLEFT",24,-531)
-    frame.nextModules=button(frame,"Next modules",150,function() frame.cardPage=math.min(frame.filteredPages or 1,frame.cardPage+1); self:RefreshConfig(); self:ScrollConfig(0) end); frame.nextModules:SetPoint("TOPRIGHT",-24,-531)
-    frame.modulePage=text(frame,"",400,-539,200)
-    frame.general=text(frame, "GENERAL", 24, -579, 500, "ForeverSuiteFontNormal")
+    frame.settingsHeading=text(frame,"Settings",24,-120,850,"ForeverSuiteFontNormal")
+    frame.modulesHeading=text(frame,"Modules",24,-160,850,"ForeverSuiteFontNormal")
+    frame.profilesHeading=text(frame,"Profiles",24,-200,850,"ForeverSuiteFontNormal")
+    frame.general=text(frame, "GENERAL SETTINGS", 24, -579, 500, "ForeverSuiteFontNormal")
     frame.minimap = self.Widgets:Checkbox(frame, -607, function(value)
         self.db.minimap.show = value; self:UpdateMinimapButton()
     end)
     frame.welcome = self.Widgets:Checkbox(frame, -648, function(value) self.db.welcome = value end)
-    frame.help=text(frame, "Manage the appearance and layout of your interface, or reopen Guided Setup.", 24, -682, 850)
+    frame.help=text(frame, "Manage the appearance and layout of your interface. Use the Setup shortcut in the sidebar to run setup again.", 24, -682, 850)
     frame.typography=button(frame,"Text & Fonts",250,function() FS.Typography:Show() end); frame.typography:SetPoint("TOPLEFT",24,-740)
-    frame.setup=button(frame,"Guided setup",290,function() FS.Installer:Show() end)
+    frame.setup=button(frame,"Setup",SIDEBAR_WIDTH-32,function() FS.Installer:Show() end)
     frame.appearance=button(frame,"Appearance",250,function() FS.Installer:ShowThemes() end)
     frame.tools=button(frame,"Find a setting",290,function() FS.Beginner:Search(frame.moduleQuery) end)
     frame.undo=button(frame,"Undo last setting",290,function() FS.Extensions:Undo() end)
     frame.addons=button(frame,"Other addons",250,function() FS.Compatibility:Show() end)
     frame.recovery=button(frame,"Help with layout",290,function() FS.Beginner:ShowRecovery() end)
-    frame.tour=button(frame,"Quick tour",290,function() FS.Beginner:ShowTour() end)
+    frame.tour=button(frame,"Quick Tour",SIDEBAR_WIDTH-32,function() FS.Beginner:ShowTour() end)
     frame.workbench=button(frame,"More tools",250,function() FS.modules.Workbench:ShowWindow() end)
     frame.favorites=button(frame,"Favorite settings",290,function() FS.modules.Workbench:Choose("Favorites") end)
     frame.nextSteps=button(frame,"Next steps",250,function() FS.modules.Workbench:Choose("Next steps") end)
     frame.included=button(frame,"What's Included?",290,function() FS.Beginner:ShowDirectory(false) end)
     frame.modulesPage=button(frame,"Modules",290,function() FS.Beginner:ShowDirectory(true) end)
     frame.characterOverview=button(frame,"Character Overview",250,function() FS.Beginner:ShowCharacterOverview() end)
-    frame.layoutPresets=button(frame,"Layout Presets",210,function() FS.Installer:ShowLayouts() end)
+    frame.layoutPresets=button(frame,"Layout Presets",SIDEBAR_WIDTH-32,function() FS.Installer:ShowLayouts() end)
     frame.disableAll=button(frame,"Disable all modules",290,function() self:DisableAllModules() end)
     frame.disableAll:SetScript("OnEnter",function(b)
         GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:AddLine("Disable all modules")
-        GameTooltip:AddLine("Includes every module page. Settings and profiles are kept. Undo last setting restores the previous module choices.",.8,.9,1,true); GameTooltip:Show()
+        GameTooltip:AddLine("Includes every module in the list. Settings and profiles are kept. Undo last setting restores the previous module choices.",.8,.9,1,true); GameTooltip:Show()
     end)
     frame.disableAll:SetScript("OnLeave",function() GameTooltip:Hide() end)
-    frame.generalSettings=button(frame,"General settings",210,function() self:ShowWorkspacePage("general") end)
-    frame.moduleSettings=button(frame,"Back to Settings",210,function() self:ShowWorkspacePage("settings") end)
     frame.reset = button(frame, "", 160, function() self:ResetDatabase(); if frame.settings then self.modules.Bags:RefreshSettings(true, frame.settings) end; self.modules.Gear:Refresh() end)
-    frame.reset:SetPoint("BOTTOMLEFT", 24, 16)
+    frame.reset:SetPoint("BOTTOMLEFT", SIDEBAR_WIDTH+24, 16)
     frame.reload = button(frame, "Reload UI", 160, function() ReloadUI() end)
     frame.reload:SetPoint("BOTTOMRIGHT", -24, 16)
     frame.patchLog = button(frame,"Patch Log",160,function() self:ShowPatchLog() end)
-    frame.patchLog:SetPoint("BOTTOMLEFT",207,16)
     frame.credits = button(frame,"Credits",160,function() self:ShowCredits() end)
-    frame.credits:SetPoint("BOTTOMLEFT",573,16)
+    frame.quickLinksHeading=text(frame,"QUICK LINKS",18,-320,150)
+    frame.quickLinks={frame.patchLog,frame.setup,frame.tour,frame.credits,frame.layoutPresets}
     frame.move = button(frame, "Move Frames", 160, function() self.Layout:Start() end)
-    frame.move:SetPoint("BOTTOM", 0, 16)
+    frame.move:SetPoint("BOTTOM", 95, 16)
     self:CreateConfigViewport(frame)
     self.Workspace:Build(frame)
     frame:SetScript("OnUpdate",function(_,elapsed)
@@ -338,135 +358,139 @@ function FS:LayoutConfigText()
         if label then label:SetWidth(w-12); label:SetHeight(h-6); if label.SetMaxLines then label:SetMaxLines(lines or 1) end end
         return h
     end
-    local page=f.workspacePage
-    local hasCards=modulePage(page)
-    local managing=page=="modules"
-    local general=page=="general"
-    local closeWidth=math.max(32,(f.close.fsLabel and size(f.close.fsLabel) or 12)+16)
-    fitButton(f.close,closeWidth)
-    local title=place(f.title,396,24,174,2)
-    local author=place(f.author,219,24,165,3)
+
+    fitButton(f.close,math.max(32,(f.close.fsLabel and size(f.close.fsLabel) or 12)+16),1)
+    f.title:SetText("Control Center"); place(f.title,SIDEBAR_WIDTH+28,24,390,1)
+    place(f.author,20,60,150,1); place(f.sidebarHeading,18,108,150,1)
     local searchHeight=math.max(34,size(f.moduleSearch)+12)
-    local searchWidth=math.min(302,940-580-closeWidth-24)
-    f.moduleSearch:ClearAllPoints(); f.moduleSearch:SetPoint("TOPLEFT",580,-16); f.moduleSearch:SetSize(searchWidth,searchHeight)
-    local headerBottom=math.max(72,24+math.max(title,author)+10,16+searchHeight+10,8+f.close:GetHeight()+10)
-    local tabBottom=headerBottom
+    local searchLeft=660; local searchWidth=math.min(404,WINDOW_WIDTH-searchLeft-f.close:GetWidth()-24)
+    f.moduleSearch:ClearAllPoints(); f.moduleSearch:SetPoint("TOPLEFT",searchLeft,-16); f.moduleSearch:SetSize(searchWidth,searchHeight)
+    local headerBottom=math.max(72,44,16+searchHeight+10,8+f.close:GetHeight()+10); local bodyTop=headerBottom+8
     for i,entry in ipairs(tabs) do
         local tab=f.tabs[entry[1]]
-        tab:ClearAllPoints(); tab:SetPoint("TOPLEFT",24+(i-1)*136,-headerBottom)
-        tabBottom=math.max(tabBottom,headerBottom+fitButton(tab,128,2))
-        local selected=entry[1]==page or entry[1]=="home" and page=="allTools" or entry[1]=="settings" and general
-        tab.indicator:SetShown(selected)
+        tab:ClearAllPoints(); fitButton(tab,SIDEBAR_WIDTH-32,1)
+        tab:SetPoint("TOPLEFT",16,-(132+(i-1)*44)); tab:SetHeight(math.max(34,tab:GetHeight()))
+        tab.fsLabel:SetJustifyH("LEFT"); tab.fsLabel:ClearAllPoints(); tab.fsLabel:SetPoint("LEFT",tab,"LEFT",12,0)
+        local section=entry[1]=="home" and "tools" or entry[1]; tab.indicator:SetShown(section==f.activeSection)
     end
-    local bodyTop=tabBottom+8
+    place(f.quickLinksHeading,18,318,150,1)
+    for i,b in ipairs(f.quickLinks) do
+        b:ClearAllPoints(); fitButton(b,SIDEBAR_WIDTH-32,1)
+        b:SetPoint("TOPLEFT",16,-(344+(i-1)*38)); b:SetHeight(math.max(30,b:GetHeight())); b:Show()
+        b.fsLabel:SetJustifyH("LEFT"); b.fsLabel:ClearAllPoints(); b.fsLabel:SetPoint("LEFT",b,"LEFT",12,0)
+    end
     f.headerFill:SetHeight(bodyTop-2)
-    f.profiles:SetShown(page=="profiles")
-    for _, node in ipairs({f.general,f.minimap,f.minimap.label,f.welcome,f.welcome.label,f.help,f.typography,f.setup,
-        f.appearance,f.tools,f.undo,f.addons,f.recovery,f.tour,f.workbench,f.favorites,f.nextSteps,f.included,
-        f.modulesPage,f.characterOverview,f.layoutPresets,f.moduleSettings}) do node:SetShown(general) end
-    for _,node in ipairs({f.modulePage,f.previousModules,f.nextModules}) do node:SetShown(hasCards) end
-    f.moduleFilterButton:SetShown(managing)
-    f.clearModuleSearch:SetShown(hasCards)
-    f.generalSettings:SetShown(page=="settings")
-    f.disableAll:SetShown(managing)
-    local searchTop=bodyTop+14
-    fitButton(f.clearModuleSearch,140); fitButton(f.moduleFilterButton,248,2)
-    f.clearModuleSearch:ClearAllPoints(); f.clearModuleSearch:SetPoint("TOPLEFT",496,-searchTop-(searchHeight-f.clearModuleSearch:GetHeight())/2)
-    f.moduleFilterButton:ClearAllPoints(); f.moduleFilterButton:SetPoint("TOPLEFT",648,-searchTop-(searchHeight-f.moduleFilterButton:GetHeight())/2)
-    f.searchHint:ClearAllPoints(); f.searchHint:SetPoint("LEFT",f.moduleSearch,"LEFT",12,0); f.searchHint:SetWidth(searchWidth-24); f.searchHint:SetHeight(size(f.searchHint)+5)
+    f.searchHint:ClearAllPoints(); f.searchHint:SetPoint("LEFT",f.moduleSearch,"LEFT",12,0)
+    f.searchHint:SetWidth(searchWidth-24); f.searchHint:SetHeight(size(f.searchHint)+5)
     f.searchHint:SetText(size(f.searchHint)>22 and "Search" or "Search tools and settings")
     if f.searchHint.SetMaxLines then f.searchHint:SetMaxLines(1) end
-    f.generalSettings:ClearAllPoints(); f.generalSettings:SetPoint("TOPLEFT",24,-searchTop)
-    fitButton(f.generalSettings,225,2)
-    local cardsTop=searchTop+math.max(searchHeight,f.generalSettings:GetHeight(),f.moduleFilterButton:GetHeight())+14
-    place(f.emptyModules,24,cardsTop+40,892,3)
-    local cardHeight=80
-    for _,c in pairs(f.cards) do
-        local title=place(c.heading,68,12,345,2)
-        local description=place(c.detail,68,16+title,345,2)
-        local toggle=fitButton(c.toggle,math.min(220,math.max(116,(c.toggle.fsLabel and size(c.toggle.fsLabel) or 14)*8*.65+20)))
-        c.bodyEnd=16+title+description
-        cardHeight=math.max(cardHeight,c.bodyEnd+(managing and toggle or size(c.hint))+20)
+    f.searchHint:SetShown(f.moduleQuery=="")
+
+    local section=f.workspacePage or "tools"
+    for _,node in ipairs(f.bodyNodes) do node:Hide() end
+    if f.workspaceHost then f.workspaceHost:Hide() end
+    if f.profiles then f.profiles:Hide() end
+    f.minimap.label:Hide(); f.welcome.label:Hide()
+    local workspaceBottom=self.Workspace:Layout(f,section)
+    local contentBottom=18
+    if section=="tools" then
+        contentBottom=math.max(18,workspaceBottom+8)
+    elseif section=="settings" then
+        for _,node in ipairs({f.settingsHeading,f.general,f.minimap,f.minimap.label,f.welcome,f.welcome.label,f.help,
+            f.typography,f.appearance,f.tools,f.undo,f.addons,f.recovery,f.workbench,f.favorites,f.nextSteps,
+            f.included,f.modulesPage,f.characterOverview}) do node:Show() end
+        local y=18
+        f.settingsHeading:SetText("Settings"); y=y+place(f.settingsHeading,24,y,852,1)+12
+        y=y+place(f.general,24,y,852,1)+10
+        for _,b in ipairs({f.minimap,f.welcome}) do
+            b:Show(); b.label:Show(); b:ClearAllPoints(); b:SetPoint("TOPLEFT",20,-y)
+            b.label:SetWidth(800); b.label:SetHeight(size(b.label)+5)
+            y=y+math.max(30,size(b.label)+12)+10
+        end
+        y=y+place(f.help,24,y,852,3)+18
+        local rows={
+            {{f.typography,f.appearance,f.tools},{290,290,250}},
+            {{f.undo,f.addons,f.recovery},{290,290,250}},
+            {{f.workbench,f.favorites,f.nextSteps},{290,290,250}},
+            {{f.included,f.modulesPage,f.characterOverview},{290,290,250}},
+        }
+        local rowX={24,330,636}
+        for _,row in ipairs(rows) do
+            local height=0
+            for i,b in ipairs(row[1]) do
+                b:ClearAllPoints(); local h=fitButton(b,row[2][i],2)
+                b:SetPoint("TOPLEFT",rowX[i],-y); height=math.max(height,h)
+            end
+            y=y+height+10
+        end
+        contentBottom=y+8
+    elseif section=="modules" then
+        f.modulesHeading:Show(); f.clearModuleSearch:Show(); f.moduleFilterButton:Show(); f.disableAll:Show()
+        local y=18
+        f.modulesHeading:SetText("Modules  |  "..tostring(f.filteredCount or 0))
+        y=y+place(f.modulesHeading,24,y,852,1)+10
+        fitButton(f.clearModuleSearch,132,1); fitButton(f.moduleFilterButton,200,1)
+        f.clearModuleSearch:ClearAllPoints(); f.clearModuleSearch:SetPoint("TOPLEFT",24,-y)
+        f.moduleFilterButton:ClearAllPoints(); f.moduleFilterButton:SetPoint("TOPLEFT",168,-y)
+        local controlsHeight=math.max(f.clearModuleSearch:GetHeight(),f.moduleFilterButton:GetHeight())
+        y=y+controlsHeight+12
+        local cardsTop=y; local cardHeight=80
+        for _,c in pairs(f.cards) do
+            local title=place(c.heading,68,12,345,2)
+            local description=place(c.detail,68,16+title,345,2)
+            local toggle=fitButton(c.toggle,math.min(220,math.max(116,(c.toggle.fsLabel and size(c.toggle.fsLabel) or 14)*8*.65+20)),1)
+            c.bodyEnd=16+title+description
+            cardHeight=math.max(cardHeight,c.bodyEnd+math.max(toggle,size(c.hint))+20)
+        end
+        for _,c in pairs(f.cards) do
+            c.card:SetSize(432,cardHeight); c.card:ClearAllPoints()
+            c.card:SetPoint("TOPLEFT",24+c.position%2*444,-cardsTop-math.floor(c.position/2)*(cardHeight+8))
+            c.hint:ClearAllPoints(); c.hint:SetPoint("BOTTOMLEFT",68,12)
+            c.hint:SetWidth(225); c.hint:SetHeight(size(c.hint)+5); c.hint:SetShown(true)
+            c.toggle:SetShown(true); c.toggle:ClearAllPoints(); c.toggle:SetPoint("BOTTOMRIGHT",-14,10)
+            c.card:SetShown(c.page==1)
+        end
+        local cardRows=math.ceil((f.filteredCount or 0)/2)
+        if (f.filteredCount or 0)==0 then
+            place(f.emptyModules,24,cardsTop,852,3); f.emptyModules:Show()
+            y=cardsTop+f.emptyModules:GetHeight()+12
+        else
+            y=cardsTop+cardRows*(cardHeight+8)+8
+        end
+        f.disableAll:ClearAllPoints(); f.disableAll:SetPoint("TOPLEFT",24,-y)
+        local disableHeight=fitButton(f.disableAll,290,2); y=y+disableHeight+14
+        contentBottom=y
+    elseif section=="profiles" then
+        f.profilesHeading:Show(); f.profiles:Show()
+        f.profilesHeading:SetText("Profiles")
+        local y=18+place(f.profilesHeading,24,18,852,1)+12
+        self.modules.Profiles:LayoutBar(y)
+        contentBottom=y+f.profiles:GetHeight()+20
     end
-    for _,c in pairs(f.cards) do
-        c.card:SetSize(432,cardHeight); c.card:ClearAllPoints(); c.card:SetPoint("TOPLEFT",24+c.position%2*460,-cardsTop-math.floor(c.position/2)*(cardHeight+8))
-        c.hint:ClearAllPoints(); c.hint:SetPoint("BOTTOMLEFT",68,12)
-        c.hint:SetWidth(225); c.hint:SetHeight(size(c.hint)+5); c.hint:SetShown(page=="settings")
-        c.toggle:SetShown(managing)
-        c.toggle:ClearAllPoints(); c.toggle:SetPoint("BOTTOMRIGHT",-14,10)
-    end
-    local navTop=cardsTop+4*(cardHeight+8)+4
-    local navHeight=math.max(fitButton(f.previousModules,210,2),fitButton(f.nextModules,210,2))
-    f.previousModules:ClearAllPoints(); f.previousModules:SetPoint("TOPLEFT",24,-navTop)
-    f.nextModules:ClearAllPoints(); f.nextModules:SetPoint("TOPRIGHT",-24,-navTop)
-    place(f.modulePage,248,navTop+6,444,1); f.modulePage:SetJustifyH("CENTER")
-    local moduleBottom=navTop+navHeight+24
-    f.disableAll:ClearAllPoints(); f.disableAll:SetPoint("TOPLEFT",24,-moduleBottom)
-    if managing then moduleBottom=moduleBottom+fitButton(f.disableAll,290,2)+12 end
-    local y=searchTop
-    f.moduleSettings:ClearAllPoints(); f.moduleSettings:SetPoint("TOPLEFT",24,-y)
-    y=y+fitButton(f.moduleSettings,210,2)+18
-    y=y+place(f.general,24,y,850,1)+12
-    for _,b in ipairs({f.minimap,f.welcome}) do
-        b:ClearAllPoints(); b:SetPoint("TOPLEFT",20,-y)
-        b.label:SetWidth(800); b.label:SetHeight(size(b.label)+5)
-        y=y+math.max(30,size(b.label)+12)+10
-    end
-    y=y+place(f.help,24,y,850,3)+18
-    fitButton(f.typography,290,2); f.typography:ClearAllPoints(); f.typography:SetPoint("TOPLEFT",24,-y)
-    fitButton(f.setup,290,2); f.setup:ClearAllPoints(); f.setup:SetPoint("TOPLEFT",330,-y)
-    fitButton(f.appearance,250,2); f.appearance:ClearAllPoints(); f.appearance:SetPoint("TOPLEFT",636,-y)
-    y=y+math.max(f.typography:GetHeight(),f.setup:GetHeight(),f.appearance:GetHeight())+14
-    fitButton(f.tools,290,2); f.tools:ClearAllPoints(); f.tools:SetPoint("TOPLEFT",24,-y)
-    fitButton(f.undo,290,2); f.undo:ClearAllPoints(); f.undo:SetPoint("TOPLEFT",330,-y)
-    fitButton(f.addons,250,2); f.addons:ClearAllPoints(); f.addons:SetPoint("TOPLEFT",636,-y)
-    y=y+math.max(f.tools:GetHeight(),f.undo:GetHeight(),f.addons:GetHeight())+10
-    for i, b in ipairs({f.recovery,f.tour,f.workbench}) do
-        fitButton(b,i==3 and 250 or 290,2)
-        b:ClearAllPoints(); b:SetPoint("TOPLEFT",({24,330,636})[i],-y)
-    end
-    y=y+math.max(f.recovery:GetHeight(),f.tour:GetHeight(),f.workbench:GetHeight())+10
-    local directoryHeight=0
-    for i,b in ipairs({f.included,f.modulesPage,f.characterOverview,f.layoutPresets}) do
-        directoryHeight=math.max(directoryHeight,fitButton(b,211,2))
-        b:ClearAllPoints(); b:SetPoint("TOPLEFT",24+(i-1)*226,-y)
-    end
-    y=y+directoryHeight+10
-    fitButton(f.favorites,290,2); f.favorites:ClearAllPoints(); f.favorites:SetPoint("TOPLEFT",24,-y)
-    fitButton(f.nextSteps,290,2); f.nextSteps:ClearAllPoints(); f.nextSteps:SetPoint("TOPLEFT",330,-y)
-    y=y+math.max(f.favorites:GetHeight(),f.nextSteps:GetHeight())+12
     local footer=28
-    for _,b in ipairs({f.reset,f.patchLog,f.move,f.credits,f.reload}) do footer=math.max(footer,fitButton(b,160,2)) end
-    for _,b in ipairs({f.reset,f.patchLog,f.credits,f.reload}) do b:SetShown(general) end
-    local workspaceBottom=self.Workspace:Layout(f,page)
-    local contentBottom=hasCards and moduleBottom or general and y or bodyTop+workspaceBottom
+    for _,b in ipairs({f.reset,f.reload,f.move}) do footer=math.max(footer,fitButton(b,160,1)); b:Show() end
     self:FitConfigViewport(bodyTop,contentBottom,footer,740)
 end
 function FS:RefreshConfig()
     self:PaintControlCenter()
-    local frame = self.window; if not frame then return end
+    local frame=self.window; if not frame then return end
     frame.minimap.label:SetText(self.L.MINIMAP); frame.minimap:SetChecked(self.db.minimap.show)
     frame.welcome.label:SetText(self.L.WELCOME); frame.welcome:SetChecked(self.db.welcome)
-    frame.reset:SetText(self.L.RESET)
-    frame.appearance:SetText("Theme: "..self.db.appearance.theme)
-    self.modules.Profiles:RefreshSettings()
-    self:FilterModuleCards()
-    for name, card in pairs(frame.cards) do
-        if card.page~=frame.cardPage then card.hovered=false end
-        card.card:SetShown(modulePage(frame.workspacePage) and card.page==frame.cardPage)
-        self:PaintModuleCard(name)
+    frame.reset:SetText(self.L.RESET); frame.appearance:SetText("Theme: "..self.db.appearance.theme)
+    self.modules.Profiles:RefreshSettings(); self:FilterModuleCards()
+    for name,card in pairs(frame.cards) do
+        if card.page~=1 then card.hovered=false end
+        card.card:SetShown(card.page==1); self:PaintModuleCard(name)
     end
-    frame.previousModules:SetEnabled(frame.cardPage>1); frame.nextModules:SetEnabled(frame.cardPage<frame.filteredPages)
     frame.clearModuleSearch:SetEnabled(frame.moduleQuery~="" or frame.moduleFilter~="All")
-    frame.searchHint:SetShown(frame.moduleQuery=="")
-    frame.emptyModules:SetShown(modulePage(frame.workspacePage) and frame.filteredCount==0)
-    local labels={All="All modules",Enabled="Enabled only",Disabled="Disabled only"}; frame.moduleFilterButton:SetText(labels[frame.moduleFilter])
-    if frame.moduleQuery~="" or frame.moduleFilter~="All" then frame.modulePage:SetText(frame.filteredCount.." matches | "..frame.cardPage.."/"..frame.filteredPages)
-    else frame.modulePage:SetText("Modules "..frame.cardPage.." / "..frame.filteredPages) end
+    frame.searchHint:SetShown(frame.moduleQuery==""); frame.emptyModules:SetShown(frame.filteredCount==0)
+    local labels={All="All modules",Enabled="Enabled only",Disabled="Disabled only"}
+    frame.moduleFilterButton:SetText(labels[frame.moduleFilter])
+    frame.modulesHeading:SetText("Modules  |  "..tostring(frame.filteredCount or 0))
     self:LayoutConfigText()
-    if frame.settings then self.modules.Bags:RefreshSettings(false, frame.settings) end
+    if frame.settings then self.modules.Bags:RefreshSettings(false,frame.settings) end
     self.modules.Gear:RefreshSettings()
-    for _, name in ipairs({ "UnitFrames", "ActionBars", "Nameplates" }) do self.modules[name]:RefreshSettings() end
+    for _,name in ipairs({"UnitFrames","ActionBars","Nameplates"}) do self.modules[name]:RefreshSettings() end
 end
 function FS:ConfigureModule(name)
     local module=self.modules[name]

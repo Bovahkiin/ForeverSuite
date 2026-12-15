@@ -35,15 +35,22 @@ end
 
 -- Addon code is not always allowed to reload the interface directly. This asks through a
 -- Blizzard confirmation, so the reload happens after the player clicks Reload.
-_G.StaticPopupDialogs=_G.StaticPopupDialogs or {}
-_G.StaticPopupDialogs["FORESUITE_RELOAD"]={
-    text="ForeverSuite needs to reload the interface to finish. Reload now?",
-    button1=YES, button2=NO, timeout=0, whileDead=true, hideOnEscape=true, preferredIndex=3,
-    OnAccept=function() ReloadUI() end,
-}
+-- Do not reassign the Blizzard-owned registry global. On WoW Forever that can
+-- taint later-loaded Blizzard UI modules which register Escape handlers.
+local staticPopupDialogs=_G.StaticPopupDialogs
+if type(staticPopupDialogs)=="table" then
+    staticPopupDialogs["FORESUITE_RELOAD"]={
+        text="ForeverSuite needs to reload the interface to finish. Reload now?",
+        button1=YES, button2=NO, timeout=0, whileDead=true, hideOnEscape=true, preferredIndex=3,
+        OnAccept=function() ReloadUI() end,
+    }
+end
 -- The confirmation exists in the game client. Where it does not (test harness), reload directly.
 function FS:RequestReload()
-    if type(_G.StaticPopup_Show)=="function" then _G.StaticPopup_Show("FORESUITE_RELOAD") else ReloadUI() end
+    local dialogs=_G.StaticPopupDialogs
+    if type(_G.StaticPopup_Show)=="function" and type(dialogs)=="table" and dialogs["FORESUITE_RELOAD"] then
+        _G.StaticPopup_Show("FORESUITE_RELOAD")
+    else ReloadUI() end
 end
 
 -- Prints a short report for support: version, client, enabled modules and recent errors.

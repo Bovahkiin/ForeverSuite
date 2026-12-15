@@ -228,6 +228,15 @@ function I:Create()
     f.customize=H:Button(f,"Text and bar preview",392,-560,344,function() self.step=3; self:Refresh() end)
     f.importPreset=H:Button(f,"Import community preset",392,-560,344,function() self:ImportCommunityPreset() end)
     f.previous=H:Button(f,"Back",24,-620,170,function()
+        if self.layoutOnly then
+            self.layoutOnly=false; self.window:Hide()
+            if FS.window then FS:ShowConfig() end
+            return
+        end
+        if self:StepIndex()==1 and self.step~=3 then
+            self.window:Hide(); FS:ShowConfig()
+            return
+        end
         self.step=self.step==3 and 6 or steps[math.max(1,self:StepIndex()-1)]; self:Refresh()
     end)
     f.later=H:Button(f,"Set up later",205,-620,220,function() self:Dismiss() end)
@@ -321,16 +330,14 @@ function I:Refresh()
         at(f.storagePreview,24,y); Bags:PreviewStorage(f.storagePreview,d.storage,theme)
     elseif self.step~=4 then
         at(f.layoutPreview,24,y)
-        FS.LayoutPresets:Preview(f.layoutPreview,d.layout)
+        FS.LayoutPresets:Preview(f.layoutPreview,d.layout,theme,d.scale)
         FS.Themes:Register(f.layoutPreview,"Panel",theme)
         for _, item in pairs(f.layoutPreview.parts) do
             FS.Themes:Register(item.frame,"Panel",theme)
-            item.frame.label:SetFont(FS.font,d.preset=='Readable text' and 13 or d.preset=='Compact screen' and 9 or 10,"")
-        end
-        local factor=d.scale or 1
-        for _,id in ipairs({"MainActionBar","MultiBarBottomLeft","MultiBarBottomRight"}) do
-            local item=f.layoutPreview.parts[id]
-            item.frame:SetHeight(item.frame:GetHeight()*factor)
+            if item.frame.label then
+                local size=item.kind=="menu" and 22 or item.kind=="quests" and 18 or d.preset=='Readable text' and 13 or d.preset=='Compact screen' and 9 or 10
+                item.frame.label:SetFont(FS.font,size,""); item.frame.label:SetHeight(size+5)
+            end
         end
     end
     at(f.design,24,y); f.design.image:SetTexture(FS.Themes:Asset(theme,"Preview"))
@@ -392,7 +399,7 @@ function I:Refresh()
         or "Step "..self:StepIndex().." / "..#steps
     f.status:SetText(status); at(f.status,24,y); y=y+H:TextHeight(f.status,712,3)+16
     f.later:SetText((self.themeOnly or self.layoutOnly) and "Cancel" or "Set up later")
-    f.previous:SetEnabled((self:StepIndex()>1 or self.step==3) and not self.themeOnly and not self.layoutOnly)
+    f.previous:SetEnabled(self.layoutOnly or not self.themeOnly)
     f.next:SetText(self.themeOnly and "Apply style" or self.layoutOnly and "Apply layout" or self.step==6 and "Apply & finish" or self.step==3 and "Back to review" or FS.Text.next)
     local footer=0; for _,b in ipairs({f.previous,f.later,f.next}) do footer=math.max(footer,H:FitButton(b,2)) end
     at(f.previous,24,y); at(f.later,205,y); at(f.next,530,y); f:SetHeight(y+footer+24)
@@ -409,6 +416,6 @@ function I:ShowThemes()
 end
 function I:ShowLayouts()
     if not self:Show() then return false end
-    self.layoutOnly=true; self.step=5; self.draft.layout="Keep current"; self.draft.nativeLayout=false
+    self.layoutOnly=true; self.step=5; self.draft.layout="Keep current"; self.draft.nativeLayout=FS.LayoutPresets:NativeAvailable()==true
     self:Refresh(); return true
 end

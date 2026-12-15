@@ -26,19 +26,29 @@ function B:Build()
     end
     self.status=self.capturing and "Press your new key. Escape cancels. Existing assignments for that key will be replaced." or "Select an action, then Bind. Your other bindings remain in place."
 end
-function B:StopCapture()
+function B:StopCapture(deferPropagation)
     self.capturing=nil
-    if self.quick then
-        self.quick:EnableKeyboard(false)
-        if self.quick.SetPropagateKeyboardInput then self.quick:SetPropagateKeyboardInput(true) end
+    local function release(frame)
+        if not frame then return end
+        frame:EnableKeyboard(false)
+        if frame.SetPropagateKeyboardInput then
+            if deferPropagation then
+                C_Timer.After(0,function()
+                    if frame.SetPropagateKeyboardInput then frame:SetPropagateKeyboardInput(true) end
+                end)
+            else
+                frame:SetPropagateKeyboardInput(true)
+            end
+        end
     end
-    if self.capture then self.capture:EnableKeyboard(false); if self.capture.SetPropagateKeyboardInput then self.capture:SetPropagateKeyboardInput(true) end; self.capture:Hide() end
+    release(self.quick)
+    if self.capture then release(self.capture); self.capture:Hide() end
 end
 function B:BindKey(key)
     if not self.capturing then return end
     local quick=self.quick and self.quick:IsShown()
     if key=="ESCAPE" or InCombatLockdown() then
-        self:StopCapture()
+        self:StopCapture(key=="ESCAPE")
         if quick then self:RefreshQuickBindings() end
         return
     end

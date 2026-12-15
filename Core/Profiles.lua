@@ -221,7 +221,7 @@ end
 function P:CreateBar(host)
     if self.bar then return self.bar end
     local H=FS.HUD; local f=CreateFrame("Frame",nil,host,"BackdropTemplate"); self.bar=f
-    H:Skin(f); f:SetSize(892,68); f:SetPoint("TOPLEFT",24,-88); f:SetFrameLevel(host:GetFrameLevel()+5)
+    H:Skin(f); f:SetSize(852,68); f:SetPoint("TOPLEFT",24,-88); f:SetFrameLevel(host:GetFrameLevel()+5)
     f:SetBackdropColor(.035,.05,.075,1); f:SetBackdropBorderColor(.4,.65,.9,.85)
     f.heading=H:Label(f,"PROFILES",14,-14,180); f.heading:SetTextColor(.4,.65,.9)
     f.current=H:Label(f,"",150,-12,360)
@@ -246,11 +246,12 @@ function P:LayoutBar(top)
     local line=math.max(size(f.heading),size(f.current))+6
     f:ClearAllPoints(); f:SetPoint("TOPLEFT",24,-top)
     f.heading:SetHeight(line); f.heading:SetWidth(180)
-    f.current:ClearAllPoints(); f.current:SetPoint("TOPLEFT",210,-12); f.current:SetWidth(660); f.current:SetHeight(line)
+    f:SetWidth(852)
+    f.current:ClearAllPoints(); f.current:SetPoint("TOPLEFT",210,-12); f.current:SetWidth(620); f.current:SetHeight(line)
     if f.current.SetMaxLines then f.current:SetMaxLines(1) end
     local y=12+line+8; local row=math.max(30,size(f.name)+12)
     for _,b in ipairs({f.save,f.choice,f.use}) do local t=b.fsLabel or b.GetFontString and b:GetFontString(); if t then row=math.max(row,size(t)+12) end end
-    for _,entry in ipairs({{f.name,14,200},{f.save,224,180},{f.choice,414,260},{f.use,684,194}}) do
+    for _,entry in ipairs({{f.name,14,184},{f.save,208,140},{f.choice,358,260},{f.use,628,220}}) do
         local b=entry[1]; b:ClearAllPoints(); b:SetPoint("TOPLEFT",entry[2],-y); b:SetSize(entry[3],row)
         local t=b.fsLabel or b.GetFontString and b:GetFontString(); if t then t:SetWidth(entry[3]-12); t:SetHeight(row-6); if t.SetMaxLines then t:SetMaxLines(1) end end
     end

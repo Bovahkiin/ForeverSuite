@@ -54,6 +54,9 @@ function H:Label(f, value, x, y, width)
 end
 function H:Button(f, value, x, y, width, callback)
     local b = CreateFrame("Button", nil, f, "BackdropTemplate"); self:Skin(b)
+    b:EnableMouse(true)
+    if b.SetMouseClickEnabled then b:SetMouseClickEnabled(true) end
+    b:RegisterForClicks("LeftButtonUp")
     b:SetSize(width, 30); b:SetPoint("TOPLEFT", x, y)
     if FS.Themes then FS.Themes:Register(b,"Button") end
     local t = b:CreateFontString(nil, "OVERLAY", "ForeverSuiteFontSmall"); t:SetPoint("CENTER"); t:SetWidth(width-12); t:SetHeight(24); b:SetFontString(t)

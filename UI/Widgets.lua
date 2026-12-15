@@ -7,6 +7,9 @@ end
 
 function FS.Widgets:Checkbox(parent, y, onClick)
     local button = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+    button:EnableMouse(true)
+    if button.SetMouseClickEnabled then button:SetMouseClickEnabled(true) end
+    button:RegisterForClicks("LeftButtonUp")
     button:SetPoint("TOPLEFT", 20, y)
     button.label = FS.Widgets:Label(parent, "ForeverSuiteFontNormal")
     button.label:SetPoint("LEFT", button, "RIGHT", 4, 0)
@@ -16,6 +19,9 @@ end
 
 function FS.Widgets:Button(parent, text, width, onClick)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    button:EnableMouse(true)
+    if button.SetMouseClickEnabled then button:SetMouseClickEnabled(true) end
+    button:RegisterForClicks("LeftButtonUp")
     button:SetSize(width, 26)
     button:SetText(text)
     button:SetScript("OnClick", function(...) return FS:SettingAction(onClick,...) end)
