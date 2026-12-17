@@ -1,5 +1,10 @@
-# 1.0.25 - 2026-12-10
+# 1.0.25 - 2026-12-16
 
+- New Control Center: Tools, Settings, Modules and Profiles are scrolling sections in a sidebar, with shortcuts to Setup, Quick Tour, Layout Presets, Patch Log and Credits.
+- Search filters tools and module cards at the same time.
+- The Quick Tour now has four steps.
+- Layout Presets shows a more detailed preview, has a working Back button, and includes the Edit Mode action bar layout when the game supports it.
+- With large text, module cards and the module filter button no longer overlap or cut off their text.
 - Fixed an "action blocked" error when applying a profile or nameplate setting. The game now asks you to confirm a reload instead of reloading straight away.
 - Bag items you cannot sell as junk show "Protected:" with the reason in their tooltip.
 - /fs diag opens a window with the support report, so you can select and copy it.

@@ -299,6 +299,8 @@ DEFAULT_CHAT_FRAME = CreateFrame('Frame')
 SlashCmdList, UISpecialFrames = {}, {}
 NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4
 function ReloadUI() TEST.reloads=(TEST.reloads or 0)+1 end
+-- The game client provides this registry; the addon only adds its own dialog to it.
+StaticPopupDialogs={}
 function InCombatLockdown() return TEST.combat or false end
 function CursorHasItem() return TEST.cursor ~= nil end
 function InRepairMode() return TEST.repairMode or false end

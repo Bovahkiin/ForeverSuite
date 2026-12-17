@@ -108,13 +108,15 @@ assert(f.cards.Bags.heading.font[2]==36 and f.bodyContent:GetHeight()>originalCo
 FS:ShowWorkspacePage('modules')
 for _,c in pairs(f.cards) do
  assert(c.bodyEnd+10+c.toggle:GetHeight()<=c.card:GetHeight()-10)
- assert(not c.hint:IsShown() and c.toggle:GetWidth()<=220 and c.toggle.fsLabel:GetWidth()<c.toggle:GetWidth())
+ -- The hint may show only when it fits beside the toggle.
+ assert(not c.hint:IsShown() or 68+c.hint:GetWidth()<=c.card:GetWidth()-14-c.toggle:GetWidth())
+ assert(c.toggle:GetWidth()<=220 and c.toggle.fsLabel:GetWidth()<c.toggle:GetWidth())
  local row=math.floor(c.position/2); if row>0 then assert(-c.card.point[3]>c.card:GetHeight()*row) end
 end
 local p=f.profiles
 assert(-p.current.point[3]+p.current:GetHeight() < -p.name.point[3])
 for _,b in ipairs({p.name,p.save,p.choice,p.use}) do assert(-b.point[3]+b:GetHeight()<=p:GetHeight()-10) end
-assert(f.reset:GetHeight()>36 and f.previousModules:GetHeight()>36)
+assert(f.reset:GetHeight()>36 and f.moduleFilterButton:GetHeight()>36)
 FS:ShowWorkspacePage('general')
 assert(-f.typography.point[3]+f.typography:GetHeight()<f.bodyContent:GetHeight())
 local height=f:GetHeight(); FS:RefreshConfig(); F:Apply(); assert(f:GetHeight()==height)

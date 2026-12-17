@@ -85,22 +85,22 @@ assert(f.author:GetText()=='Made by DeluxiZ' and f.title:GetText()=='Control Cen
 assert(f.tabs.profiles:IsShown() and f.tabs.settings:IsShown() and f.tabs.modules:IsShown())
 assert(W.rows[1].tool.id=='bags' and W.rows[1].open:GetText()=='Open Bags')
 W.rows[1].open:Click(); assert(FS.modules.Bags.window:IsShown() and not f:IsShown())
-FS:ShowConfig(); W.browse:Click(); assert(f.workspacePage=='allTools')
+FS:ShowConfig(); assert(f.workspacePage=='tools')
 local function find(id)
     for _,row in ipairs(W.rows) do if row:IsShown() and row.tool.id==id then return row end end
 end
 local vendor=assert(find('vendor'))
 assert(vendor.summary:GetText():find('junk',1,true) and vendor.pin:GetText()=='Pin')
-vendor.pin:Click()
+vendor.pin:Click(); vendor=assert(find('vendor')) -- pinned tools move to the top
 assert(vendor.pin:GetText()=='Unpin' and FS.db.profiles.saved.Default.window.pinnedTools.vendor)
-W.back:Click(); assert(f.workspacePage=='home' and find('vendor'))
+assert(find('vendor'))
 find('vendor').settings:Click(); assert(FS.Beginner.moduleWindow:IsShown() and not f:IsShown())
-FS.Beginner.moduleWindow.back:Click(); assert(f.workspacePage=='home' and find('vendor'))
-assert(P:Save('Alternate workspace')); find('vendor').pin:Click(); assert(not find('vendor'))
-assert(P:Load('Default') and find('vendor'))
+FS.Beginner.moduleWindow.back:Click(); assert(f.workspacePage=='tools' and find('vendor'))
+assert(P:Save('Alternate workspace')); find('vendor').pin:Click(); assert(find('vendor').pin:GetText()=='Pin')
+assert(P:Load('Default') and find('vendor').pin:GetText()=='Unpin')
 f.moduleSearch:SetText('waypoint'); f.moduleSearch.scripts.OnTextChanged(f.moduleSearch)
-assert(f.workspacePage=='allTools' and find('waypoints') and not find('vendor'))
-f.tabs.modules:Click(); FS:SetModuleEnabled('Bags',false)
+assert(f.workspacePage=='tools' and find('waypoints') and not find('vendor'))
+f.tabs.modules:Click(); FS:ClearModuleFilter(); FS:SetModuleEnabled('Bags',false)
 assert(f.cards.Bags.toggle:IsShown() and f.cards.Bags.toggle:GetText()=='Disabled')
 f.tabs.home:Click(); assert(find('bags') and not find('bags').open:IsEnabled())
 
@@ -108,7 +108,7 @@ f.tabs.home:Click(); assert(find('bags') and not find('bags').open:IsEnabled())
 ResetTest(); local FS=ForeverSuite; local W=FS.Workspace; local tools=FS.modules.Workbench
 local A=FS.modules.TalentAdvisor
 FS:ShowWorkspacePage('home'); assert(not W.resumeHeading:IsShown())
-assert(not W.rows[1].summary:IsShown() and W.rows[1].open.fsHelp==W.rows[1].tool.description)
+assert(W.rows[1].summary:IsShown() and W.rows[1].summary:GetText()==W.rows[1].tool.description)
 FS.db.extras.waypointQueue={{map=12,x=.5,y=.5,name='Camp'}}
 FS.db.auctionHouse.shopping[123]=2
 local selected=A.Selected
@@ -174,7 +174,7 @@ f.recommended:Click(); assert(I.step==6 and I.draft.layout=='Layout 1' and I.dra
 I:Dismiss(); assert(not FS.db.setup.completed and FS.db.appearance.theme=='Royal Aether')
 assert(FS.db.bags.storageLayout=='Satchels')
 
--- TEST: Finishing recommended setup applies profile and text then opens a dismissible three tip tour
+-- TEST: Finishing recommended setup applies profile and text then opens a dismissible four tip tour
 ResetTest(); local FS=ForeverSuite; local I=FS.Installer
 I:Show(); I:Recommended(); I.draft.nativeLayout=false; I:Refresh(); I.window.next:Click()
 assert(FS.db.setup.completed and not I.window:IsShown() and FS.db.typography.global.size==14)
@@ -184,10 +184,10 @@ local tour=FS.Beginner.tourWindow
 assert(tour.frameStrata=='FULLSCREEN_DIALOG' and tour.highlight.frameStrata==tour.frameStrata)
 assert(tour:GetFrameLevel()>tour.highlight:GetFrameLevel() and not FS.Themes.frames[tour.highlight])
 assert(tour.point[1]=='TOP' and tour.point[2]==FS.window.moduleSearch and tour.highlight.point[2]==FS.window.moduleSearch)
-FS.Beginner.tourWindow.next:Click(); assert(FS.Beginner.tourStep==2)
-assert(tour.point[1]=='BOTTOM' and tour.point[2]==FS.window.move and tour.highlight.point[2]==FS.window.move)
-FS.Beginner.tourWindow.next:Click(); assert(FS.Beginner.tourStep==3)
-assert(tour.point[1]=='TOP' and tour.point[2]==FS.window.tabs.profiles and tour.highlight.point[2]==FS.window.tabs.profiles)
+for step,page in ipairs({'settings','modules','profiles'}) do
+    tour.next:Click(); assert(FS.Beginner.tourStep==step+1 and FS.window.workspacePage==page)
+    assert(tour.point[2]==FS.window.tabs[page] and tour.highlight.point[2]==FS.window.tabs[page])
+end
 FS.Beginner.tourWindow.next:Click(); assert(FS.db.setup.tourCompleted and not FS.Beginner.tourWindow:IsShown())
 FS.Beginner:ShowTour(); FS.window:Hide(); assert(not tour:IsShown() and not tour.highlight:IsShown())
 FS.Beginner:ShowTour(); FS.Beginner.tourWindow.dismiss:Click(); assert(FS.db.setup.tourDismissed)

@@ -1,6 +1,8 @@
 local _,FS=...
 FS.patchNotes={
     {version="1.0.25",lines={
+        "New Control Center with a sidebar: Tools, Settings, Modules and Profiles each scroll, and search filters tools and modules together.",
+        "Layout Presets has a more detailed preview and can apply the Edit Mode action bar layout.",
         "Applying a profile or nameplate setting asks you to confirm a reload, instead of failing with an action blocked error.",
         "Protected bag items show the reason in their tooltip, and /fs diag opens a window you can copy the report from.",
         "Talent Advisor is updated to the current WoW Forever talent catalog and guide builds.",

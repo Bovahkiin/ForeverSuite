@@ -429,7 +429,9 @@ function FS:LayoutConfigText()
         local y=18
         f.modulesHeading:SetText("Modules  |  "..tostring(f.filteredCount or 0))
         y=y+place(f.modulesHeading,24,y,852,1)+10
-        fitButton(f.clearModuleSearch,132,1); fitButton(f.moduleFilterButton,200,1)
+        local filterLabel=f.moduleFilterButton.fsLabel
+        local filterWidth=math.min(400,math.max(200,(filterLabel and size(filterLabel) or 14)*#"Disabled only"*.6+24))
+        fitButton(f.clearModuleSearch,132,1); fitButton(f.moduleFilterButton,filterWidth,1)
         f.clearModuleSearch:ClearAllPoints(); f.clearModuleSearch:SetPoint("TOPLEFT",24,-y)
         f.moduleFilterButton:ClearAllPoints(); f.moduleFilterButton:SetPoint("TOPLEFT",168,-y)
         local controlsHeight=math.max(f.clearModuleSearch:GetHeight(),f.moduleFilterButton:GetHeight())
@@ -446,7 +448,10 @@ function FS:LayoutConfigText()
             c.card:SetSize(432,cardHeight); c.card:ClearAllPoints()
             c.card:SetPoint("TOPLEFT",24+c.position%2*444,-cardsTop-math.floor(c.position/2)*(cardHeight+8))
             c.hint:ClearAllPoints(); c.hint:SetPoint("BOTTOMLEFT",68,12)
-            c.hint:SetWidth(225); c.hint:SetHeight(size(c.hint)+5); c.hint:SetShown(true)
+            -- Large text: hide the hint rather than let it run under the toggle button.
+            local room=432-68-14-c.toggle:GetWidth()-8
+            c.hint:SetWidth(room); c.hint:SetHeight(size(c.hint)+5)
+            c.hint:SetShown(size(c.hint)*#(c.hint:GetText() or "")*.6<=room)
             c.toggle:SetShown(true); c.toggle:ClearAllPoints(); c.toggle:SetPoint("BOTTOMRIGHT",-14,10)
             c.card:SetShown(c.page==1)
         end

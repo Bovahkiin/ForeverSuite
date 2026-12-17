@@ -42,9 +42,9 @@ for _,name in ipairs({'Map','Quests','Loot','LootFeed','Buffs','Cooldowns','Comb
     FS:SetModuleEnabled(name,true)
 end
 FS:ShowWorkspacePage('modules'); local f=FS.window; assert(f.cardCount==26 and f.cards.LootFeed)
-f.nextModules:Click(); assert(f.cardPage==2 and f.cards.Quests.card:IsShown() and not f.cards.Bags.card:IsShown())
-f.nextModules:Click(); assert(f.cardPage==3 and f.cards.Bank.card:IsShown())
-f.previousModules:Click(); f.previousModules:Click(); assert(f.cardPage==1)
+-- All cards share one scrolling section.
+for _,card in pairs(f.cards) do assert(card.card:IsShown()) end
+assert(f.scrollMaximum>0); FS:ScrollConfig(100000); assert(f.scrollOffset==f.scrollMaximum)
 
 -- TEST: Quest objectives and automation preserve reward choices and combat/Shift pauses
 ResetTest(); local FS=ForeverSuite; local Q=FS.modules.Quests; local accept,complete,reward=0,0,0; local choices=2; local shift=false

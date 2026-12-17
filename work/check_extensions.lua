@@ -1430,18 +1430,17 @@ FS:SetModuleFilter('  NAMEPLATES  ','All'); assert(f.filteredCount==1 and f.filt
 FS:SetModuleFilter('dismount','All'); assert(f.filteredCount==1 and f.filteredNames[1]=='QoL')
 FS:SetModuleFilter('dps','All'); assert(f.filteredCount==1 and f.filteredNames[1]=='Combat')
 FS:SetModuleFilter('quest waypoint','All'); local found=false; for _,name in ipairs(f.filteredNames) do if name=='Map' then found=true end end; assert(found)
-FS:SetModuleFilter('[no-such-module','All'); assert(f.filteredCount==0 and f.emptyModules:IsShown() and not f.previousModules:IsEnabled() and not f.nextModules:IsEnabled())
+FS:SetModuleFilter('[no-such-module','All'); assert(f.filteredCount==0 and f.emptyModules:IsShown())
 FS:ClearModuleFilter(); assert(f.filteredCount==f.cardCount and not f.emptyModules:IsShown())
 
 -- TEST: Dashboard state filters follow toggles and clearing returns to the previous unfiltered page
 ResetTest(); local FS=ForeverSuite; FS:ShowWorkspacePage('modules'); local f=FS.window
-f.cardPage=3; FS:RefreshConfig(); f.moduleFilterButton:Click(); assert(f.moduleFilter=='Enabled')
+f.moduleFilterButton:Click(); assert(f.moduleFilter=='Enabled')
 for _,name in ipairs(f.filteredNames) do assert(FS:IsModuleEnabled(name)) end
 FS:SetModuleEnabled('Gear',false); f.moduleFilterButton:Click(); assert(f.moduleFilter=='Disabled' and f.cards.Gear.card:IsShown())
 for _,name in ipairs(f.filteredNames) do assert(not FS:IsModuleEnabled(name)) end
 f.cards.Gear.toggle:Click(); assert(FS:IsModuleEnabled('Gear') and f.cards.Gear.page==0)
-f.clearModuleSearch:Click(); assert(f.moduleFilter=='All' and f.cardPage==3 and not f.clearModuleSearch:IsEnabled())
-f.cardPage=1; FS:RefreshConfig()
+f.clearModuleSearch:Click(); assert(f.moduleFilter=='All' and f.filteredCount==f.cardCount and not f.clearModuleSearch:IsEnabled())
 
 -- TEST: Dashboard search keyboard opens a unique result and Escape clears filters without changing profiles
 ResetTest(); local FS=ForeverSuite; FS:ShowConfig(); FS:ClearModuleFilter(); local f=FS.window; local name=FS.db.profiles.current
@@ -1451,8 +1450,6 @@ f.moduleSearch.scripts.OnEnterPressed(f.moduleSearch); assert(chosen=='nameplate
 FS:SetModuleFilter('','All'); chosen=nil; f.moduleSearch.scripts.OnEnterPressed(f.moduleSearch); assert(chosen==nil)
 FS.Beginner.Search=search; FS:SetModuleFilter('loot','Disabled'); f.moduleSearch.scripts.OnEscapePressed(f.moduleSearch)
 assert(f.moduleQuery=='' and f.moduleFilter=='All' and FS.db.profiles.current==name)
-f.cardPage=2; FS:RefreshConfig(); f.moduleSearch.scripts.OnEscapePressed(f.moduleSearch); assert(f.cardPage==2)
-f.cardPage=1; FS:RefreshConfig()
 
 -- TEST: Dashboard filtering is session UI state and never mutates profile settings or undo history
 local FS,E=ExtensionFixture(); FS:ShowConfig(); FS:ClearModuleFilter(); local snapshot=E:Encode(E:SettingsSnapshot()); local n=#E.undo
@@ -1473,8 +1470,8 @@ FS.db.typography.global.size=24; FS.db.typography.global.scale=1.5; F:Apply(); F
 local height=f:GetHeight(); local searchY=-f.moduleSearch.point[3]
 assert(f.bodyTop>=searchY+f.moduleSearch:GetHeight())
 assert(-f.cards.Bags.card.point[3]>0 and f.moduleSearch:GetParent()==f)
-assert(f.moduleSearch:GetWidth()<=302 and f.moduleFilterButton:GetWidth()==248 and f.moduleSearch:GetHeight()>=36)
-assert(580+f.moduleSearch:GetWidth()+16<=940-f.close:GetWidth()-8)
+assert(f.moduleSearch:GetWidth()<=404 and f.moduleFilterButton:GetWidth()>=200 and f.moduleSearch:GetHeight()>=36)
+assert(f.moduleSearch.point[2]+f.moduleSearch:GetWidth()<=f:GetWidth()-f.close:GetWidth()-8)
 FS:SetModuleFilter('no-result-zzzz','All'); assert(f:GetHeight()==height and f.emptyModules:IsShown())
 FS:ClearModuleFilter(); FS.db.typography.global.size=0; FS.db.typography.global.scale=1; F:Apply(); FS:RefreshConfig()
 

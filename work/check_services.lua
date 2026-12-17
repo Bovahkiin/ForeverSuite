@@ -427,7 +427,7 @@ assert(FS.startupHandled and not FS.startupPending)
 welcome.start:Click()
 local tour=FS.Beginner.tourWindow
 assert(tour:IsShown() and not welcome:IsShown())
-tour.next:Click(); tour.next:Click(); tour.next:Click()
+for _=1,4 do tour.next:Click() end
 assert(FS.db.setup.tourCompleted and I.window:IsShown() and not tour:IsShown())
 I.window:Hide()
 
@@ -673,8 +673,8 @@ ResetTest(); local FS=ForeverSuite; local I=FS.Installer; I:Show(); FS.db.typogr
 for _,step in ipairs({2,4,6,3,5,7,8}) do I.step=step; I:Refresh(); local f=I.window; assert(f:GetHeight()*f:GetScale()<=UIParent:GetHeight()-47) end
 I.step=5; I:Refresh()
 local f=I.window; assert(f.nativeLayout:IsShown() and -f.next.point[3]+f.next:GetHeight()<f:GetHeight())
-local allowed={Player=true,Target=true,Pet=true,Map=true,Quests=true,Chat=true,Meter=true,Menu=true,Bags=true,XP=true,Buffs=true,Waypoint=true,['1 2 3 4 5 6 7 8 9 0']=true,['Action bar 2']=true,['Action bar 3']=true}
-for _,part in pairs(f.layoutPreview.parts) do assert(allowed[part.frame.label:GetText()]) end
+local allowed={Player=true,Target=true,Pet=true,Focus=true,Party=true,['Raid group']=true,Minimap=true,['Quest Objectives']=true,['General  |  Combat Log']=true,Meter=true,['Game Menu Bar']=true,Experience=true,['Buff reminders']=true,Navigation=true,['DAMAGE DONE']=true}
+for _,part in pairs(f.layoutPreview.parts) do local label=part.frame.label; local value=label and label:GetText() or ''; assert(value=='' or allowed[value],value) end
 FS.db.typography.global.size=0; FS.Typography:Apply(); f:Hide()
 
 -- TEST: Applying a setup theme never reads dimensions from native anchored secret skins
@@ -720,8 +720,8 @@ FS:ScrollConfig(100000); UIParent:SetSize(w,h); FS.db.typography.global.size=0; 
 assert(f.scrollOffset<=f.scrollMaximum)
 
 -- TEST: Paging and search scroll results into view without losing module choices or footer callbacks
-ResetTest(); local FS=ForeverSuite; FS:ShowWorkspacePage('modules'); local f=FS.window; local reload=f.reload:GetScript('OnClick'); f.cardPage=1; FS:RefreshConfig()
-FS:SetModuleEnabled('Chat',false); FS:ScrollConfig(100000); f.nextModules:Click(); assert(f.scrollOffset==0 and f.cardPage==2)
+ResetTest(); local FS=ForeverSuite; FS:ShowWorkspacePage('modules'); local f=FS.window; local reload=f.reload:GetScript('OnClick')
+FS:SetModuleEnabled('Chat',false); FS:ScrollConfig(100000); assert(f.scrollOffset>0)
 FS:ScrollConfig(100000); FS:SetModuleFilter('chat panels','All'); assert(f.scrollOffset==0 and f.filteredCount==1 and not FS:IsModuleEnabled('Chat'))
 assert(f.reload:GetScript('OnClick')==reload); FS:ClearModuleFilter()
 
