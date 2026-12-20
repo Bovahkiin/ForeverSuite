@@ -562,3 +562,70 @@ local oldQuick=Bind.quick; Bind.quick=fakeQuick; TEST.combat=true
 Bind:StopCapture(); assert(propCalls==0)
 TEST.combat=false; Bind:Event('PLAYER_REGEN_ENABLED'); assert(propCalls==1)
 Bind.quick=oldQuick; fakeQuick:Hide()
+
+-- TEST: Rested indicator uses a theme-styled icon and party frames show tank, healer and DPS role icons
+ResetTest(); local FS=ForeverSuite; local U=FS.modules.UnitFrames
+local oldResting,oldRole,oldPlayer=IsResting,UnitGroupRolesAssigned,TEST.units.player
+TEST.units.player={name='Hero',player=true,class='WARRIOR',health=100,maxHealth=100,power=50,maxPower=100}
+TEST.units.party1={name='Tanky',player=true,class='PALADIN',health=100,maxHealth=100,power=50,maxPower=100}
+TEST.units.party2={name='Healy',player=true,class='PRIEST',health=100,maxHealth=100,power=50,maxPower=100}
+TEST.units.party3={name='Dpsy',player=true,class='MAGE',health=100,maxHealth=100,power=50,maxPower=100}
+TEST.units.party4={name='Unset',player=true,class='ROGUE',health=100,maxHealth=100,power=50,maxPower=100}
+U:SettingsChanged()
+if U.groups and U.groups.party then U.groups.party:Show() end
+for i=1,4 do U.frames['party'..i]:Show() end
+IsResting=function() return true end; U:RefreshUnit('player')
+local pf=U.frames.player; assert(pf.rested and pf.rested.icon and pf.rested:IsShown())
+IsResting=function() return false end; U:RefreshUnit('player'); assert(not pf.rested:IsShown())
+local roles={party1='TANK',party2='HEALER',party3='DAMAGER',party4='NONE'}
+UnitGroupRolesAssigned=function(u) return roles[u] or 'NONE' end
+U.events.scripts.OnEvent(U.events,'PLAYER_ROLES_ASSIGNED')
+assert(U.frames.party1.roleIcon:IsShown() and U.frames.party2.roleIcon:IsShown() and U.frames.party3.roleIcon:IsShown() and not U.frames.party4.roleIcon:IsShown())
+assert(U.frames.party1.name.point[4]==38 and U.frames.party3.name.point[4]==38 and U.frames.party4.name.point[4]==22)
+roles.party1='NONE'; U.events.scripts.OnEvent(U.events,'PLAYER_ROLES_ASSIGNED')
+assert(not U.frames.party1.roleIcon:IsShown() and U.frames.party1.name.point[4]==22)
+IsResting,UnitGroupRolesAssigned,TEST.units.player=oldResting,oldRole,oldPlayer
+TEST.units.party1,TEST.units.party2,TEST.units.party3,TEST.units.party4=nil,nil,nil,nil
+
+-- TEST: Guild bank Deposit materials uses the same button, skips bound/reagents/totems and checks tab permissions
+ResetTest(); local FS=ForeverSuite; local B=FS.modules.Bags; local K=FS.modules.Bank
+local oldGuildFrame,oldTab,oldTabInfo,oldUse,oldMerchant,oldGetInfo=GuildBankFrame,GetCurrentGuildBankTab,GetGuildBankTabInfo,C_Container.UseContainerItem,MerchantFrame,C_Item.GetItemInfo
+MerchantFrame:Hide(); GuildBankFrame=CreateFrame('Frame',nil,UIParent); GuildBankFrame:Show()
+local used={}; C_Container.UseContainerItem=function(bag,slot) used[#used+1]=bag..':'..slot end
+local items={
+    [9101]={name='Copper Ore',classID=7,quality=1,price=10},
+    [9102]={name='Bound Ore',classID=7,quality=1,price=10},
+    [9103]={name='Ankh',classID=5,quality=1,price=10},
+    [9104]={name='Earth Totem',classID=7,quality=1,price=10},
+    [9105]={name='Quest Dust',classID=7,quality=1,price=10},
+}
+for id,d in pairs(items) do TEST.data[id]=d end
+C_Item.GetItemInfo=function(ref)
+    local id=tonumber(ref) or tonumber(tostring(ref):match('item:(%d+)'))
+    local d=items[id]
+    if d then return d.name,'item:'..id,d.quality,1,1,'Type','Sub',20,'',134400,d.price,d.classID,0 end
+    return oldGetInfo(ref)
+end
+AddItem(1,9101,10); AddItem(2,9102,5); AddItem(3,9103,2); AddItem(4,9104,1); AddItem(5,9105,1)
+TEST.bags[0][2].isBound=true; TEST.bags[0][5].quest=true
+K:Event('GUILDBANKFRAME_OPENED')
+assert(K.guildOpen and B.window and B.window:IsShown() and B.window.depositMaterials:IsShown())
+GetCurrentGuildBankTab=function() return 1 end
+GetGuildBankTabInfo=function() return 'Tab',0,true,false end
+local moved,msg=B:DepositMaterials(); assert(moved==0 and msg:find('cannot deposit',1,true) and #used==0)
+GetGuildBankTabInfo=function() return 'Tab',0,true,true end
+moved,msg=B:DepositMaterials(); assert(moved==1 and #used==1 and used[1]=='0:1' and msg:find('guild bank',1,true))
+K:Event('GUILDBANKFRAME_CLOSED'); assert(not K.guildOpen and not B.window:IsShown())
+GuildBankFrame,GetCurrentGuildBankTab,GetGuildBankTabInfo,C_Container.UseContainerItem,MerchantFrame,C_Item.GetItemInfo=oldGuildFrame,oldTab,oldTabInfo,oldUse,oldMerchant,oldGetInfo
+
+-- TEST: Compact auction price cache stores single signed numbers and serves LootFeed, Professions and Tooltips
+ResetTest(); local FS=ForeverSuite; local A=FS.modules.AuctionHouse; local P=FS.modules.Professions; local F=FS.modules.LootFeed
+A:StoreScan({[701]=120,[702]=-550},12345)
+assert(type(A:Prices()[701])=='number' and A:Prices()[701]==120)
+assert(type(A:Prices()[702])=='number' and A:Prices()[702]==-550)
+assert(A:ScanTime()==12345 and A.PriceOf(A:Prices()[701])==120 and A.KindOf(A:Prices()[701])=='per item')
+assert(A.PriceOf(A:Prices()[702])==550 and A.KindOf(A:Prices()[702])=='lowest listing')
+assert(P:UnitPrice(A:Prices(),701)==120 and P:UnitPrice(A:Prices(),702)==nil)
+FS.db.lootFeed.prices='ForeverSuite AH'
+local val,src=F:ItemValue({id=701,link='item:701'}); assert(val==120 and src=='AH')
+local val2=F:ItemValue({id=702,link='item:702'}); assert(val2==nil)

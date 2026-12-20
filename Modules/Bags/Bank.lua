@@ -3,7 +3,7 @@ local T=FS.Tools
 local B,V,H=FS.modules.Bags,FS.modules.Vendor,FS.HUD
 local K=T:Module("Bank","bank","Bank","Search and organize bank items while visiting a banker.",
     {account=false,showEmpty=true},
-    {"BANKFRAME_OPENED","BANKFRAME_CLOSED","BANK_TABS_CHANGED","PLAYERBANKSLOTS_CHANGED",
+    {"BANKFRAME_OPENED","BANKFRAME_CLOSED","GUILDBANKFRAME_OPENED","GUILDBANKFRAME_CLOSED","BANK_TABS_CHANGED","PLAYERBANKSLOTS_CHANGED",
         "PLAYERBANKBAGSLOTS_CHANGED","PLAYER_MONEY","BAG_UPDATE_DELAYED","GET_ITEM_INFO_RECEIVED","PLAYER_REGEN_ENABLED"})
 K.options={{key="account",label="Show account bank"},{key="showEmpty",label="Show empty bank spaces"}}
 function K:BankType() return Enum and Enum.BankType and (self:Data().account and Enum.BankType.Account or Enum.BankType.Character) end
@@ -64,13 +64,20 @@ function K:Native(hidden)
 end
 function K:Event(event)
     if event=="BANKFRAME_OPENED" then
-        self.open=true
+        self.open=true; self.guildOpen=false
         -- The bags window opens with the bank; the original bank stays as Blizzard shows it.
         self:Native(false)
         if FS:IsModuleEnabled("Bags") and not InCombatLockdown() then FS.modules.Bags:ShowWindow() end
     elseif event=="BANKFRAME_CLOSED" then
         self.open=false; self.storagePane=nil; self:Native(false)
-        if FS.modules.Bags.window and FS.modules.Bags.window:IsShown() then FS.modules.Bags.window:Hide() end
+        if FS.modules.Bags.window and FS.modules.Bags.window:IsShown() and not self.guildOpen then FS.modules.Bags.window:Hide() end
+        B:Refresh()
+    elseif event=="GUILDBANKFRAME_OPENED" then
+        self.open=false; self.guildOpen=true
+        if FS:IsModuleEnabled("Bags") and not InCombatLockdown() then FS.modules.Bags:ShowWindow() end
+    elseif event=="GUILDBANKFRAME_CLOSED" then
+        self.guildOpen=false
+        if FS.modules.Bags.window and FS.modules.Bags.window:IsShown() and not self.open then FS.modules.Bags.window:Hide() end
         B:Refresh()
     end
 end

@@ -5,21 +5,21 @@ function Release111Fixture()
     local A=FS.modules.AuctionHouse
     A.fullScan=nil; A.open=true; A.enchanter=nil
     if A.window then A.window:Hide() end
-    FS.Hub:Data().auctionPrices={}; FS.Hub:Data().auctionScanRequests={}
+    FS.Hub:Data().auctionPrices={}; FS.Hub:Data().auctionScanTimes={}; FS.Hub:Data().auctionScanRequests={}
     return FS,A
 end
 
 -- TEST: Auction price cache migrates legacy profiles and stays separate from exported settings
 local FS,A=Release111Fixture(); local scope=A:Scope()
 FS.db.auctionHouse.prices={[scope]={[5]={price=25,time=100,kind='per item'}}}
-A:Normalize(); assert(A:Prices()[5].price==25 and next(FS.db.auctionHouse.prices)==nil)
+A:Normalize(); assert(A:Prices()[5]==25 and A.PriceOf(A:Prices()[5])==25 and A:ScanTime()==100 and next(FS.db.auctionHouse.prices)==nil)
 local exported=FS.Extensions:Encode(FS.modules.Profiles:Snapshot())
 assert(not exported:find('auctionPrices',1,true))
 FS.db.auctionHouse.prices={[scope]={[5]={price=1,time=50,kind='per item'}}}
-A:Normalize(); assert(A:Prices()[5].price==25)
+A:Normalize(); assert(A:Prices()[5]==25)
 local saved=FS.Hub:Data(); FS.Hub.locked=true
 A:StoreScan({[5]={price=99,time=200,kind='per item'}})
-assert(saved.auctionPrices[scope][5].price==25 and next(A:Prices())==nil)
+assert(saved.auctionPrices[scope][5]==25 and next(A:Prices())==nil)
 FS.Hub.locked=false
 
 -- TEST: Full auction scan consumes all results in batches and records minimum stack buyouts atomically
@@ -32,7 +32,7 @@ C_AuctionHouse={ReplicateItems=function() requests=requests+1 end,GetNumReplicat
     end}
 assert(A:StartFullScan() and requests==1); A:Event('REPLICATE_ITEM_LIST_UPDATE')
 assert(reads==200 and not A:Prices()[42]); Drain()
-assert(reads==405 and not A.fullScan and A:Prices()[42].price==50 and not A:Prices()[43])
+assert(reads==405 and not A.fullScan and A:Prices()[42]==50 and A.PriceOf(A:Prices()[42])==50 and A.KindOf(A:Prices()[42])=='per item' and not A:Prices()[43])
 assert(A.scanMessage:find('complete',1,true)); assert(not A:StartFullScan() and requests==1)
 C_AuctionHouse=old; A.open=false
 
@@ -42,7 +42,7 @@ C_AuctionHouse={ReplicateItems=function() end,GetNumReplicateItems=function() re
     GetReplicateItemInfo=function() return 'Item',1,1,2,true,1,'',0,0,25,0,false,'','','',0,44,true end}
 A:StoreScan({[42]={price=50,time=1,kind='per item'}})
 assert(A:StartFullScan()); A:ConsumeFullScan(); A:Event('AUCTION_HOUSE_CLOSED'); Drain()
-assert(not A.fullScan and A:Prices()[42].price==50 and not A:Prices()[44])
+assert(not A.fullScan and A:Prices()[42]==50 and not A:Prices()[44])
 A.open=true; FS.Hub:Data().auctionScanRequests={}; assert(A:StartFullScan())
 A:ConsumeFullScan(); local original=FS.db; FS.db={auctionHouse=original.auctionHouse}; Drain()
 assert(not A.fullScan and not A:Prices()[44]); FS.db=original
@@ -106,7 +106,7 @@ local tooltip=CreateFrame('Frame'); tooltip.GetItem=function() return 'Armor','i
 A:PriceTooltip(tooltip); assert(tooltip.lines[1]:find('Disenchant estimate',1,true))
 rank=0; A:Event('SKILL_LINES_CHANGED'); tooltip.scripts.OnTooltipCleared(tooltip); tooltip.lines={}
 A:PriceTooltip(tooltip); assert(#tooltip.lines==0)
-rank=1; A:Event('SKILL_LINES_CHANGED'); A:Prices()[10938].kind='lowest listing'
+rank=1; A:Event('SKILL_LINES_CHANGED'); A:Prices()[10938]=A.PackPrice(200,'lowest listing')
 A:PriceTooltip(tooltip); assert(tooltip.lines[1]:find('missing',1,true) and not tooltip.lines[1]:find('estimate:',1,true))
 C_Item.GetItemInfo,C_TradeSkillUI,C_SkillInfo,Enum=oldInfo,oldProfession,oldSkill,oldEnum; A.enchanter=nil
 

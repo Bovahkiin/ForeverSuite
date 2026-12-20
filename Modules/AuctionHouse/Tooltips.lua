@@ -31,7 +31,7 @@ function A:IsEnchanter()
     end
     self.enchanter=false; return false
 end
-function A:DisenchantValue(link,prices)
+function A:DisenchantValue(link,prices,scanTime)
     local _,_,quality,level,_,_,_,_,equip,_,_,class,subclass,bind=T:Call(C_Item and C_Item.GetItemInfo or GetItemInfo,link)
     if quality~=2 and quality~=3 then return end
     if (class~=2 and class~=4) or bind==4 or class==2 and subclass==20 or T:Text(equip)=="" then return end
@@ -59,8 +59,9 @@ function A:DisenchantValue(link,prices)
     local low,high,oldest=math.huge,0,math.huge
     for _,output in ipairs(outputs) do
         local row=prices[output[1]]
-        if not row or A.KindOf(row)~="per item" or not T:Number(A.PriceOf(row)) or A.PriceOf(row)<=0 then return nil,nil,"Scan missing enchanting material prices" end
-        low=math.min(low,A.PriceOf(row)*output[2]); high=math.max(high,A.PriceOf(row)*output[3]); oldest=math.min(oldest,A.TimeOf(row) or 0)
+        local price=A.PriceOf(row)
+        if not row or A.KindOf(row)~="per item" or not T:Number(price) or price<=0 then return nil,nil,"Scan missing enchanting material prices" end
+        low=math.min(low,price*output[2]); high=math.max(high,price*output[3]); oldest=math.min(oldest,A.TimeOf(row,scanTime) or 0)
     end
     return low,high,nil,oldest
 end
@@ -84,13 +85,13 @@ function A:PriceTooltip(tooltip)
         tooltip:HookScript("OnTooltipCleared",function(t) t.fsAuctionLink=nil end)
     end
     local id=FS.modules.Vendor:ItemID(link); if not id then return end
-    local prices=self:Prices(); local row=prices[id]; local added=false
+    local prices=self:Prices(); local scanTime=self:ScanTime(); local row=prices[id]; local added=false
     if db.tooltips and row then
         tooltip:AddLine("AH "..(A.KindOf(row)=="per item" and "per item: " or "lowest listing: ")..FS.modules.Vendor:Money(A.PriceOf(row)),1,.82,0)
-        tooltip:AddLine("Last observed "..self:PriceAge(A.TimeOf(row)).." | "..self:Scope(),.65,.7,.75,true); added=true
+        tooltip:AddLine("Last observed "..self:PriceAge(A.TimeOf(row,scanTime)).." | "..self:Scope(),.65,.7,.75,true); added=true
     end
     if db.disenchant and self:IsEnchanter() then
-        local low,high,reason,stamp=self:DisenchantValue(link,prices)
+        local low,high,reason,stamp=self:DisenchantValue(link,prices,scanTime)
         if low then
             local value=FS.modules.Vendor:Money(low)..(high~=low and " - "..FS.modules.Vendor:Money(high) or "")
             tooltip:AddLine("Disenchant estimate: "..value,.55,.85,1)

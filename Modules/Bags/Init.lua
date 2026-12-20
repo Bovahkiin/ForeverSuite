@@ -95,6 +95,7 @@ function B:ShowWindow()
     if FS.modules.Gear and FS.modules.Gear.window then FS.modules.Gear.window:Hide() end
     self:CreateWindow():Show()
     self:Refresh()
+    self:PlaceNextToBank(self.window)
 end
 
 -- Keep the client's secure bag functions intact; redirect their completed UI action.

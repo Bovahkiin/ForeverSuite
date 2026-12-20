@@ -1,5 +1,9 @@
 # 1.0.26 - 2026-12-20
 
+- Player frame now shows a theme-styled rested icon instead of ZZZ text while resting.
+- Party frames now display tank, healer and DPS role icons next to member names when roles are assigned.
+- Bags' **Deposit materials** button now also works at a guild bank, moving tradable crafting materials into the active tab while skipping soulbound items, class spell reagents, totems, and quest items, and opens Bags beside the bank or guild bank.
+- Compact auction price cache (DataHub v2): auction prices now store a single signed number per item with one scan timestamp per scope, reducing SavedVariables size and memory usage with automatic migration and backup from v1.
 - Buttons and module cards in the Control Center and settings windows now respond reliably on the first click, even when the client reports only the mouse press or release, without double-firing toggles or stacking duplicate flashes.
 - Hardened combat safety for protected Blizzard frames (key-binding capture release, native mouse suppression hooks, and docked context panels) to prevent `ADDON_ACTION_BLOCKED` taint during combat.
 - Removed the bundled Arial Bold font in favour of built-in WoW client fonts and included companion `DATA_SOURCES.md` CC BY 4.0 attribution files in release packages.

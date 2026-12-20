@@ -85,9 +85,18 @@ function U:CreateUnit(unit)
     if unit=="pet" then self:CreatePetHappiness(f) end
     -- Existence/visibility is controlled by secure code even when targets change in combat.
     if unit=="player" then
-        -- "ZZZ" shows while you are resting (inns and cities). Its colour follows the active theme.
-        f.rested=H:Label(f.health,"ZZZ",0,0,40); f.rested:ClearAllPoints(); f.rested:SetPoint("TOPRIGHT",f.health,"TOPRIGHT",-36,-5)
-        f.rested:SetJustifyH("RIGHT"); FS:ApplyFont(f.rested,11,"OUTLINE"); f.rested:Hide()
+        -- Theme-styled rested icon shown while resting in inns and cities.
+        local badge=CreateFrame("Frame",nil,f.health,"BackdropTemplate")
+        badge:SetSize(18,18); badge:SetPoint("TOPRIGHT",f.health,"TOPRIGHT",-38,-3)
+        badge:SetBackdrop({ bgFile=H.texture, edgeFile=H.texture, edgeSize=1 })
+        badge:SetBackdropColor(0.03,0.05,0.08,0.88)
+        badge.icon=badge:CreateTexture(nil,"ARTWORK")
+        badge.icon:SetPoint("TOPLEFT",2,-2); badge.icon:SetPoint("BOTTOMRIGHT",-2,2)
+        badge.icon:SetTexture("Interface\\CharacterFrame\\UI-StateIcon")
+        badge.icon:SetTexCoord(0.06,0.44,0.04,0.40)
+        if badge.icon.SetDesaturated then badge.icon:SetDesaturated(true) end
+        badge:EnableMouse(false); badge:Hide()
+        f.rested=badge
     end
     if unit=="target" or unit=="focus" then self:ApplyCompactStyle(f) end
     self:StripFrameBorder(f)
@@ -100,6 +109,11 @@ function U:LayoutLevel(f)
     f.level:SetSize(width,size+3); f.name:SetWidth(math.max(40,f.health:GetWidth()-width-18))
     f.levelGeneration=FS.fontGeneration
 end
+local roleCoords={
+    TANK={0,19/64,22/64,41/64},
+    HEALER={20/64,39/64,1/64,20/64},
+    DAMAGER={20/64,39/64,22/64,41/64},
+}
 function U:RefreshUnit(unit)
     local f = self.frames[unit]; if not f or not UnitExists(unit) then return end
     if not f.fsBorderStripped then self:StripFrameBorder(f); f.fsBorderStripped = true end
@@ -108,7 +122,9 @@ function U:RefreshUnit(unit)
         f.rested:SetShown(resting)
         if resting then
             local ok,r,g,b=pcall(FS.Themes.Accent,FS.Themes)
-            if ok and type(r)=="number" then f.rested:SetTextColor(r,g,b,1) else f.rested:SetTextColor(1,0.82,0.2,1) end
+            if not (ok and type(r)=="number") then r,g,b=1,0.82,0.2 end
+            if f.rested.SetBackdropBorderColor then f.rested:SetBackdropBorderColor(r,g,b,0.9) end
+            if f.rested.icon and f.rested.icon.SetVertexColor then f.rested.icon:SetVertexColor(r,g,b,1) end
         end
     end
     f.name:SetText(UnitName(unit))
@@ -141,6 +157,21 @@ function U:RefreshUnit(unit)
             if coords then f.classIcon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles"); f.classIcon:SetTexCoord(coords[1],coords[2],coords[3],coords[4]); f.classIcon:SetSize(18,18); f.classIcon:Show()
             else f.classIcon:Hide() end
         else f.classIcon:Hide() end
+    end
+    if f.roleIcon then
+        local role=FS.Tools:Call(UnitGroupRolesAssigned,unit)
+        local coords=H:Safe(role) and roleCoords[role] or nil
+        if coords then
+            f.roleIcon:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES")
+            f.roleIcon:SetTexCoord(coords[1],coords[2],coords[3],coords[4])
+            f.roleIcon:Show()
+            f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",f.health,"TOPLEFT",38,-2)
+            f.name:SetWidth(math.max(40,f.health:GetWidth()-46))
+        else
+            f.roleIcon:Hide()
+            f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",f.health,"TOPLEFT",22,-2)
+            f.name:SetWidth(math.max(40,f.health:GetWidth()-30))
+        end
     end
     local index, token = UnitPowerType(unit)
     local c = H:Safe(token) and PowerBarColor and PowerBarColor[token] or nil

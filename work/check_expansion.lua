@@ -126,7 +126,7 @@ ResetTest(); local FS=ForeverSuite; local A=FS.modules.AuctionHouse; A.open=true
 GetNumAuctionItems=function() return 2 end
 GetAuctionItemInfo=function(_,i) return 'Copper',1,i==1 and 10 or 2,1,true,1,'',0,0,i==1 and 1000 or 100 end
 GetAuctionItemLink=function() return 'item:1' end; GetRealmName=function() return 'Test realm' end
-A:Scan(); assert(A:Prices()[1].price==50 and A:Prices()[1].kind=='per item')
+A:Scan(); assert(A:Prices()[1]==50 and A.PriceOf(A:Prices()[1])==50 and A.KindOf(A:Prices()[1])=='per item')
 A.actions[1].run(A,'1 20'); assert(FS.db.auctionHouse.shopping[1]==20)
 GetRealmName=function() return 'Other realm' end; assert(A:Prices()[1]==nil)
 GetNumAuctionItems=nil; GetAuctionItemInfo=nil; GetAuctionItemLink=nil; GetRealmName=nil; A.open=false
@@ -360,7 +360,7 @@ C_AddOns,C_Item.GetItemCount=oldAddOns,oldCount
 ResetTest(); local FS=ForeverSuite; local A=FS.modules.AuctionHouse; A.open=true
 C_AuctionHouse={GetNumCommoditySearchResults=function() return 2 end,GetCommoditySearchResultInfo=function(_,i) return {unitPrice=i==1 and 100 or 75} end}
 FS.db.auctionHouse.record=false; A:Event('COMMODITY_SEARCH_RESULTS_UPDATED',7); assert(not A:Prices()[7])
-FS.db.auctionHouse.record=true; A:Event('COMMODITY_SEARCH_RESULTS_UPDATED',7); assert(A:Prices()[7].price==75)
+FS.db.auctionHouse.record=true; A:Event('COMMODITY_SEARCH_RESULTS_UPDATED',7); assert(A:Prices()[7]==75 and A.PriceOf(A:Prices()[7])==75)
 A.open=false; C_AuctionHouse=nil
 
 -- TEST: Key capture UI consumes input only while binding and restores propagation on close

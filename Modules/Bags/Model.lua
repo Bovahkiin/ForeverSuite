@@ -341,18 +341,45 @@ function B:UpdateCellExtras(cell, item)
     end
 end
 
--- Moves every crafting material from the bags into the open bank in one click. With a bank
--- open, Blizzard sends a clicked stack to the bank, which is the same call the bags already
--- use for item clicks. Stops after 80 stacks so one click never runs away.
+local function isBoundBagItem(bag,slot,item)
+    if item and item.bound then return true end
+    if C_Container and type(C_Container.GetContainerItemInfo)=="function" then
+        local okInfo,info=pcall(C_Container.GetContainerItemInfo,bag,slot)
+        if okInfo and type(info)=="table" and info.isBound==true then return true end
+    end
+    if C_Item and type(C_Item.IsBound)=="function" and ItemLocation and type(ItemLocation.CreateFromBagAndSlot)=="function" then
+        local okLoc,loc=pcall(ItemLocation.CreateFromBagAndSlot,ItemLocation,bag,slot)
+        if okLoc and loc then
+            local okBound,bound=pcall(C_Item.IsBound,loc)
+            if okBound and bound==true then return true end
+        end
+    end
+    return false
+end
+
+-- Moves every crafting material from the bags into the open personal bank or guild bank
+-- in one click. Stops after 80 stacks so one click never runs away.
 function B:DepositMaterials()
     local V=FS.modules.Vendor
     if not FS:IsModuleEnabled("Bags") then return 0,"Bags are disabled." end
     local bank=FS.modules.Bank
-    if not bank or not bank.open then return 0,"Open a bank first." end
-    if _G.BankFrame and _G.BankFrame.IsShown and not _G.BankFrame:IsShown() then return 0,"Open a bank first." end
+    local personal=bank and bank.open==true
+    local guild=not personal and bank and bank.guildOpen==true
+    if not personal and not guild then return 0,"Open a bank or guild bank first." end
+    if personal and _G.BankFrame and _G.BankFrame.IsShown and not _G.BankFrame:IsShown() then return 0,"Open a bank first." end
+    if guild and _G.GuildBankFrame and _G.GuildBankFrame.IsShown and not _G.GuildBankFrame:IsShown() then return 0,"Open a guild bank first." end
     if _G.MerchantFrame and _G.MerchantFrame.IsShown and _G.MerchantFrame:IsShown() then return 0,"Close the merchant first." end
     if type(CursorHasItem)=="function" and CursorHasItem() then return 0,"Put down the item on your cursor first." end
     if InCombatLockdown() then return 0,"Leave combat to deposit." end
+    if guild and type(GetCurrentGuildBankTab)=="function" and type(GetGuildBankTabInfo)=="function" then
+        local okTab,tab=pcall(GetCurrentGuildBankTab)
+        if okTab and type(tab)=="number" and tab>0 then
+            local okInfo,_,_,isViewable,canDeposit=pcall(GetGuildBankTabInfo,tab)
+            if okInfo and (isViewable==false or canDeposit==false) then
+                return 0,"You cannot deposit into this guild bank tab."
+            end
+        end
+    end
     local moved=0
     for bag=0,V:BagLimit() do
         for slot=1,(C_Container.GetContainerNumSlots(bag) or 0) do
@@ -360,21 +387,28 @@ function B:DepositMaterials()
             -- Deposit Trade Goods (7), skipping Totems. Class spell reagents (classID 5,
             -- e.g. Ankhs, Runes, Sacred Candles) and Miscellaneous (15) stay in your bags.
             local craft=item and item.classID==7 and not (item.name or ""):find("Totem")
-            if craft and not item.locked and not item.quest then
+            if craft and not item.locked and not item.quest and (not guild or not isBoundBagItem(bag,slot,item)) then
                 C_Container.UseContainerItem(bag,slot); moved=moved+1
-                if moved>=80 then return moved,"Deposited 80 stacks. Click again for more." end
+                if moved>=80 then
+                    return moved,guild and "Deposited 80 stacks to the guild bank. Click again for more." or "Deposited 80 stacks. Click again for more."
+                end
             end
         end
     end
-    if moved==0 then return 0,"No crafting materials in your bags." end
-    return moved,"Deposited "..moved.." crafting material stacks."
+    if moved==0 then
+        return 0,guild and "No tradable crafting materials in your bags." or "No crafting materials in your bags."
+    end
+    return moved,guild and ("Deposited "..moved.." crafting material stacks to the guild bank.") or ("Deposited "..moved.." crafting material stacks.")
 end
 
--- While a bank is open, the bags window sits to the right of the original bank so it never
--- covers Blizzard's controls. Saved positions are applied on show, so this also runs on show
--- and on every layout pass.
+-- While a bank or guild bank is open, the bags window sits to its right so it never
+-- covers Blizzard's controls.
 function B:PlaceNextToBank(window)
-    local bankFrame=_G.BankFrame; local bank=FS.modules.Bank
-    if not window or not bankFrame or not bank or bank.open~=true or not bankFrame:IsShown() then return end
-    window:ClearAllPoints(); window:SetPoint("TOPLEFT",bankFrame,"TOPRIGHT",12,0)
+    local bank=FS.modules.Bank
+    if not window or not bank then return end
+    local host
+    if bank.open==true and _G.BankFrame and _G.BankFrame:IsShown() then host=_G.BankFrame
+    elseif bank.guildOpen==true and _G.GuildBankFrame and _G.GuildBankFrame:IsShown() then host=_G.GuildBankFrame end
+    if not host then return end
+    window:ClearAllPoints(); window:SetPoint("TOPLEFT",host,"TOPRIGHT",12,0)
 end

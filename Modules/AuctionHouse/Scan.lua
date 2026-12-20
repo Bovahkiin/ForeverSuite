@@ -62,19 +62,19 @@ function A:ConsumeFullScan()
         for index=job.read,math.min(total-1,job.read+199) do
             local id,quantity,buyout=T:Call(read,index)
             if T:Number(id) and id>0 and id%1==0 and T:Number(quantity) and quantity>0 and T:Number(buyout) and buyout>0 then
-                local row=job.prices[id]; local unit=buyout/quantity
-                if not row then
+                local existing=job.prices[id]; local unit=buyout/quantity
+                if not existing then
                     job.unique=job.unique+1
                     if job.unique>20000 then self:StopCapture("More than 20,000 distinct items. Scan not saved; previous prices kept."); return end
-                    job.prices[id]={price=unit,time=job.stamp,kind="per item"}
-                elseif unit<row.price then row.price=unit end
+                    job.prices[id]=unit
+                elseif unit<existing then job.prices[id]=unit end
             end
             job.read=index+1
         end
         self:ScanStatus("Scanning "..job.read.." / "..total.." listings")
         if job.read<total then C_Timer.After(0,batch); return end
-        -- Keep observations for absent items, with their original timestamps.
-        self:StoreScan(job.prices); self.fullScan=nil
+        -- Store compact numeric unit prices with a single scan timestamp.
+        self:StoreScan(job.prices,job.stamp); self.fullScan=nil
         self:ScanStatus("Scan complete: "..job.unique.." item prices saved.")
         if self.window and self.window:IsShown() then self:Refresh() end
     end

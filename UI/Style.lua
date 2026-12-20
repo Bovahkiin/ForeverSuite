@@ -75,6 +75,12 @@ function S:Units()
         f:SetBackdropColor(.018,.027,.038,.96); f:SetBackdropBorderColor(FS.Themes:Color(.12,.55,.65,.8,.6))
         FS:ApplyFont(f.name,12,"OUTLINE"); FS:ApplyFont(f.value,12,"OUTLINE")
         if f.level then FS:ApplyFont(f.level,12,"OUTLINE"); FS.modules.UnitFrames:LayoutLevel(f) end
+        if f.rested and f.rested:IsShown() then
+            local ok,r,g,b=pcall(FS.Themes.Accent,FS.Themes)
+            if not (ok and type(r)=="number") then r,g,b=1,0.82,0.2 end
+            if f.rested.SetBackdropBorderColor then f.rested:SetBackdropBorderColor(r,g,b,0.9) end
+            if f.rested.icon and f.rested.icon.SetVertexColor then f.rested.icon:SetVertexColor(r,g,b,1) end
+        end
     end
 end
 function S:Minimap()

@@ -496,7 +496,7 @@ function ResetTest()
     local A=ForeverSuite.modules.AuctionHouse
     A.fullScan=nil; A.open=false; A.enchanter=nil
     if ForeverSuite.Hub:Writable() then
-        ForeverSuite.Hub:Data().auctionPrices={}; ForeverSuite.Hub:Data().auctionScanRequests={}
+        ForeverSuite.Hub:Data().auctionPrices={}; ForeverSuite.Hub:Data().auctionScanTimes={}; ForeverSuite.Hub:Data().auctionScanRequests={}
     end
     ForeverSuite.modules.Vendor.status=nil
     MerchantFrame:Show()

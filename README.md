@@ -61,8 +61,8 @@ Right-click the minimap button for quick access to profiles, themes and layouts.
 **Bags** offer **Vault**, **Field Kit**, **Quartermaster**, **Ledger** and
 **Satchels**. Preview them in Guided Setup or switch from the inventory toolbar.
 Satchels is used when you skip setup and have no saved storage layout. At a
-banker, Blizzard's original bank stays visible while Bags opens beside it with
-a **Deposit materials** button.
+banker or guild bank, Blizzard's original bank stays visible while Bags opens
+beside it with a **Deposit materials** button.
 
 The round and square minimap use your theme's colors. The XP bar grows brighter
 toward the next level, highlights new XP and pulses on level-up. You can choose a

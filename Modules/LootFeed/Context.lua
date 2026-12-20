@@ -9,7 +9,8 @@ function F:ItemValue(entry)
     if source=="Automatic" or source=="ForeverSuite AH" then
         local A=FS.modules.AuctionHouse
         local row=FS:IsModuleEnabled("AuctionHouse") and A:Prices()[entry.id]
-        if row and row.kind=="per item" and validPrice(row.price) then return row.price,"AH",A:PriceAge(row.time) end
+        local price=row and validPrice(A.PriceOf(row))
+        if row and A.KindOf(row)=="per item" and price then return price,"AH",A:PriceAge(A.TimeOf(row)) end
         if source~="Automatic" then return end
     end
     if source=="Automatic" or source=="Auctionator" then

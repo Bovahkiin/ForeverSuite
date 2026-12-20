@@ -149,7 +149,12 @@ function B:RefreshSidebar(view)
     self:StorageArrow(f.layoutPicker,"down","RIGHT")
     self:StorageArrow(f.filter,not sidebar and "down" or nil,"RIGHT")
     f.organize:SetShown(not list and style~="Satchels")
-    f.depositMaterials:SetShown(FS.modules.Bank.open==true)
+    local bank=FS.modules.Bank
+    local depositTarget=bank and (bank.open==true or bank.guildOpen==true)
+    f.depositMaterials:SetShown(depositTarget==true)
+    f.depositMaterials.help=(bank and bank.guildOpen==true and not bank.open)
+        and "Move every tradable crafting material from your bags into the open guild bank tab."
+        or "Move every crafting material from your bags into the open bank."
     f.protectToggle:SetText("Protect gear: "..(FS.modules.Vendor:Settings().protectRare and "On" or "Off")); f.protectToggle:SetShown(true)
     f.filter:SetShown(not sidebar)
     f.sidebar:SetShown(sidebar)

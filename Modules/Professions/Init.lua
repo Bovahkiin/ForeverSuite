@@ -9,9 +9,11 @@ local function whole(value)
     return T:Number(value) and value>0 and value%1==0
 end
 function P:UnitPrice(prices,id)
+    local A=FS.modules.AuctionHouse
     local observation=prices[id]
-    if observation and observation.kind=="per item" and T:Number(observation.price) and observation.price>0 then
-        return observation.price
+    local price=A and A.PriceOf(observation) or nil
+    if observation and A.KindOf(observation)=="per item" and T:Number(price) and price>0 then
+        return price
     end
 end
 local function money(amount)

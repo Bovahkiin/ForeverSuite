@@ -22,7 +22,10 @@ local _, FS = ...
 -- }
 -- Optional fields can be added to a character without raising the version; a
 -- version bump is only needed when existing data has to be rewritten.
-local H = { schemaVersion = 1, limit = 50 }
+-- Version 2 compacts hub.auctionPrices[scope][itemID] from { price, kind, time }
+-- tables into a single signed number per item (positive = per item, negative =
+-- lowest listing) with one scan timestamp per scope in hub.auctionScanTimes.
+local H = { schemaVersion = 2, limit = 50 }
 FS.Hub = H
 
 local function copy(value)
@@ -39,6 +42,38 @@ local function keepBackup(data, before, from, target)
 end
 
 FS:RegisterMigrationStore("hub", H, "schemaVersion", 1, "Character data", keepBackup)
+
+FS:RegisterMigration(2, "compact-auction-prices", function(data)
+    if type(data.auctionPrices) ~= "table" then return end
+    data.auctionScanTimes = type(data.auctionScanTimes) == "table" and data.auctionScanTimes or {}
+    for scope, prices in pairs(data.auctionPrices) do
+        if type(scope) ~= "string" or type(prices) ~= "table" then
+            data.auctionPrices[scope] = nil
+        else
+            local latest = tonumber(data.auctionScanTimes[scope]) or 0
+            if latest ~= latest or latest < 0 or latest == math.huge then latest = 0 end
+            local compact = {}
+            for id, row in pairs(prices) do
+                if type(id) == "number" and id == id and id > 0 and id <= 100000000 and id % 1 == 0 then
+                    if type(row) == "number" and row == row and row ~= 0 and math.abs(row) < math.huge then
+                        compact[id] = row
+                    elseif type(row) == "table" then
+                        local price = tonumber(row.price)
+                        local kind = row.kind
+                        if price and price == price and price > 0 and price < math.huge
+                            and (kind == "per item" or kind == "lowest listing") then
+                            compact[id] = kind == "lowest listing" and -price or price
+                            local stamp = tonumber(row.time)
+                            if stamp and stamp == stamp and stamp > latest and stamp < math.huge then latest = stamp end
+                        end
+                    end
+                end
+            end
+            data.auctionPrices[scope] = compact
+            if latest > 0 then data.auctionScanTimes[scope] = latest end
+        end
+    end
+end, "hub")
 
 function H:Data()
     if self.locked and self.readOnlyData then return self.readOnlyData end

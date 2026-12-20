@@ -1,6 +1,8 @@
 local _,FS=...
 FS.patchNotes={
     {version="1.0.26",lines={
+        "Player frame shows a theme-styled rested icon, party frames show tank, healer and DPS role icons, and Deposit materials also works at the guild bank.",
+        "Compact auction price cache (DataHub v2) stores one number per item with one scan timestamp to reduce memory and SavedVariables size.",
         "Control Center buttons, settings rows and module cards now respond reliably on the first click without double-triggering.",
         "Fixed combat action-blocked errors in key bindings, native frame mouse hooks and docked context windows.",
         "Fixed Auction House scan indexing, raid frame power text overlap, Loot Feed combat filter recovery, Gear Advisor comparison tooltips and Deposit materials safety.",

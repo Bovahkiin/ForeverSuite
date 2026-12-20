@@ -2,9 +2,9 @@
 
 1. Open the Control Center (`/fs`), click module cards, settings toggles in module sub-screens, and pagination buttons. Confirm every click triggers once (toggles do not flip back) with a single clean click flash.
 2. Open Quick Keybind Mode, start capturing a key, then enter combat. Confirm capture ends cleanly without `ADDON_ACTION_BLOCKED`, and keyboard input resumes once combat ends.
-3. Open Bags at a banker with trade goods and a class spell reagent (e.g., Ankh, Rune, Candle). Click **Deposit materials** and confirm trade goods move to the bank while class reagents, totems, and quest items stay in bags.
-4. Run an Auction House **Scan all** and verify item count and lowest buyout prices record cleanly, including the first listing.
-5. Join a raid group and confirm raid unit frames do not show overlapping power numbers over the 2px power bar.
+3. Open Bags at a banker and at a guild bank with trade goods, a soulbound trade good, and a class spell reagent (e.g., Ankh, Rune, Candle). Confirm Bags opens beside the bank/guild bank, **Deposit materials** moves tradable trade goods into the active tab, and bound items (at guild bank), class reagents, totems, and quest items stay in bags.
+4. Run an Auction House **Scan all** and verify item count and lowest buyout prices record cleanly, including the first listing, and that existing v1 `ForeverSuiteHub` auction caches migrate cleanly to v2 compact numbers on login.
+5. Rest in an inn or city and confirm the player frame shows the theme-styled rested icon (updating color when switching themes). Join a party with tank, healer, and DPS roles assigned and confirm role icons appear beside party member names; join a raid group and confirm raid unit frames do not show overlapping power numbers over the 2px power bar.
 6. With Loot Feed `Show in combat` off and `Hide matching chat messages` on, trigger a LoD addon load in combat, leave combat, and confirm chat filtering resumes cleanly.
 7. Shift-hover an item to open `ShoppingTooltip1`/`2` and confirm Gear Advisor comparison lines refresh properly on repeated hovers.
 8. Run `/fs diag` and confirm Escape closes the diagnostics window and entering combat does not trap keybinds.

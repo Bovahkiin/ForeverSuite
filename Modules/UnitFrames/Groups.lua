@@ -70,7 +70,10 @@ function U:CreateGroup(kind,count)
         f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",nameLeft,-2); f.value:ClearAllPoints(); f.value:SetPoint("BOTTOMRIGHT",-4,1)
         f.power:ClearAllPoints(); f.power:SetPoint("TOPLEFT",left,raid and -28 or -39); f.power:SetSize(width-left-4,raid and 2 or 10)
         if raid and f.powerValue then f.powerValue:Hide() end
-        if kind=="party" then f.classIcon=f:CreateTexture(nil,"ARTWORK"); f.classIcon:SetSize(18,18); f.classIcon:SetPoint("TOPLEFT",f,"TOPLEFT",5,-7) end
+        if kind=="party" then
+            f.classIcon=f:CreateTexture(nil,"ARTWORK"); f.classIcon:SetSize(18,18); f.classIcon:SetPoint("TOPLEFT",f,"TOPLEFT",5,-7)
+            f.roleIcon=f.health:CreateTexture(nil,"OVERLAY"); f.roleIcon:SetSize(14,14); f.roleIcon:SetPoint("TOPLEFT",f.health,"TOPLEFT",22,-4); f.roleIcon:Hide()
+        end
         f.cast:SetSize(width,10); f.cast.label:SetWidth(width-10); FS:ApplyFont(f.cast.label,9)
     end
 end
@@ -139,6 +142,7 @@ local oldInitialize=U.Initialize
 function U:Initialize()
     oldInitialize(self)
     FS:RegisterClientEvent(self.events,"GROUP_ROSTER_UPDATE"); FS:RegisterClientEvent(self.events,"PLAYER_FOCUS_CHANGED")
+    FS:RegisterClientEvent(self.events,"PLAYER_ROLES_ASSIGNED")
     FS:RegisterClientEvent(self.events,"UNIT_HAPPINESS"); FS:RegisterClientEvent(self.events,"PET_UI_UPDATE")
     local original=self.events:GetScript("OnEvent")
     self.events:SetScript("OnEvent",function(frame,event,unit)
@@ -156,6 +160,10 @@ function U:Initialize()
                 else
                     self:SettingsChanged()
                 end
+                return
+            end
+            if event=="PLAYER_ROLES_ASSIGNED" then
+                for i=1,4 do self:RefreshUnit("party"..i) end
                 return
             end
             if event=="PLAYER_FOCUS_CHANGED" then self:RefreshUnit("focus"); return end
