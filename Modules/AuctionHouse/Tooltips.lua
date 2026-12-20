@@ -79,7 +79,7 @@ function A:PriceTooltip(tooltip)
     if type(link)~="string" or tooltip.fsAuctionLink==link then return end
     local db=self:Data()
     if not db.tooltips and not db.disenchant then return end
-    if not tooltip.fsAuctionHook then
+    if not tooltip.fsAuctionHook and tooltip.HasScript and tooltip:HasScript("OnTooltipCleared") then
         tooltip.fsAuctionHook=true
         tooltip:HookScript("OnTooltipCleared",function(t) t.fsAuctionLink=nil end)
     end

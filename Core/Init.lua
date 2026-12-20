@@ -31,10 +31,11 @@ end
 -- A module with a settings key keeps its enabled flag in that table
 -- (db[module.key].enabled). Modules without one use the shared db.modules list.
 function FS:IsModuleEnabled(name)
+    if not self.db then return false end
     local module = self.modules[name]
     local data = module and module.key and self.db[module.key]
     if data then return data.enabled ~= false end
-    return self.db.modules[name] ~= false
+    return self.db.modules and self.db.modules[name] ~= false
 end
 
 function FS:SetModuleEnabled(name, enabled)
@@ -58,14 +59,24 @@ function FS:Initialize()
     if self.initialized then return end
     local started=self.Performance:Now()
     self:RefreshClient()
+    if self.Hub then self.Hub:Initialize() end
     self:InitializeDatabase()
     if self.Extensions then self.Extensions:Normalize() end
-    if self.Hub then self.Hub:Initialize() end
     self:SelectLocale()
     self:CreateMinimapButton()
-    self.initialized = true
     for _, module in self:EachModule() do
-        if module.Initialize then module:Initialize() end
+        if module.Initialize then
+            local ok, err = pcall(module.Initialize, module)
+            if not ok then
+                self.runtimeErrors = self.runtimeErrors or {}
+                if #self.runtimeErrors >= 10 then table.remove(self.runtimeErrors, 1) end
+                self.runtimeErrors[#self.runtimeErrors + 1] = "INIT_ERROR | " .. tostring(module.name or "Module") .. " | " .. tostring(err)
+                if type(geterrorhandler) == "function" then
+                    local handler = geterrorhandler()
+                    if type(handler) == "function" then pcall(handler, err) end
+                end
+            end
+        end
     end
     if self.WindowManager then self.WindowManager:Install(); self.WindowManager:UpdateExperience() end
     if self.Context then self.Context:Initialize() end
@@ -73,6 +84,7 @@ function FS:Initialize()
     if self.Extensions then self.Extensions:Initialize() end
     if self.Typography then self.Typography:Apply() end
     if self.Compatibility then self.Compatibility:Initialize() end
+    self.initialized = true
     if self.db.welcome then self:Print(string.format(self.L.LOADED, self.version)) end
     self.Performance:FinishStartup(started)
 end

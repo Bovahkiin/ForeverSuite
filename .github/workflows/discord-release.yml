@@ -5,6 +5,17 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional release tag (defaults to latest release)"
+        required: false
+        type: string
+        default: ""
+      ping_everyone:
+        description: "true, false or auto (auto pings only for minor releases such as v1.1.0)"
+        required: false
+        type: string
+        default: "auto"
   workflow_call:
     inputs:
       tag:
@@ -17,14 +28,19 @@ on:
         default: "auto"
     secrets:
       DISCORD_RELEASE_WEBHOOK:
-        required: true
+        required: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: discord-release-${{ inputs.tag || github.event.release.tag_name || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   discord-release:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: ${{ github.event_name != 'release' || !github.event.release.prerelease }}
 
     steps:
@@ -49,7 +65,8 @@ jobs:
           repo = os.environ["GITHUB_REPOSITORY"]
 
           if not webhook:
-              raise SystemExit("Discord webhook secret is missing!")
+              print("DISCORD_RELEASE_WEBHOOK is not configured; skipping Discord announcement.")
+              raise SystemExit(0)
 
           event = json.loads(
               Path(os.environ["GITHUB_EVENT_PATH"]).read_text()

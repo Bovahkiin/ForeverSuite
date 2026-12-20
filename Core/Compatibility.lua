@@ -131,6 +131,7 @@ function C:ApplyWaypoints(id,remember,fallback)
 end
 function C:ApplyNameplates(id)
     if InCombatLockdown() then return false,"Leave combat to change nameplate systems." end
+    if FS.databaseReadOnly then return false,"Saved settings are read-only. Update ForeverSuite before changing nameplate systems." end
     if not (C_AddOns and C_AddOns.EnableAddOn and C_AddOns.DisableAddOn and C_AddOns.GetAddOnEnableState) then return false,"This client cannot switch addon enablement." end
     local selected=id~="ForeverSuite" and self:Known("nameplates",id)
     if id~="ForeverSuite" and not selected then return false,"Unknown nameplate system." end
@@ -196,12 +197,9 @@ function C:Scan()
         end
     end
     if data.nameplates and data.nameplates~="ForeverSuite" then
-        local enable=false
-        if not enable then
-            local p=self:Known("nameplates",data.nameplates); local available=false
-            if p then for _,name in ipairs(p.addons) do available=available or self:Enabled(name) end end
-            enable=not available
-        end
+        local p=self:Known("nameplates",data.nameplates); local available=false
+        if p then for _,name in ipairs(p.addons) do available=available or self:Enabled(name) end end
+        local enable=not available
         if FS.db.nameplates.enabled~=enable then FS.db.nameplates.enabled=enable; FS.modules.Nameplates:SettingsChanged() end
     end
     if self.window and self.window:IsShown() then return end
@@ -209,8 +207,11 @@ function C:Scan()
         or FS.window and FS.window:IsShown() or FS.aboutWindow and FS.aboutWindow:IsShown()
         or FS.settingsScreen and FS.settingsScreen:IsShown()
         or FS.Typography.window and FS.Typography.window:IsShown() then
-        self.waiting=self:NeedsChoice("waypoints") or self:NeedsChoice("nameplates"); return
+        self.waiting=self:NeedsChoice("waypoints") or self:NeedsChoice("nameplates")
+        if self.SyncWaiter then self:SyncWaiter() end
+        return
     end
+    if self.SyncWaiter then self:SyncWaiter() end
     for _,category in ipairs({"waypoints","nameplates"}) do if self:NeedsChoice(category) then self:Show(category,true); return end end
 end
 function C:Show(category,automatic)
@@ -230,7 +231,8 @@ function C:Show(category,automatic)
             else ok,message=self:ApplyNameplates(self.selected) end
             if not ok then f.status:SetText(message); return end
             FS.Extensions.skipUndo=true
-            f:Hide(); if self.category=="nameplates" then FS:RequestReload() else self:Scan() end
+            self.applying=true; pcall(f.Hide,f); self.applying=false
+            if self.category=="nameplates" then FS:RequestReload() else self:Scan() end
         end)
         f.later=H:Button(f,"Choose later",338,-365,300,function()
             self.snoozed[self.category]=true; f:Hide()
@@ -257,7 +259,7 @@ function C:Show(category,automatic)
     end
     for i,p in ipairs(candidates) do
         if not f.rows[i] then f.rows[i]=FS.HUD:Button(f,"",22,0,616,function() end) end
-        local row=f.rows[i]; row:SetScript("OnClick",function() self.selected=p.id; labels() end)
+        local row=f.rows[i]; FS.Widgets:ClickOnce(row,function() self.selected=p.id; labels() end)
         row:ClearAllPoints(); row:SetPoint("TOPLEFT",22,-y); row:Show(); FS.HUD:FitButton(row,2,32); y=y+row:GetHeight()+8
     end
     for i=#candidates+1,#f.rows do f.rows[i]:Hide() end
@@ -271,6 +273,20 @@ function C:Show(category,automatic)
     if not automatic then FS:CloseOtherWindows(f) end
     f:Show()
 end
+function C:SyncWaiter()
+    if not self.events then return end
+    if self.waiting then
+        if not self.events:GetScript("OnUpdate") then
+            local elapsed=0
+            self.events:SetScript("OnUpdate",function(_,dt)
+                elapsed=elapsed+dt; if elapsed<1 then return end; elapsed=0
+                if self.waiting and not InCombatLockdown() then self:Scan() end
+            end)
+        end
+    else
+        self.events:SetScript("OnUpdate",nil)
+    end
+end
 function C:Initialize()
     if self.events then return end
     self.events=CreateFrame("Frame"); local queued=false
@@ -280,9 +296,5 @@ function C:Initialize()
     end
     for _,event in ipairs({"PLAYER_ENTERING_WORLD","ADDON_LOADED","PLAYER_REGEN_ENABLED"}) do FS:RegisterClientEvent(self.events,event) end
     self.events:SetScript("OnEvent",queue); queue()
-    local elapsed=0
-    self.events:SetScript("OnUpdate",function(_,dt)
-        elapsed=elapsed+dt; if elapsed<1 then return end; elapsed=0
-        if self.waiting and not InCombatLockdown() then self:Scan() end
-    end)
+    self:SyncWaiter()
 end

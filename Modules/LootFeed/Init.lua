@@ -7,7 +7,7 @@ local F=T:Module("LootFeed","lootFeed","Loot Feed",
      growth="Down",interactive=true,showInCombat=true,merge=true,masque=false},
     {"CHAT_MSG_LOOT","CHAT_MSG_MONEY","CHAT_MSG_CURRENCY","CHAT_MSG_COMBAT_FACTION_CHANGE","CHAT_MSG_SKILL",
      "GET_ITEM_INFO_RECEIVED","BAG_UPDATE_DELAYED","CURRENCY_DISPLAY_UPDATE","UPDATE_FACTION",
-     "SKILL_LINES_CHANGED","PLAYER_REGEN_DISABLED","ADDON_LOADED","PLAYER_ENTERING_WORLD","DISPLAY_SIZE_CHANGED","UI_SCALE_CHANGED"})
+     "SKILL_LINES_CHANGED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","ADDON_LOADED","PLAYER_ENTERING_WORLD","DISPLAY_SIZE_CHANGED","UI_SCALE_CHANGED"})
 F.options={
     {key="items",label="Items"},{key="money",label="Money looted"},
     {key="currencies",label="Currencies"},{key="reputation",label="Reputation gains"},{key="skills",label="Profession skill-ups"},
@@ -56,6 +56,8 @@ function F:Event(event,...)
         self:ChatFilters(self:Data().hideChat)
         if self.feed then self:SkinIcons() end
     elseif event=="PLAYER_REGEN_DISABLED" and not self:Data().showInCombat then self:Clear()
+    elseif event=="PLAYER_REGEN_ENABLED" then
+        self:ChatFilters(self:Data().hideChat)
     elseif event=="PLAYER_ENTERING_WORLD" then self.factions=nil; self.skillInfo=nil; self.pending={}
     elseif event=="UPDATE_FACTION" then self.factions=nil; self:RefreshContext("reputation")
     elseif event=="SKILL_LINES_CHANGED" then self.skillInfo=nil; self:RefreshContext("skill")

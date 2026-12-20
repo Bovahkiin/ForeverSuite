@@ -102,7 +102,7 @@ function U:LayoutLevel(f)
 end
 function U:RefreshUnit(unit)
     local f = self.frames[unit]; if not f or not UnitExists(unit) then return end
-    self:StripFrameBorder(f)
+    if not f.fsBorderStripped then self:StripFrameBorder(f); f.fsBorderStripped = true end
     if f.rested then
         local resting=_G.IsResting and IsResting() and true or false
         f.rested:SetShown(resting)
@@ -147,11 +147,15 @@ function U:RefreshUnit(unit)
     f.power:SetStatusBarColor(c and c.r or 0.15, c and c.g or 0.5, c and c.b or 0.9)
     local power, powerMax=UnitPower(unit),UnitPowerMax(unit)
     f.power:SetMinMaxValues(0,powerMax); f.power:SetValue(power)
-    if H:Safe(power) and H:Safe(powerMax) and type(power)=="number" and type(powerMax)=="number" then
-        f.powerValue:SetText(H:Number(power).." / "..H:Number(powerMax))
-    elseif not H:Safe(power) or not H:Safe(powerMax) then self:ShowRestrictedText(f.powerValue,"%s / %s",power,powerMax)
-    else f.powerValue:SetText("") end
-    if SetPortraitTexture then SetPortraitTexture(f.portrait, unit) end
+    if f.powerValue and f.powerValue:IsShown() then
+        if H:Safe(power) and H:Safe(powerMax) and type(power)=="number" and type(powerMax)=="number" then
+            f.powerValue:SetText(H:Number(power).." / "..H:Number(powerMax))
+        elseif not H:Safe(power) or not H:Safe(powerMax) then self:ShowRestrictedText(f.powerValue,"%s / %s",power,powerMax)
+        else f.powerValue:SetText("") end
+    end
+    if SetPortraitTexture and f.portrait and f.portrait:IsShown() and (not f.portrait.GetAlpha or f.portrait:GetAlpha() > 0) then
+        SetPortraitTexture(f.portrait, unit)
+    end
     if unit=="pet" then self:RefreshPetHappiness() end
     self:RefreshCast(unit)
 end
@@ -203,7 +207,7 @@ function U:Initialize()
 end
 function U:CreateSettings(host)
     local f = H:Settings(self, host, "Unit frame settings", "Compact player and target frames. Players use class colors; enemy creatures use red health bars.")
-    f.reset:SetScript("OnClick", function()
+    FS.Widgets:ClickOnce(f.reset, function()
         FS.db.unitFrames.scale = 1; FS.db.unitFrames.player = { x = -430, y = 224 }; FS.db.unitFrames.target = { x = 430, y = 224 }; self:SettingsChanged()
     end)
     return f

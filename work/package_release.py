@@ -6,7 +6,7 @@ import zipfile
 from build_github_release import COMPANION_FILES
 
 root = Path(__file__).resolve().parent.parent
-toc = (root / 'ForeverSuite.toc').read_text()
+toc = (root / 'ForeverSuite.toc').read_text(encoding='utf-8-sig')
 version = re.search(r'^## Version: (.+)$', toc, re.M).group(1).strip()
 sources = [line.strip() for line in toc.splitlines() if line.strip() and not line.startswith('#')]
 files = ['ForeverSuite.toc', *sources]
@@ -25,7 +25,7 @@ with zipfile.ZipFile(destination) as archive:
     assert archive.testzip() is None
     assert len(archive.namelist()) == len(set(archive.namelist())) == len(files) + len(COMPANION_FILES)
     for filename in sources:
-        assert archive.read('ForeverSuite/' + filename) == (root / filename).read_bytes()
+        assert archive.read('ForeverSuite/' + filename.replace('\\', '/')) == (root / filename).read_bytes()
     for filename in COMPANION_FILES:
         assert archive.read(filename) == (root / filename).read_bytes()
     assert 'Modules/Bags/Sidebar.lua' in archive.read('ForeverSuite/ForeverSuite.toc').decode()

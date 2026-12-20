@@ -6,26 +6,44 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+
+concurrency:
+  group: update-talent-data
+  cancel-in-progress: true
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+      - name: Install test dependencies
+        run: python -m pip install -r work/requirements-ci.txt
+      - name: Install Lua 5.1 for talent validation
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
       - name: Refresh talent data
         run: python3 work/update_data.py
+      - name: Validate talent catalogs and guide builds
+        run: lua5.1 work/validate_talents.lua
+      - name: Run offline addon checks
+        run: python -u work/check_vendor.py
       - name: Open pull request for review
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
+          token: ${{ secrets.GITHUB_TOKEN }}
           branch: update/talent-data
           commit-message: Update talent data
           title: Update talent data
-          body: Refreshed from the public Icy Veins sources by the scheduled workflow. Review the diff before merging.
+          body: Refreshed from the public Icy Veins sources by the scheduled workflow and verified with validate_talents.lua and check_vendor.py. Review the diff before merging.
           add-paths: |
             Modules/TalentAdvisor/Data
             Modules/TalentAdvisor/DATA_SOURCES.md

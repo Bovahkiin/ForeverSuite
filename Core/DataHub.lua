@@ -184,7 +184,11 @@ function H:Initialize()
         end
     end
     if self.locked then
-        self.readOnlyData={schemaVersion=ForeverSuiteHub.schemaVersion,characters=type(ForeverSuiteHub.characters)=="table" and ForeverSuiteHub.characters or {}}
+        local snapshot = copy(ForeverSuiteHub)
+        if type(snapshot) ~= "table" then snapshot = {} end
+        snapshot.schemaVersion = ForeverSuiteHub.schemaVersion
+        if type(snapshot.characters) ~= "table" then snapshot.characters = {} end
+        self.readOnlyData = snapshot
     end
     self:Data()
     self:ImportLegacy()

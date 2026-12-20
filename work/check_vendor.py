@@ -1562,8 +1562,9 @@ assert not _unlisted, 'Add these test files to _check_files in work/check_vendor
 _blocks = [('inline checks', 0)]
 for _cf in _check_files:
     _start = len(checks)
-    for section in Path(_cf).read_text().split('-- TEST: ')[1:]:
+    for section in Path(_cf).read_text(encoding='utf-8').split('-- TEST: ')[1:]:
         title, script = section.split('\n', 1)
+        assert title not in checks, f'Duplicate test title in {_cf}: {title}'
         checks[title] = 'do\n' + script + '\nend'
     _blocks.append((Path(_cf).stem, _start))
 

@@ -23,7 +23,7 @@ local function button(parent, value, width, action)
     local f = CreateFrame("Button", nil, parent, "BackdropTemplate")
     f:EnableMouse(true)
     if f.SetMouseClickEnabled then f:SetMouseClickEnabled(true) end
-    f:RegisterForClicks("LeftButtonUp")
+    -- Clicks are registered by FS.Widgets:ClickOnce below.
     f:SetSize(width, 28)
     FS.Themes:Register(f,"Button")
     f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
@@ -31,7 +31,7 @@ local function button(parent, value, width, action)
     local label = f:CreateFontString(nil, "OVERLAY", "ForeverSuiteFontSmall")
     f.fsLabel=label
     label:SetPoint("CENTER"); f:SetFontString(label); f:SetText(value)
-    f:SetScript("OnClick", function(...) return FS:SettingAction(action,...) end)
+    FS.Widgets:ClickOnce(f, function(...) return FS:SettingAction(action,...) end)
     f:SetScript("OnEnter", function(b) FS.Themes:Paint(b,"SetBackdropBorderColor",.2,.75,.9,1) end)
     f:SetScript("OnLeave", function(b) FS.Themes:Paint(b,"SetBackdropBorderColor",.16,.22,.29,1,.5) end)
     return f
@@ -165,7 +165,8 @@ function FS:CreateConfigWindow()
     frame:SetScript("OnDragStop", function(f)
         f:StopMovingOrSizing()
         local x, y = f:GetCenter(); local ux, uy = UIParent:GetCenter()
-        if x and y and ux and uy then FS.db.window.x, FS.db.window.y = x - ux, y - uy end
+        local scale = (f.GetEffectiveScale and UIParent.GetEffectiveScale) and (f:GetEffectiveScale() / UIParent:GetEffectiveScale()) or 1
+        if x and y and ux and uy then FS.db.window.x, FS.db.window.y = x * scale - ux, y * scale - uy end
     end)
     frame:SetScript("OnHide", function(f) f:StopMovingOrSizing() end)
     frame.close=button(frame,"X",32,function() frame:Hide() end); frame.close:SetPoint("TOPRIGHT",-8,-8)
@@ -247,7 +248,7 @@ function FS:CreateConfigWindow()
         card:SetSize(432, 80); local position=(i-1)%8; card:SetPoint("TOPLEFT",24+(position%2)*444,-176-math.floor(position/2)*88)
         card:EnableMouse(true)
         if card.SetMouseClickEnabled then card:SetMouseClickEnabled(true) end
-        card:RegisterForClicks("LeftButtonUp")
+        -- Clicks are registered by FS.Widgets:ClickOnce below.
         card:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
         card:SetBackdropColor(0.045 + color[1] * 0.025, 0.06 + color[2] * 0.025, 0.08 + color[3] * 0.025, 1)
         card:SetBackdropBorderColor(color[1] * 0.45, color[2] * 0.45, color[3] * 0.45, 1)
@@ -270,9 +271,9 @@ function FS:CreateConfigWindow()
         local hover=card:CreateTexture(nil,"OVERLAY"); hover:SetAllPoints(card); hover:Hide()
         card:SetScript("OnEnter", function(c) frame.cards[name].hovered=true; self:PaintModuleCard(name); GameTooltip:SetOwner(c,"ANCHOR_RIGHT"); GameTooltip:AddLine(data.title); GameTooltip:AddLine(data.detail,.9,.94,1,true); GameTooltip:AddLine("Click to open settings.",.55,.75,.85,true); GameTooltip:Show() end)
         card:SetScript("OnLeave", function() frame.cards[name].hovered=false; self:PaintModuleCard(name); GameTooltip:Hide() end)
-        card:SetScript("OnClick", function()
+        FS.Widgets:ClickOnce(card, function()
             animation:Stop(); flash:Show(); animation:Play(); FS.Beginner:ShowModule(name)
-        end)
+        end, { noFlash = true, noHighlight = true })
         frame.cards[name] = { toggle = toggle, card = card, rail=rail, icon=icon,hover=hover, animation = animation, flash = flash, page=math.floor((i-1)/8)+1,position=position,heading=heading,detail=detail,hint=hint,searchText=(data.name.." "..data.title.." "..data.detail):lower() }
         toggle:SetScript("OnEnter",function(b)
             local c=self.moduleCardColors[name]; FS.Themes:Paint(b,"SetBackdropBorderColor",c[1],c[2],c[3],1)

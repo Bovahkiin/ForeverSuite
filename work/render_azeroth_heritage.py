@@ -95,13 +95,21 @@ def nine_slice(texture, size, border):
     return image
 
 
+def load_font(size):
+    for candidate in ('DejaVuSans-Bold.ttf', 'LiberationSans-Bold.ttf', 'arialbd.ttf'):
+        try:
+            return ImageFont.truetype(candidate, size)
+        except OSError:
+            pass
+    return ImageFont.load_default()
+
+
 def preview(panel, button, arrow):
     image = Image.new('RGBA', (1024, 640), '#101318')
     draw = ImageDraw.Draw(image)
-    face = ROOT / 'Assets' / 'Arial-Bold.ttf'
-    title = ImageFont.truetype(str(face), 60)
-    label = ImageFont.truetype(str(face), 20)
-    body = ImageFont.truetype(str(face), 23)
+    title = load_font(60)
+    label = load_font(20)
+    body = load_font(23)
 
     draw.text((64, 53), 'ForeverSuite', fill=GOLD, font=label)
     draw.text((59, 89), 'Azeroth Heritage', fill=IVORY, font=title)

@@ -1,3 +1,12 @@
+# 1.0.26 - 2026-12-20
+
+- Buttons and module cards in the Control Center and settings windows now respond reliably on the first click, even when the client reports only the mouse press or release, without double-firing toggles or stacking duplicate flashes.
+- Hardened combat safety for protected Blizzard frames (key-binding capture release, native mouse suppression hooks, and docked context panels) to prevent `ADDON_ACTION_BLOCKED` taint during combat.
+- Removed the bundled Arial Bold font in favour of built-in WoW client fonts and included companion `DATA_SOURCES.md` CC BY 4.0 attribution files in release packages.
+- Fixed Auction House replicate scan 0-based indexing, `Deposit materials` skipping class spell reagents and verifying bank state, raid frame power-text overlap, Loot Feed chat filter recovery after combat, Gear Advisor comparison tooltips, duplicate important-cast alerts, and `Compatibility` snooze state after clicking Apply.
+- Hardened profile/community-preset import normalization, selective import handling, read-only database reset protection, and startup initialization order (`Hub` before database normalization).
+- Reduced idle UI and module polling overhead and converted native window registries to weak-keyed caches.
+
 # 1.0.25 - 2026-12-16
 
 - New Control Center: Tools, Settings, Modules and Profiles are scrolling sections in a sidebar, with shortcuts to Setup, Quick Tour, Layout Presets, Patch Log and Credits.

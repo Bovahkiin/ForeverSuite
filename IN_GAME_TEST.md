@@ -1,3 +1,14 @@
+# 1.0.26 release checks
+
+1. Open the Control Center (`/fs`), click module cards, settings toggles in module sub-screens, and pagination buttons. Confirm every click triggers once (toggles do not flip back) with a single clean click flash.
+2. Open Quick Keybind Mode, start capturing a key, then enter combat. Confirm capture ends cleanly without `ADDON_ACTION_BLOCKED`, and keyboard input resumes once combat ends.
+3. Open Bags at a banker with trade goods and a class spell reagent (e.g., Ankh, Rune, Candle). Click **Deposit materials** and confirm trade goods move to the bank while class reagents, totems, and quest items stay in bags.
+4. Run an Auction House **Scan all** and verify item count and lowest buyout prices record cleanly, including the first listing.
+5. Join a raid group and confirm raid unit frames do not show overlapping power numbers over the 2px power bar.
+6. With Loot Feed `Show in combat` off and `Hide matching chat messages` on, trigger a LoD addon load in combat, leave combat, and confirm chat filtering resumes cleanly.
+7. Shift-hover an item to open `ShoppingTooltip1`/`2` and confirm Gear Advisor comparison lines refresh properly on repeated hovers.
+8. Run `/fs diag` and confirm Escape closes the diagnostics window and entering combat does not trap keybinds.
+
 # 1.0.21 release checks
 
 1. Visit a banker and confirm the original bank remains visible. The ForeverSuite
@@ -11,9 +22,7 @@
    for a purchasable next tab and that the button hands off to the original
    Blizzard bank window without attempting the purchase itself. At max tabs,
    unsupported clients and in-combat states, confirm a clear status is shown.
-4. Run `/fs bankapi` and verify it reports C_Bank functions, legacy bank
-   globals and bank popup availability without changing settings or bank state.
-5. Open lower-screen context menus and verify they open upward and remain
+4. Open lower-screen context menus and verify they open upward and remain
    fully visible. Then close or hide their launcher and confirm the menus hide
    or remain attached correctly.
 

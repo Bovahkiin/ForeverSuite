@@ -87,14 +87,19 @@ function C:RefreshCharacter()
     self.sideHeading:SetText(mode==1 and "Character Stats" or mode==2 and (#entries==0 and "No saved equipment sets yet." or "Select a set, then Equip set.") or mode==4 and 'Pet details' or "Choose your character title.")
     for i,b in ipairs(self.rows) do
         local entry=i<=perPage and entries[(self.listPage-1)*perPage+i] or nil; b:SetShown(entry~=nil); b:SetText(entry and entry.text or "")
-        b:SetScript('OnEnter',function() if entry then GameTooltip:SetOwner(b,'ANCHOR_RIGHT'); GameTooltip:AddLine(entry.text,1,1,1,true); GameTooltip:Show() end end)
-        b:SetScript('OnLeave',function() GameTooltip:Hide() end)
-        b:SetScript("OnClick",function()
-            if not entry then return end
-            if InCombatLockdown() then FS:Print("Leave combat to change character settings."); return end
-            if mode==2 then self.selectedSet=entry.id; self.confirmAction=nil; self:RefreshCharacter()
-            elseif mode==3 and SetCurrentTitle then SetCurrentTitle(entry.id); self:RefreshCharacter() end
-        end)
+        b.fsEntry=entry; b.fsMode=mode
+        if not b.fsRowHandlersBound then
+            b.fsRowHandlersBound=true
+            b:SetScript('OnEnter',function(btn) local e=btn.fsEntry; if e then GameTooltip:SetOwner(btn,'ANCHOR_RIGHT'); GameTooltip:AddLine(e.text,1,1,1,true); GameTooltip:Show() end end)
+            b:SetScript('OnLeave',function() GameTooltip:Hide() end)
+            FS.Widgets:ClickOnce(b,function(btn)
+                local e,m=btn.fsEntry,btn.fsMode
+                if not e then return end
+                if InCombatLockdown() then FS:Print("Leave combat to change character settings."); return end
+                if m==2 then self.selectedSet=e.id; self.confirmAction=nil; self:RefreshCharacter()
+                elseif m==3 and SetCurrentTitle then SetCurrentTitle(e.id); self:RefreshCharacter() end
+            end)
+        end
         local selected=entry and (mode==2 and entry.id==self.selectedSet or mode==3 and entry.id==call(GetCurrentTitle))
         b:SetBackdropBorderColor(selected and .95 or .12,selected and .68 or .72,selected and .24 or .86,1)
     end

@@ -39,7 +39,7 @@ function A:CreateDecoration(anchor, visibility)
         self.decorationDriver=CreateFrame("Frame",nil,UIParent)
         local elapsed=0
         self.decorationDriver:SetScript("OnUpdate",function(_,dt)
-            elapsed=elapsed+dt; if elapsed<.1 then return end; elapsed=0; self:SyncDecorations()
+            elapsed=elapsed+dt; if elapsed<.25 then return end; elapsed=0; self:SyncDecorations()
         end)
         self.decorationDriver:Hide()
     end
@@ -252,7 +252,7 @@ function A:CreateSettings(host)
     H:SetHelp(f.fade,FS.Beginner:OptionHelp(self.name,"fade",self.options[2]))
     H:SetHelp(f.quickBind,"Click an action button, then press a key. Escape cancels the selected binding.")
     f.scale:Hide(); f.reset:Hide()
-    f.move:SetText("Game action bar layout"); f.move:SetScript("OnClick",function() self:OpenNativeLayout() end)
+    f.move:SetText("Game action bar layout"); FS.Widgets:ClickOnce(f.move,function() self:OpenNativeLayout() end)
     H:Label(f,"Action bar position and size use the game layout to keep combat actions secure. Saved ForeverSuite bar positions are retained but not applied.",20,-265,850)
     return f
 end

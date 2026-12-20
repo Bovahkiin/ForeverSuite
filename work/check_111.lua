@@ -28,7 +28,7 @@ C_AuctionHouse={ReplicateItems=function() requests=requests+1 end,GetNumReplicat
     IsThrottledMessageSystemReady=function() return true end,
     GetReplicateItemInfo=function(i)
         reads=reads+1
-        return 'Item',1,i==1 and 10 or 2,2,true,1,'',0,0,i==1 and 1000 or i==2 and 100 or 0,0,false,'','','',0,i<=2 and 42 or 43,true
+        return 'Item',1,i==0 and 10 or 2,2,true,1,'',0,0,i==0 and 1000 or i==1 and 100 or 0,0,false,'','','',0,i<=1 and 42 or 43,true
     end}
 assert(A:StartFullScan() and requests==1); A:Event('REPLICATE_ITEM_LIST_UPDATE')
 assert(reads==200 and not A:Prices()[42]); Drain()
@@ -164,7 +164,7 @@ ForeverSuiteHub=oldHub
 -- TEST: Oversized auction scan refuses partial results and keeps the previous cache
 local FS,A=Release111Fixture(); local old=C_AuctionHouse
 C_AuctionHouse={ReplicateItems=function() end,GetNumReplicateItems=function() return 20001 end,
-    GetReplicateItemInfo=function(i) return 'Item',1,1,2,true,1,'',0,0,5,0,false,'','','',0,i,true end}
+    GetReplicateItemInfo=function(i) return 'Item',1,1,2,true,1,'',0,0,5,0,false,'','','',0,i+1,true end}
 A:StoreScan({[40000]={price=10,time=1,kind='per item'}})
 assert(A:StartFullScan()); A:ConsumeFullScan(); Drain()
 assert(not A.fullScan and A:Prices()[40000] and not A:Prices()[1] and A.scanMessage:find('20,000',1,true))

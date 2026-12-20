@@ -24,7 +24,7 @@ This updates the source on GitHub. The release workflow packages the download se
 
 To publish as soon as the checks pass, select **Publish immediately after the checks pass** when running the workflow. This publishes the release at the end of step 4.
 
-The workflow tests the addon, packages the ZIP, and attaches the patch notes and checksum. It creates a release only for a new version number. Before running it, update the version in `ForeverSuite.toc` and `Core/Init.lua` and add the new patch notes at the top of `CHANGELOG.md`. GitHub Actions uses its built-in token to create the release.
+The workflow tests the addon, packages the ZIP, and attaches the patch notes and checksum. It creates a release only for a new version number. Before running it, update the version in `ForeverSuite.toc`, `ForeverSuite_GearData/ForeverSuite_GearData.toc`, `ForeverSuite_ProfessionData/ForeverSuite_ProfessionData.toc`, and `UI/UpdateNotes.lua`, and add the new patch notes at the top of `CHANGELOG.md`. GitHub Actions uses its built-in token to create the release.
 
 ## Send published releases to CurseForge
 

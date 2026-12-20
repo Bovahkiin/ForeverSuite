@@ -59,7 +59,7 @@ function A:ConsumeFullScan()
             or FS.databaseReadOnly or FS.db~=job.db or FS.Hub:Data()~=job.hub or self:Scope()~=job.scope then
             self:StopCapture("Scan stopped after the auction house or setup changed. Previous prices kept."); return
         end
-        for index=job.read+1,math.min(total,job.read+200) do
+        for index=job.read,math.min(total-1,job.read+199) do
             local id,quantity,buyout=T:Call(read,index)
             if T:Number(id) and id>0 and id%1==0 and T:Number(quantity) and quantity>0 and T:Number(buyout) and buyout>0 then
                 local row=job.prices[id]; local unit=buyout/quantity
@@ -69,7 +69,7 @@ function A:ConsumeFullScan()
                     job.prices[id]={price=unit,time=job.stamp,kind="per item"}
                 elseif unit<row.price then row.price=unit end
             end
-            job.read=index
+            job.read=index+1
         end
         self:ScanStatus("Scanning "..job.read.." / "..total.." listings")
         if job.read<total then C_Timer.After(0,batch); return end
@@ -88,7 +88,7 @@ function A:InstallScanButton()
     self.scanRoot=root
     local b=H:Button(root,"Scan all",0,0,124,function() self:StartFullScan() end)
     self.scanButton=b; b:ClearAllPoints(); b:SetPoint("TOPRIGHT",root,"TOPRIGHT",-48,-2); b:SetHeight(24)
-    b:SetFrameStrata("DIALOG"); b:SetFrameLevel(root:GetFrameLevel()+100); b:EnableMouse(true); b:RegisterForClicks("LeftButtonUp")
+    b:SetFrameStrata("DIALOG"); b:SetFrameLevel(root:GetFrameLevel()+100); b:EnableMouse(true)
     H:SetHelp(b,"Request all auction listings once. Server cooldown: about 15 minutes. Click again to stop; no purchases are made.")
     self.scanStatus=H:Label(root,"",0,0,420); self.scanStatus:ClearAllPoints()
     self.scanStatus:SetPoint("BOTTOMLEFT",root,"TOPLEFT",12,8)
@@ -98,7 +98,9 @@ end
 function A:Apply()
     if oldApply then oldApply(self) end
     self:InstallScanButton(); self:InstallPriceTooltips()
-    if self.scanButton then self.scanButton:SetShown(FS:IsModuleEnabled(self.name)) end
+    local enabled=FS:IsModuleEnabled(self.name)
+    if self.scanButton then self.scanButton:SetShown(enabled) end
+    if self.scanStatus then self.scanStatus:SetShown(enabled) end
 end
 function A:SettingsChanged()
     if self.fullScan then self:StopCapture("Scan stopped after settings changed. Previous prices kept.") end

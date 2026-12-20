@@ -507,3 +507,58 @@ assert(E:Data().routes['Durotar copper'][1].name=='Route stop')
 assert(builds==1 and f.input:IsShown())
 f:Hide(); assert(W.events:GetScript('OnUpdate')==nil)
 W.Build=build; f.search.SetText=oldSearch; f.input.SetText=oldInput
+
+-- TEST: Buttons run once whether the client sends the press, the release or both
+ResetTest(); local FS=ForeverSuite; local H=FS.HUD; local host=CreateFrame('Frame',nil,UIParent); local count=0
+local b=H:Button(host,'Test',0,0,100,function() count=count+1 end)
+local click=b:GetScript('OnClick')
+click(b,'LeftButton',true); click(b,'LeftButton',false); assert(count==1)   -- both edges: one action
+click(b,'LeftButton',true); assert(count==2)                                -- press only (release lost)
+click(b,'LeftButton',false); assert(count==2)                               -- its late release is ignored
+b:Click(); assert(count==3)                                                 -- programmatic click
+local W=FS.Widgets; local plain=0
+local wb=W:Button(host,'Plain',80,function() plain=plain+1 end); local wc=wb:GetScript('OnClick')
+wc(wb,'LeftButton',true); wc(wb,'LeftButton',false); assert(plain==1)
+
+-- TEST: A client that does not say which edge a click is still runs the action once
+ResetTest(); local FS=ForeverSuite; local host=CreateFrame('Frame',nil,UIParent); local count=0
+local b=FS.HUD:Button(host,'Edge',0,0,100,function() count=count+1 end); local click=b:GetScript('OnClick')
+local oldDown=IsMouseButtonDown
+IsMouseButtonDown=function() return true end;  click(b,'LeftButton'); assert(count==1)   -- press, no edge given
+IsMouseButtonDown=function() return false end; click(b,'LeftButton'); assert(count==1)   -- its release is ignored
+click(b,'LeftButton'); assert(count==2)                                                    -- a release alone still counts
+IsMouseButtonDown=oldDown
+
+-- TEST: Beginner settings rows and re-bound HUD buttons run once on press+release and reset state on hide
+ResetTest(); local FS=ForeverSuite; local B=FS.Beginner
+local hits=0
+local f=B:Window('moduleWindow','ForeverSuiteModuleSettings','Test'); f.owner='Bags'
+B:Present(f,{{text='Toggle',run=function() hits=hits+1 end}},'Sub')
+local row=f.rows[1]; local click=row:GetScript('OnClick')
+click(row,'LeftButton',true); click(row,'LeftButton',false); assert(hits==1)
+click(row,'LeftButton',true); row:Hide(); row:Show()
+click(row,'LeftButton',false); assert(hits==3)
+local oldDown=IsMouseButtonDown; IsMouseButtonDown=function() return true end
+click(); assert(hits==4) -- programmatic call without control arg does not poison pressed state
+IsMouseButtonDown=function() return false end
+click(row,'LeftButton',false); assert(hits==5)
+IsMouseButtonDown=oldDown; f:Hide()
+
+-- TEST: Audit hardening preserves read-only DB, nil-holed SettingAction returns, escape rejection and combat safety
+ResetTest(); local FS=ForeverSuite; local P=FS.modules.Profiles
+local a,b=FS:SettingAction(function() return nil,'kept-error' end)
+assert(a==nil and b=='kept-error')
+local badCode=FS.Extensions:Encode({format=1,preset={name='Bad|Ticon|t',description='',author='',version=''},settings=P:Snapshot()})
+assert(not P:PreviewCommunityImport(badCode))
+local preserved=ForeverSuiteDB; FS.databaseReadOnly=true
+FS:ResetDatabase(); assert(ForeverSuiteDB==preserved)
+FS.databaseReadOnly=nil
+local raidFrame=FS.modules.UnitFrames.frames.raid1
+assert(raidFrame and raidFrame.powerValue and not raidFrame.powerValue:IsShown())
+local Bind=FS.modules.Bindings; local propCalls=0
+local fakeQuick=CreateFrame('Frame',nil,UIParent)
+fakeQuick.SetPropagateKeyboardInput=function(_,v) if v then propCalls=propCalls+1 end end
+local oldQuick=Bind.quick; Bind.quick=fakeQuick; TEST.combat=true
+Bind:StopCapture(); assert(propCalls==0)
+TEST.combat=false; Bind:Event('PLAYER_REGEN_ENABLED'); assert(propCalls==1)
+Bind.quick=oldQuick; fakeQuick:Hide()

@@ -69,6 +69,7 @@ function U:CreateGroup(kind,count)
         f.name:SetWidth(width-16); f.value:SetWidth(width-16); FS:ApplyFont(f.name,raid and 10 or 12); FS:ApplyFont(f.value,raid and 9 or 11)
         f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",nameLeft,-2); f.value:ClearAllPoints(); f.value:SetPoint("BOTTOMRIGHT",-4,1)
         f.power:ClearAllPoints(); f.power:SetPoint("TOPLEFT",left,raid and -28 or -39); f.power:SetSize(width-left-4,raid and 2 or 10)
+        if raid and f.powerValue then f.powerValue:Hide() end
         if kind=="party" then f.classIcon=f:CreateTexture(nil,"ARTWORK"); f.classIcon:SetSize(18,18); f.classIcon:SetPoint("TOPLEFT",f,"TOPLEFT",5,-7) end
         f.cast:SetSize(width,10); f.cast.label:SetWidth(width-10); FS:ApplyFont(f.cast.label,9)
     end
@@ -148,7 +149,15 @@ function U:Initialize()
                 if not UnitExists("pet") then self:RefreshPetHappiness() end
                 return
             end
-            if event=="GROUP_ROSTER_UPDATE" then self:SettingsChanged(); return end
+            if event=="GROUP_ROSTER_UPDATE" then
+                if InCombatLockdown() then
+                    self.pending=true
+                    for u in pairs(self.frames) do if u:match("^party") or u:match("^raid") then self:RefreshUnit(u) end end
+                else
+                    self:SettingsChanged()
+                end
+                return
+            end
             if event=="PLAYER_FOCUS_CHANGED" then self:RefreshUnit("focus"); return end
             if event:match("^UNIT_") and H:Safe(unit) and unit and self.frames[unit] then self:RefreshUnit(unit); return end
         end
@@ -159,7 +168,7 @@ local oldSettings=U.CreateSettings
 function U:CreateSettings(host)
     local f=oldSettings(self,host)
     f.groupInfo=H:Label(f,"Player, pet, target, focus, party and raid. Use Move Frames to place or resize a whole group.",20,-285,850)
-    f.reset:SetScript("OnClick",function()
+    FS.Widgets:ClickOnce(f.reset,function()
         local db=FS.db.unitFrames; db.scale=1
         for _,unit in ipairs({"player","target","pet","focus","party","raid"}) do
             local defaults=FS.defaults.unitFrames[unit]; db[unit]={x=defaults.x,y=defaults.y}

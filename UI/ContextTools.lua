@@ -25,8 +25,36 @@ function C:IsHostFamily(frame,host)
     end
     return false
 end
+local function isCombatProtected(frame)
+    if not frame then return false end
+    if frame.IsProtected and frame:IsProtected() then return true end
+    local bags=FS.modules and FS.modules.Bags
+    if bags and frame==bags.window then return true end
+    return false
+end
+local function ensureCombatFlush()
+    if C.combatEvents then return end
+    C.combatEvents=CreateFrame('Frame')
+    C.combatEvents:RegisterEvent('PLAYER_REGEN_ENABLED')
+    C.combatEvents:SetScript('OnEvent',function()
+        local pending=C.pendingCombat
+        if not pending then return end
+        C.pendingCombat=nil
+        for frame,action in pairs(pending) do
+            if action.hide and shown(frame) then frame:Hide() end
+            if action.release then C:Release(frame) end
+        end
+    end)
+end
 function C:Release(frame)
     local saved=self.frames[frame]
+    if InCombatLockdown() and isCombatProtected(frame) then
+        self.pendingCombat=self.pendingCombat or {}
+        self.pendingCombat[frame]=self.pendingCombat[frame] or {}
+        self.pendingCombat[frame].release=true
+        ensureCombatFlush()
+        return
+    end
     frame.fsContextHost=nil; frame.fsContextRows=nil
     if frame.fsContextModule then frame.fsContextModule.contextShoppingOnly=nil; frame.fsContextModule.contextSlot=nil end
     frame.fsContextModule=nil
@@ -42,13 +70,24 @@ end
 function C:Clear()
     self.host=nil; self.activeFrame=nil
     self.playerSelection=nil
-    for _,state in pairs(self.hosts) do if state.menu then state.menu:Hide() end end
+    for _,state in pairs(self.hosts) do if state.menu and not (InCombatLockdown() and isCombatProtected(state.menu)) then state.menu:Hide() end end
     local frames={}; for frame in pairs(self.frames) do frames[#frames+1]=frame end
     for _,frame in ipairs(frames) do self:Release(frame) end
 end
 function C:HideHost(host)
     if self.host~=host then return end
-    for frame in pairs(self.frames) do if shown(frame) then frame:Hide() end end
+    for frame in pairs(self.frames) do
+        if shown(frame) then
+            if InCombatLockdown() and isCombatProtected(frame) then
+                self.pendingCombat=self.pendingCombat or {}
+                self.pendingCombat[frame]=self.pendingCombat[frame] or {}
+                self.pendingCombat[frame].hide=true
+                ensureCombatFlush()
+            else
+                frame:Hide()
+            end
+        end
+    end
     self:Clear()
 end
 function C:BeforeOpen(frame)

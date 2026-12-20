@@ -4,19 +4,47 @@ local function label(parent,text,x,y,width) return H:Label(parent,text,x,y,width
 local function panel(parent,x,y,w,h)
     local f=CreateFrame("Frame",nil,parent,"BackdropTemplate"); f.fsCharacterSkin=true; H:Skin(f); f:SetBackdropColor(.025,.035,.05,1); f:SetSize(w,h); f:SetPoint("TOPLEFT",x,y); return f
 end
+local function queueNativeMouse(self,frame)
+    self.pendingNativeMouse=self.pendingNativeMouse or setmetatable({},{__mode="k"})
+    self.pendingNativeMouse[frame]=true
+    if self.nativeMouseEvents then return end
+    self.nativeMouseEvents=CreateFrame("Frame")
+    self.nativeMouseEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+    self.nativeMouseEvents:SetScript("OnEvent",function()
+        if InCombatLockdown() or not self.pendingNativeMouse then return end
+        local pending=self.pendingNativeMouse; self.pendingNativeMouse=nil
+        for f in pairs(pending) do
+            local st=self.nativeMouse and self.nativeMouse[f]
+            if st and not (f.IsForbidden and f:IsForbidden()) then
+                st.setting=true
+                if st.hidden then f:EnableMouse(false) else f:EnableMouse(st.enabled) end
+                st.setting=false
+            end
+        end
+    end)
+end
 function C:NativeMouse(frame,hidden)
     if not frame or frame.fsCharacterSkin or (frame.IsForbidden and frame:IsForbidden()) then return end
     if frame.EnableMouse and frame.IsMouseEnabled then
-        self.nativeMouse=self.nativeMouse or {}
+        self.nativeMouse=self.nativeMouse or setmetatable({},{__mode="k"})
         local state=self.nativeMouse[frame]
         if not state then
             state={enabled=frame:IsMouseEnabled()}; self.nativeMouse[frame]=state
             hooksecurefunc(frame,"EnableMouse",function(f)
-                if state.hidden and not state.setting then state.setting=true; f:EnableMouse(false); state.setting=false end
+                if state.hidden and not state.setting then
+                    if InCombatLockdown() then queueNativeMouse(self,f); return end
+                    state.setting=true; f:EnableMouse(false); state.setting=false
+                end
             end)
         end
         state.hidden=hidden
-        if hidden then frame:EnableMouse(false) else frame:EnableMouse(state.enabled) end
+        if InCombatLockdown() then
+            queueNativeMouse(self,frame)
+        else
+            state.setting=true
+            if hidden then frame:EnableMouse(false) else frame:EnableMouse(state.enabled) end
+            state.setting=false
+        end
     end
     if frame.GetChildren then for _,child in ipairs({frame:GetChildren()}) do self:NativeMouse(child,hidden) end end
 end

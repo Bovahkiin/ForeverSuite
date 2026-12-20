@@ -22,7 +22,8 @@ SKIP_DIRS = {'.git', 'work/talent-research', 'work/python-packages', 'dist', 'As
 def scan():
     hits = []
     for path in list(Path('.').rglob('*.lua')) + list(Path('work').rglob('*.py')):
-        if any(str(path).startswith(d) for d in SKIP_DIRS) or path.name == 'check_removed_features.py':
+        posix = path.as_posix()
+        if any(posix == d or posix.startswith(d + '/') for d in SKIP_DIRS) or path.name == 'check_removed_features.py':
             continue
         for number, line in enumerate(path.read_text(encoding='utf-8', errors='ignore').splitlines(), 1):
             for name, pattern in REMOVED.items():

@@ -32,8 +32,9 @@ function W:StabilizeGuild(frame)
     end end
     if same then return true end
     state.placing=true
-    frame:SetScale(state.guildScale); FS.HUD:RestorePoints(frame,state.guildPoints)
+    local ok,err=pcall(function() frame:SetScale(state.guildScale); FS.HUD:RestorePoints(frame,state.guildPoints) end)
     state.placing=nil
+    if not ok then error(err,0) end
     return true
 end
 function W:PrepareOpen(frame,finish)
@@ -74,16 +75,23 @@ function W:QueueNativeShown(frame,name)
 end
 function W:NativeShown(frame,name)
     if not FS.initialized or self.opening or InCombatLockdown() then return end
-    self.opening=true; FS:CloseOtherWindows(frame)
-    -- Keep native spellbook hardware actions intact while clearing the top-left menu.
-    if (name=="SpellBookFrame" or name=="PlayerSpellsFrame") and FS:IsModuleEnabled("ActionBars") and FS.db.actionBars.menu then
-        local state=self.native[frame]
-        if not state.points then state.points=FS.HUD:SavePoints(frame) end
-        if not FS.db.layout.frames[name] then
-            state.placing=true; frame:ClearAllPoints(); frame:SetPoint("TOPLEFT",UIParent,"TOPLEFT",24,-76); state.placing=false
+    self.opening=true
+    local ok,err=pcall(function()
+        FS:CloseOtherWindows(frame)
+        -- Keep native spellbook hardware actions intact while clearing the top-left menu.
+        if (name=="SpellBookFrame" or name=="PlayerSpellsFrame") and FS:IsModuleEnabled("ActionBars") and FS.db.actionBars.menu then
+            local state=self.native[frame]
+            if not state.points then state.points=FS.HUD:SavePoints(frame) end
+            if not FS.db.layout.frames[name] then
+                state.placing=true
+                local pOk,pErr=pcall(function() frame:ClearAllPoints(); frame:SetPoint("TOPLEFT",UIParent,"TOPLEFT",24,-76) end)
+                state.placing=false
+                if not pOk then error(pErr,0) end
+            end
         end
-    end
+    end)
     self.opening=false
+    if not ok then error(err,0) end
 end
 function W:Install()
     if InCombatLockdown() then return end
@@ -203,7 +211,9 @@ function W:UpdateExperience(levelUp)
                 if not state then
                     state={alpha=native:GetAlpha()}; self.xpNative[native]=state
                     hooksecurefunc(native,"SetAlpha",function(f)
-                        if state.hidden and not state.setting then state.setting=true; f:SetAlpha(0); state.setting=false end
+                        if state.hidden and not state.setting and not (InCombatLockdown() and f.IsProtected and f:IsProtected()) then
+                            state.setting=true; f:SetAlpha(0); state.setting=false
+                        end
                     end)
                 end
                 state.hidden=enabled; state.setting=true; native:SetAlpha(enabled and 0 or state.alpha); state.setting=false

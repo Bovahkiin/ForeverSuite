@@ -57,11 +57,18 @@ function M:Build()
 end
 function M:SelectedHeader()
     if not self.selected then return end
-    local result
+    local matches={}
     for _,r in ipairs(self:Inbox()) do
-        if r.identity==self.selected.identity then if result then return end; result=r end
+        if r.identity==self.selected.identity then matches[#matches+1]=r end
     end
-    return result
+    if #matches==1 then return matches[1] end
+    if #matches>1 then
+        for _,r in ipairs(matches) do
+            if r.index==self.selected.index and r.money==self.selected.money and r.count==self.selected.count and r.cod==self.selected.cod then
+                return r
+            end
+        end
+    end
 end
 function M:OnSelect()
     local row=self:SelectedHeader(); if not row then return end

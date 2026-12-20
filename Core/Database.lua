@@ -77,6 +77,7 @@ function FS:MigrateData(data, target, storeName)
     local store = storeFor(self, storeName)
     target = target or store.owner[store.field]
     local stored = tonumber(data.schemaVersion)
+    if stored and (stored ~= stored or math.abs(stored) == math.huge) then stored = nil end
     if stored and stored > target then return "newer", stored end
     local from = math.max(stored or store.baseline, store.baseline)
     local pending = {}
@@ -94,7 +95,7 @@ function FS:MigrateData(data, target, storeName)
                 return false, { store = store.name, label = store.label, version = version, name = migration.name, message = tostring(err) }
             end
         end
-        if store.backup then store.backup(data, before, from, target) end
+        if store.backup then pcall(store.backup, data, before, from, target) end
     end
     data.schemaVersion = target
     return true, pending
@@ -182,7 +183,7 @@ function FS:InitializeDatabase()
     if self.Layout then self.Layout:Normalize() end
     for _, name in ipairs({ "UnitFrames", "ActionBars", "Nameplates" }) do normalize(name) end
     for name, module in self:EachModule() do
-        if module.key and module.NormalizeSettings and not normalized[name] then
+        if module.NormalizeSettings and not normalized[name] then
             normalized[name] = true; module:NormalizeSettings()
         end
     end
@@ -197,9 +198,12 @@ end
 
 function FS:ResetDatabase()
     if InCombatLockdown() then self:Print("Leave combat to reset settings."); return end
+    if self.databaseReadOnly then self:Print("Saved settings are read-only. Update ForeverSuite before resetting settings."); return end
     if self.modules.Vendor and self.modules.Vendor.busy then self:Print("Stop the vendor action before resetting settings."); return end
+    if self.Extensions and self.Extensions.FinishGathering then self.Extensions:FinishGathering("Settings reset") end
     ForeverSuiteDB = {}
     self:InitializeDatabase()
+    if self.Extensions then self.Extensions:Normalize(); self.Extensions:Refresh() end
     self:SelectLocale()
     if self.window then
         self.window:ClearAllPoints()

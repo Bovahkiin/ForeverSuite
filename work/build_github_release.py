@@ -14,8 +14,10 @@ import zipfile
 COMPANION_FILES = {
     'ForeverSuite_GearData/ForeverSuite_GearData.toc',
     'ForeverSuite_GearData/Catalog.lua',
+    'ForeverSuite_GearData/DATA_SOURCES.md',
     'ForeverSuite_ProfessionData/ForeverSuite_ProfessionData.toc',
     'ForeverSuite_ProfessionData/Catalog.lua',
+    'ForeverSuite_ProfessionData/DATA_SOURCES.md',
 }
 
 INTERNAL_FILES = {
@@ -46,6 +48,25 @@ def metadata(root):
             raise ValueError('Invalid TOC path: ' + name)
         if not (root / path).is_file():
             raise ValueError('Missing source file: ' + name)
+    iface_match = re.search(r'^## Interface:\s*(\S+)\s*$', toc, re.M)
+    main_iface = iface_match.group(1) if iface_match else None
+    for companion_toc in ('ForeverSuite_GearData/ForeverSuite_GearData.toc', 'ForeverSuite_ProfessionData/ForeverSuite_ProfessionData.toc'):
+        comp_path = root / companion_toc
+        if comp_path.is_file():
+            ctext = comp_path.read_text(encoding='utf-8-sig')
+            cver = re.findall(r'^## Version:\s*(\S+)\s*$', ctext, re.M)
+            if len(cver) != 1 or cver[0] != version:
+                raise ValueError(f'{companion_toc} ## Version must match ForeverSuite.toc ({version}).')
+            if main_iface:
+                ciface = re.findall(r'^## Interface:\s*(\S+)\s*$', ctext, re.M)
+                if len(ciface) != 1 or ciface[0] != main_iface:
+                    raise ValueError(f'{companion_toc} ## Interface must match ForeverSuite.toc ({main_iface}).')
+    notes_path = root / 'UI/UpdateNotes.lua'
+    if notes_path.is_file():
+        ntext = notes_path.read_text(encoding='utf-8-sig')
+        nmatch = re.search(r'version\s*=\s*"([^"]+)"', ntext)
+        if not nmatch or nmatch.group(1) != version:
+            raise ValueError(f'UI/UpdateNotes.lua top version must match ForeverSuite.toc ({version}).')
     return version, body
 
 

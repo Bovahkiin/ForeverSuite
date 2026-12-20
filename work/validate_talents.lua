@@ -33,6 +33,7 @@ for _, class in ipairs(classes) do
   for code, k in pairs(codes) do if k > 1 then bad(class, "duplicate node code " .. code) end end
   totalNodes = totalNodes + nodeCount
   local lo, hi, ids, names = 99, 0, {}, {}
+  if type(c.builds) ~= "table" or #c.builds == 0 then bad(class, "no guide builds found") end
   for _, b in ipairs(c.builds) do
     totalBuilds = totalBuilds + 1
     if ids[b.id] then bad(class, "duplicate build id " .. b.id) end; ids[b.id] = true
@@ -61,6 +62,7 @@ for _, class in ipairs(classes) do
   print(string.format("%-8s %6d %6d  %d-%d", class, nodeCount, #c.builds, lo, hi))
 end
 local vs = {}; for v in pairs(versions) do vs[#vs+1] = v end
+if #vs ~= 1 then bad("ALL", "catalog versions disagree across classes: " .. table.concat(vs, ",")) end
 print(string.format("\nTOTAL nodes=%d builds=%d | catalog versions in use: %s", totalNodes, totalBuilds, table.concat(vs, ",")))
 print(#problems == 0 and "NO DATA PROBLEMS FOUND" or (#problems .. " PROBLEM(S):"))
 for i = 1, math.min(#problems, 25) do print("  - " .. problems[i]) end

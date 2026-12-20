@@ -78,9 +78,10 @@ function C:Discover()
         end)
         button:HookScript('OnEnter',function() GameTooltip:AddLine('Middle-click: item planning tools.',.55,.85,1,true); GameTooltip:Show() end)
     end end
+    self.selectionHooked=self.selectionHooked or setmetatable({},{__mode='k'})
     local memberList=CommunitiesFrame and CommunitiesFrame.MemberList
-    if memberList and type(memberList.OnClubMemberButtonClicked)=='function' and not memberList.fsContextSelection then
-        memberList.fsContextSelection=true
+    if memberList and type(memberList.OnClubMemberButtonClicked)=='function' and not self.selectionHooked[memberList] then
+        self.selectionHooked[memberList]=true
         hooksecurefunc(memberList,'OnClubMemberButtonClicked',function(_,button)
             local root=CommunitiesFrame
             local guild=T:Call(C_Club and C_Club.GetGuildClubId)
@@ -93,8 +94,8 @@ function C:Discover()
     end
     local crafting=ProfessionsFrame and ProfessionsFrame.CraftingPage or TradeSkillFrame
     local schematic=crafting and crafting.SchematicForm
-    if schematic and type(schematic.Init)=='function' and not schematic.fsContextSelection then
-        schematic.fsContextSelection=true
+    if schematic and type(schematic.Init)=='function' and not self.selectionHooked[schematic] then
+        self.selectionHooked[schematic]=true
         hooksecurefunc(schematic,'Init',function()
             if C.recipeQueued then return end; C.recipeQueued=true
             C_Timer.After(0,function()
@@ -118,7 +119,7 @@ function C:Discover()
     local tracker=FS.modules.Quests.tracker
     if tracker then
         if tracker.log and not tracker.log.fsContextLog then
-            tracker.log.fsContextLog=true; tracker.log:SetScript('OnClick',function() C:Open(tracker,'Quests') end)
+            tracker.log.fsContextLog=true; FS.Widgets:ClickOnce(tracker.log,function() C:Open(tracker,'Quests') end)
         end
         for _,cell in ipairs(tracker.cards or {}) do
             if cell.heading then C:BindExisting(tracker,cell.heading,function(host) return C:QuestEntries(host,cell.row) end) end
@@ -127,7 +128,7 @@ function C:Discover()
     local controls=FS.modules.Map.worldControls
     if controls and controls.routes and not controls.routes.fsContextRoutes then
         controls.routes.fsContextRoutes=true
-        controls.routes:SetScript('OnClick',function() C:Open(controls:GetParent(),'Workbench','Route Library') end)
+        FS.Widgets:ClickOnce(controls.routes,function() C:Open(controls:GetParent(),'Workbench','Route Library') end)
     end
     for i=1,10 do
         local chat=_G['ChatFrame'..i]

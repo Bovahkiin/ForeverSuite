@@ -5,11 +5,67 @@ function FS.Widgets:Label(parent, size)
     FS:ApplyFont(f); if FS.Themes then FS.Themes:Font(f) end; return f
 end
 
+-- Some clients deliver the press but never the release for buttons inside the scrolling
+-- Control Center, so a plain "LeftButtonUp" click was lost. Register both edges, run the
+-- action on whichever arrives first, and ignore the other half of that same click. Not every
+-- client says which edge an OnClick is, so the mouse button state decides when it does not.
+function FS.Widgets:ClickOnce(button, action, options)
+    button.fsClickAction = action
+    if options ~= nil then button.fsClickOptions = options end
+    if button.fsClickOnceBound then return end
+    button.fsClickOnceBound = true
+    button:RegisterForClicks("LeftButtonDown", "LeftButtonUp")
+    -- Native hover highlight for buttons that have none, so every button shows where it is.
+    if not (options and options.noHighlight) and button.SetHighlightTexture and button.GetHighlightTexture and not button:GetHighlightTexture() then
+        button:SetHighlightTexture("Interface\\Buttons\\WHITE8X8", "ADD")
+        local hover = button:GetHighlightTexture(); if hover then hover:SetVertexColor(.2, .75, .9, .14) end
+    end
+    local pressed = {}
+    if button.HookScript then
+        button:HookScript("OnHide", function()
+            for k in pairs(pressed) do pressed[k] = nil end
+        end)
+    end
+    local function flash(control)
+        local opts = control and control.fsClickOptions
+        if opts and opts.noFlash then return end
+        if not (control and control.CreateTexture and C_Timer and C_Timer.After) then return end
+        local glow = control.fsClickFlash
+        if not glow then
+            glow = control:CreateTexture(nil, "OVERLAY"); control.fsClickFlash = glow
+            glow:SetAllPoints(control); glow:SetColorTexture(1, 1, 1, .22)
+        end
+        local gen = (control.fsClickFlashGen or 0) + 1
+        control.fsClickFlashGen = gen
+        glow:Show()
+        C_Timer.After(.12, function()
+            if control.fsClickFlashGen == gen then glow:Hide() end
+        end)
+    end
+    button:SetScript("OnClick", function(control, mouse, down, ...)
+        local fn = button.fsClickAction
+        if not fn then return end
+        if control == nil then
+            flash(button)
+            return fn(button, mouse, false, ...)
+        end
+        local btn = mouse or "LeftButton"
+        local now = GetTime and GetTime() or 0
+        if down == nil and IsMouseButtonDown then down = IsMouseButtonDown(btn) and true or false end
+        if down then pressed[btn] = now; flash(control); return fn(control, mouse, down, ...) end
+        if pressed[btn] and now - pressed[btn] < 30 then pressed[btn] = nil; return end
+        pressed[btn] = nil
+        flash(control)
+        return fn(control, mouse, down, ...)
+    end)
+end
+
 function FS.Widgets:Checkbox(parent, y, onClick)
     local button = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
     button:EnableMouse(true)
     if button.SetMouseClickEnabled then button:SetMouseClickEnabled(true) end
-    button:RegisterForClicks("LeftButtonUp")
+    -- A check box toggles itself on every click event, so it listens to the press only.
+    button:RegisterForClicks("LeftButtonDown")
     button:SetPoint("TOPLEFT", 20, y)
     button.label = FS.Widgets:Label(parent, "ForeverSuiteFontNormal")
     button.label:SetPoint("LEFT", button, "RIGHT", 4, 0)
@@ -21,10 +77,9 @@ function FS.Widgets:Button(parent, text, width, onClick)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     button:EnableMouse(true)
     if button.SetMouseClickEnabled then button:SetMouseClickEnabled(true) end
-    button:RegisterForClicks("LeftButtonUp")
     button:SetSize(width, 26)
     button:SetText(text)
-    button:SetScript("OnClick", function(...) return FS:SettingAction(onClick,...) end)
+    FS.Widgets:ClickOnce(button, function(...) return FS:SettingAction(onClick,...) end)
     if FS.Themes then FS.Themes:Register(button,"Button") end
     return button
 end

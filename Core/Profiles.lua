@@ -148,11 +148,14 @@ function P:Load(name)
     ForeverSuiteDB=data; FS:InitializeDatabase()
     if FS.Extensions then FS.Extensions:Normalize(); FS.Extensions:Refresh(); if FS.Extensions.workbench then FS.Extensions.workbench.selected=nil end end
     FS.Layout.applying=true
-    for id in pairs(oldLayout) do
-        local target=FS.Layout.targets[id]
-        if target and not FS.Layout:IsExternallyManaged(id) and not FS.db.layout.frames[id] then FS.HUD:RestorePoints(target.frame,target.points); target.frame:SetScale(target.scale) end
-    end
+    local ok,err=pcall(function()
+        for id in pairs(oldLayout) do
+            local target=FS.Layout.targets[id]
+            if target and not FS.Layout:IsExternallyManaged(id) and not FS.db.layout.frames[id] then FS.HUD:RestorePoints(target.frame,target.points); target.frame:SetScale(target.scale) end
+        end
+    end)
     FS.Layout.applying=false
+    if not ok then error(err,0) end
     if FS.Themes then FS.Themes:Refresh() end
     for _,module in FS:EachModule() do if module.SettingsChanged and module~=self then module:SettingsChanged() end end
     FS.modules.Bags:Refresh(); FS:UpdateMinimapButton(); FS.Layout:ApplyAll(); FS:RefreshConfig(); self:RefreshSettings(); if FS.Typography then FS.Typography:Apply() end
@@ -164,7 +167,6 @@ function P:NormalizeSettings()
     if type(db.current)~="string" or db.current=="" then db.current="Default" end
     for name,data in pairs(db.saved) do if type(name)~="string" or type(data)~="table" then db.saved[name]=nil end end
     if type(db.communityPresets)~="table" then db.communityPresets={} end
-    local count=0
     local names={}
     for id,preset in pairs(db.communityPresets) do
         if type(id)~="string" or type(preset)~="table" or type(preset.code)~="string" then db.communityPresets[id]=nil
@@ -187,12 +189,19 @@ function P:CommunityPresetNames()
     return names
 end
 function P:SaveCommunityPreset(code)
+    if not self:Allowed() then return false,"Finish your current action before saving a community preset." end
     local settings,preset=FS.modules.Profiles:PreviewCommunityImport(code)
     if not settings then return false,preset end
     self:NormalizeSettings()
     local library=FS.db.profiles.communityPresets
-    local id="preset:"..preset.name:lower():gsub("[^%w]+","-"):gsub("^%-+",""):gsub("%-+$","")
-    if id=="preset:" then id="preset:"..tostring(time and time() or 0) end
+    local base="preset:"..preset.name:lower():gsub("[^%w]+","-"):gsub("^%-+",""):gsub("%-+$","")
+    if base=="preset:" then base="preset:"..tostring(time and time() or 0) end
+    local id=base
+    local suffix=2
+    while library[id] and library[id].name~=preset.name do
+        id=base.."-"..suffix
+        suffix=suffix+1
+    end
     local count=0
     for _ in pairs(library) do count=count+1 end
     if not library[id] and count>=40 then return false,"Keep up to 40 community presets." end
@@ -200,6 +209,7 @@ function P:SaveCommunityPreset(code)
     return true,id
 end
 function P:RemoveCommunityPreset(id)
+    if not self:Allowed() then return false end
     if type(id)~="string" or not FS.db.profiles.communityPresets[id] then return false end
     FS.db.profiles.communityPresets[id]=nil
     return true
@@ -237,7 +247,7 @@ function P:CreateBar(host)
     f.choice=H:Button(f,"",526,-34,222,function() self:Cycle() end)
     f.choice:SetScript("OnEnter",function(b) GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:AddLine(self.selected or FS.db.profiles.current); GameTooltip:AddLine("Click to choose a saved profile. Use loads it.",.8,.9,1,true); GameTooltip:Show() end)
     f.choice:SetScript("OnLeave",function() GameTooltip:Hide() end)
-    f.use=H:Button(f,"Use",764,-34,114,function() self:Load(self.selected) end)
+    f.use=H:Button(f,"Use",724,-34,114,function() self:Load(self.selected) end)
     self:SettingsChanged(); return f
 end
 function P:LayoutBar(top)
@@ -263,7 +273,9 @@ function P:CreateSettings(host)
     H:Button(f,"Back to Control Center",20,-12,220,function() f:Hide() end)
     f.current=H:Label(f,"",260,-20,590)
     H:Label(f,"Save your layout, enabled modules and item rules as a named profile. Switching keeps the latest changes in your previous profile.",20,-70,850)
-    f.name=CreateFrame("EditBox",nil,f,"BackdropTemplate"); H:Skin(f.name); f.name:SetSize(400,30); f.name:SetPoint("TOPLEFT",20,-125); f.name:SetAutoFocus(false); f.name:SetFont(FS.font,14,""); f.name:SetText("")
+    f.name=CreateFrame("EditBox",nil,f,"BackdropTemplate"); H:Skin(f.name); f.name:SetSize(400,30); f.name:SetPoint("TOPLEFT",20,-125); f.name:SetAutoFocus(false); f.name:SetMaxLetters(32); FS:ApplyFont(f.name,14,""); f.name:SetText("")
+    f.name:SetScript("OnEscapePressed",function(b) b:ClearFocus() end)
+    f.name:SetScript("OnEnterPressed",function(b) self:Save(b:GetText()); b:ClearFocus() end)
     H:Button(f,"Save as profile",450,-125,400,function() self:Save(f.name:GetText()) end)
     f.choice=H:Button(f,"",20,-190,400,function() self:Cycle() end)
     H:Button(f,"Use selected profile",450,-190,400,function() self:Load(self.selected) end)

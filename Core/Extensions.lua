@@ -11,7 +11,7 @@ FS.defaults.extras={palette="Original",nativeWindows=true,keywordsEnabled=false,
     keywords={},guildNotes={},guildFavorites={},recentGroups={},checklists={},npcRules={},importantSpells={},settingFavorites={},alerts={},waypointQueue={},contexts={},routes={},routeDetails={},gatheringRuns={}}
 local function copy(v) if type(v)~="table" then return v end; local r={}; for k,x in pairs(v) do r[k]=copy(x) end; return r end
 E.Copy=copy
-function E:Allowed() return not InCombatLockdown() and not FS.modules.Vendor.busy end
+function E:Allowed() return not InCombatLockdown() and not FS.databaseReadOnly and not (FS.modules.Vendor and FS.modules.Vendor.busy) end
 function E:Data() return FS.db.extras end
 local function runNoteKey(instance,boss)
     instance=FS.Tools:Text(instance):match('^%s*(.-)%s*$')
@@ -261,10 +261,12 @@ function E:Normalize()
             elseif type(value)~="string" and type(value)~="boolean" and type(value)~="table" then d[key][id]=nil end end
         self:Trim(d[key],key=="settingFavorites" and 100 or 200)
     end
-    for id,note in pairs(d.guildNotes) do if type(note)~="string" then d.guildNotes[id]=nil else d.guildNotes[id]=note:sub(1,256) end end
+    for id,note in pairs(d.guildNotes) do
+        if type(note)~="string" or note:find("[|%c]") then d.guildNotes[id]=nil else d.guildNotes[id]=note:sub(1,256) end
+    end
     for _,key in ipairs({'guildFavorites','settingFavorites'}) do for id,value in pairs(d[key]) do if value~=true or type(id)~='string' then d[key][id]=nil end end end
     for id,r in pairs(d.recentGroups) do
-        if type(id)~='string' or type(r)~='table' or type(r.name)~='string' or type(r.time)~='number' or r.time~=r.time or r.time<0 then d.recentGroups[id]=nil else r.name=r.name:sub(1,100) end
+        if type(id)~='string' or type(r)~='table' or type(r.name)~='string' or r.name:find('[|%c]') or type(r.time)~='number' or r.time~=r.time or r.time<0 then d.recentGroups[id]=nil else r.name=r.name:sub(1,100) end
     end
     for category,a in pairs(d.alerts) do
         if not alertCategory[category] then d.alerts[category]=nil
@@ -275,14 +277,19 @@ function E:Normalize()
             if a.channel~='Master' and a.channel~='Dialog' then a.channel='SFX' end
         end
     end
-    for id,rule in pairs(d.npcRules) do if type(id)~="number" or id<1 or type(rule)~="table" then d.npcRules[id]=nil end end
+    for id,rule in pairs(d.npcRules) do if not FS.Tools:Number(id) or id<1 or id%1~=0 or type(rule)~="table" then d.npcRules[id]=nil end end
     self:Trim(d.npcRules,64); self:Trim(d.recentGroups,100)
-    for id,value in pairs(d.importantSpells) do if type(id)~="number" or id<1 or value~=true then d.importantSpells[id]=nil end end
+    for id,value in pairs(d.importantSpells) do if not FS.Tools:Number(id) or id<1 or id%1~=0 or value~=true then d.importantSpells[id]=nil end end
     local keywords={}; for _,word in ipairs(d.keywords) do if type(word)=="string" and #word>=2 and #word<=64 and not word:find('|',1,true) and #keywords<20 then keywords[#keywords+1]=word end end; d.keywords=keywords
-    local queue={}; for _,p in ipairs(d.waypointQueue) do if type(p)=="table" and type(p.map)=="number" and type(p.x)=="number" and type(p.y)=="number" and p.x>=0 and p.x<=1 and p.y>=0 and p.y<=1 and #queue<50 then queue[#queue+1]={map=p.map,x=p.x,y=p.y,name=type(p.name)=="string" and p.name:sub(1,60) or "Waypoint"} end end; d.waypointQueue=queue
+    local queue={}; for _,p in ipairs(d.waypointQueue) do
+        if type(p)=="table" and FS.Tools:Number(p.map) and p.map>=1 and p.map%1==0 and FS.Tools:Number(p.x) and FS.Tools:Number(p.y) and p.x>=0 and p.x<=1 and p.y>=0 and p.y<=1 and #queue<50 then
+            local wpName=type(p.name)=="string" and not p.name:find("[|%c]") and p.name:sub(1,60) or "Waypoint"
+            queue[#queue+1]={map=p.map,x=p.x,y=p.y,name=wpName}
+        end
+    end; d.waypointQueue=queue
     for name,list in pairs(d.checklists) do
-        if type(name)~="string" or #name>32 or type(list)~="table" then d.checklists[name]=nil
-        else self:Trim(list,100); for id,count in pairs(list) do if type(id)~="number" or id<1 or type(count)~="number" or count<1 or count>100000 then list[id]=nil else list[id]=math.floor(count) end end end
+        if type(name)~="string" or #name==0 or #name>32 or name:find("[|%c]") or type(list)~="table" then d.checklists[name]=nil
+        else self:Trim(list,100); for id,count in pairs(list) do if not FS.Tools:Number(id) or id<1 or id%1~=0 or not FS.Tools:Number(count) or count<1 or count>100000 then list[id]=nil else list[id]=math.floor(count) end end end
     end; self:Trim(d.checklists,20)
     for name,target in pairs(d.preparation) do
         if type(name)~='string' or #name==0 or #name>32 or name:find('[|%c]') or type(target)~='table' then d.preparation[name]=nil end
@@ -356,18 +363,22 @@ function P:Export()
     for _,section in pairs(data) do if type(section)=="table" then section.history=nil end end
     -- The account library is shared separately; UI profiles must not expose build names.
     if data.talentAdvisor then data.talentAdvisor.selected='';data.talentAdvisor.activeBundle='' end
-    return E:Encode({format=1,settings=data})
+    local ok,encoded=pcall(E.Encode,E,{format=1,settings=data})
+    if not ok then return nil,tostring(encoded) end
+    return encoded
 end
 function P:ExportCommunity(name,description,author,version)
     name=type(name)=='string' and name:match('^%s*(.-)%s*$') or ''
-    if #name<1 or #name>32 then return nil,'Enter a preset name between 1 and 32 characters.' end
+    if #name<1 or #name>32 or name:find('[|%c]') then return nil,'Enter a plain-text preset name between 1 and 32 characters.' end
     description=type(description)=='string' and description:match('^%s*(.-)%s*$') or ''
     author=type(author)=='string' and author:match('^%s*(.-)%s*$') or ''
     version=type(version)=='string' and version:match('^%s*(.-)%s*$') or ''
-    if #description>256 or #author>64 or #version>32 then return nil,'Preset metadata is too long.' end
-    local parsed,err=E:Decode(self:Export())
+    if #description>256 or #author>64 or #version>32 or description:find('[|%c]') or author:find('[|%c]') or version:find('[|%c]') then return nil,'Preset metadata is invalid or too long.' end
+    local exported,exportErr=self:Export()
+    if not exported then return nil,exportErr end
+    local parsed,err=E:Decode(exported)
     if not parsed then return nil,err end
-    return E:Encode({
+    local ok,encoded=pcall(E.Encode,E,{
         format=1,
         preset={
             name=name,
@@ -377,9 +388,10 @@ function P:ExportCommunity(name,description,author,version)
         },
         settings=parsed.settings,
     })
+    if not ok then return nil,tostring(encoded) end
+    return encoded
 end
-function P:PreviewImport(text)
-    local parsed,err=E:Decode(text); if not parsed then return nil,err end
+local function validateSettingsTable(parsed)
     if type(parsed)~="table" or parsed.format~=1 or type(parsed.settings)~="table" then return nil,"Unknown export format" end
     local count=0
     for key,value in pairs(parsed.settings) do
@@ -390,6 +402,10 @@ function P:PreviewImport(text)
     local canonical=pcall(E.Encode,E,parsed)
     if not canonical then return nil,'Profile exceeds the supported data limits.' end
     return parsed.settings,"Validated "..count.." settings sections. Import replaces only the named profile; a backup is kept."
+end
+function P:PreviewImport(text)
+    local parsed,err=E:Decode(text); if not parsed then return nil,err end
+    return validateSettingsTable(parsed)
 end
 function P:PreviewCommunityImport(text)
     local parsed,err=E:Decode(text)
@@ -405,21 +421,21 @@ function P:PreviewCommunityImport(text)
     preset.description=type(preset.description)=='string' and preset.description:match('^%s*(.-)%s*$') or ''
     preset.author=type(preset.author)=='string' and preset.author:match('^%s*(.-)%s*$') or ''
     preset.version=type(preset.version)=='string' and preset.version:match('^%s*(.-)%s*$') or ''
-    if #preset.name<1 or #preset.name>32 or #preset.description>256 or #preset.author>64 or #preset.version>32 then
+    if #preset.name<1 or #preset.name>32 or #preset.description>256 or #preset.author>64 or #preset.version>32
+        or preset.name:find('[|%c]') or preset.description:find('[|%c]') or preset.author:find('[|%c]') or preset.version:find('[|%c]') then
         return nil,"Invalid community preset metadata"
     end
-    local settings,message=self:PreviewImport(text)
+    local settings,message=validateSettingsTable(parsed)
     if not settings then return nil,message end
     return settings,preset
 end
+local privatePersonalKeys={guildNotes=true,recentGroups=true,gatheringRuns=true,runNotes=true,encounterLoot=true}
 local function saveImport(self,name,data)
     if not self:Allowed() or type(data)~="table" or type(name)~="string" then return false end
     name=name:match('^%s*(.-)%s*$'); if #name<1 or #name>32 then return false end
     local checked=copy(data)
-    local saved=FS.db.profiles.saved
-    if saved[name] and name~=FS.db.profiles.current then self:Backup(name,saved[name],"Before import") else self:Backup(FS.db.profiles.current,self:Snapshot(),"Before import") end
     -- Personal lists from an import join the player's own lists. They are never stored in a profile.
-    local incomingPersonal=data.personalLists or {}
+    local incomingPersonal=type(data.personalLists)=="table" and copy(data.personalLists) or {}
     checked.personalLists=nil
     if checked.extras then
         for key in pairs(FS.PersonalKeys) do
@@ -427,11 +443,30 @@ local function saveImport(self,name,data)
             checked.extras[key]=nil
         end
     end
+    -- Validate migration compatibility before mutating saved profiles or creating a backup.
+    local probe=copy(checked)
+    local migrated=FS:MigrateData(probe)
+    if migrated==false or migrated=="newer" then return false end
+    local saved=FS.db.profiles.saved
+    if saved[name] and name~=FS.db.profiles.current then self:Backup(name,saved[name],"Before import") else self:Backup(FS.db.profiles.current,self:Snapshot(),"Before import") end
     for key,section in pairs(checked) do if type(section)=='table' and type(FS.db[key])=='table' and FS.db[key].history and not section.history then section.history=copy(FS.db[key].history) end end
+    local previousSaved=saved[name]
     saved[name]=copy(checked)
     local loaded=self:Load(name)
-    if loaded then
-        for key,value in pairs(incomingPersonal) do FS.db.extras[key]=FS.MergePersonal(key,FS.db.extras[key],value) end
+    if not loaded then
+        saved[name]=previousSaved
+        return false
+    end
+    local mergedAny=false
+    for key,value in pairs(incomingPersonal) do
+        if FS.PersonalKeys[key] and not privatePersonalKeys[key] then
+            FS.db.extras[key]=FS.MergePersonal(key,FS.db.extras[key],value)
+            mergedAny=true
+        end
+    end
+    if mergedAny and FS.Extensions then
+        FS.Extensions.dataRef=nil
+        FS.Extensions:Normalize()
     end
     return loaded
 end
@@ -526,7 +561,7 @@ function P:ImportSelected(name,review)
     end
     if not included then return false,"Select at least one section." end
     if not self:Allowed() then return false,"Finish your current action before applying the profile." end
-    data.personalLists=review.personalLists
+    if review.selected.extras then data.personalLists=review.personalLists end
     return saveImport(self,name,data)
 end
 function P:RestoreBackup(index)
@@ -683,15 +718,17 @@ function E:RememberChange(before)
         if #self.undo>10 then table.remove(self.undo) end
     end
 end
+local function packResults(...) return select('#',...),{...} end
 function FS:SettingAction(callback,...)
     if not callback then return end
     local E=self.Extensions
     local before=E and (E.actionDepth or 0)==0 and E:SettingsSnapshot()
     if E then E.actionDepth=(E.actionDepth or 0)+1 end
-    local result={pcall(callback,...)}
+    local count,result=packResults(pcall(callback,...))
     if E then E.actionDepth=E.actionDepth-1 end
-    if not result[1] then error(result[2],0) end; table.remove(result,1)
-    if E then E:RememberChange(before); if E.UpdateFilters and FS.db then E:UpdateFilters() end; if E.SyncEvents and FS.db then E:SyncEvents() end end; return unpack(result)
+    if not result[1] then error(result[2],0) end
+    if E then E:RememberChange(before); if E.UpdateFilters and FS.db then E:UpdateFilters() end; if E.SyncEvents and FS.db then E:SyncEvents() end end
+    if count>1 then return unpack(result,2,count) end
 end
 function E:Undo()
     if not self:Allowed() then FS:Print(FS.Text.leaveCombat); return false end
@@ -699,7 +736,12 @@ function E:Undo()
     local snapshot=table.remove(self.undo,1); self.undoing=true
     local previousFrames=FS.db.layout.frames
     for key,value in pairs(snapshot) do
-        if type(value)=="table" then for k,v in pairs(value) do FS.db[key][k]=copy(v) end else FS.db[key]=value end
+        if type(value)=="table" and type(FS.db[key])=="table" then
+            for k in pairs(FS.db[key]) do
+                if type(FS.db[key][k])~="table" and value[k]==nil then FS.db[key][k]=nil end
+            end
+            for k,v in pairs(value) do FS.db[key][k]=copy(v) end
+        else FS.db[key]=value end
     end
     for _,module in FS:EachModule() do if module.SettingsChanged then module:SettingsChanged() end end
     for id in pairs(previousFrames) do

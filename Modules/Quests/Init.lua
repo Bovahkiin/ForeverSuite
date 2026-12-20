@@ -42,13 +42,15 @@ function Q:OnSelect(row)
     elseif QuestLog_SetSelection then T:Call(QuestLog_SetSelection,row.index); T:Call(ToggleQuestLog) end
 end
 function Q:Event(event)
-    if InCombatLockdown() or (IsShiftKeyDown and IsShiftKeyDown()) then return end
-    if event=="QUEST_DETAIL" and self:Data().accept then T:Call(AcceptQuest)
-    elseif event=="QUEST_PROGRESS" and self:Data().turnIn and T:Call(IsQuestCompletable) then T:Call(CompleteQuest)
-    elseif event=="QUEST_COMPLETE" and self:Data().turnIn then
-        local choices=T:Call(GetNumQuestChoices)
-        -- A reward choice is always left to the player.
-        if choices==0 then T:Call(GetQuestReward,0) end
+    if event=="QUEST_DETAIL" or event=="QUEST_PROGRESS" or event=="QUEST_COMPLETE" then
+        if InCombatLockdown() or (IsShiftKeyDown and IsShiftKeyDown()) then return end
+        if event=="QUEST_DETAIL" and self:Data().accept then T:Call(AcceptQuest)
+        elseif event=="QUEST_PROGRESS" and self:Data().turnIn and T:Call(IsQuestCompletable) then T:Call(CompleteQuest)
+        elseif event=="QUEST_COMPLETE" and self:Data().turnIn then
+            local choices=T:Call(GetNumQuestChoices)
+            -- A reward choice is always left to the player.
+            if choices==0 then T:Call(GetQuestReward,0) end
+        end
     end
     self:Apply(); self:NativeTracker()
 end

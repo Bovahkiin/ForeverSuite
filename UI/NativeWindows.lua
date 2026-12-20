@@ -1,6 +1,15 @@
 local _,FS=...
 local S,H=FS.Style,FS.HUD
-local N={windows={},art={},fonts={},controls={},bars={},progress={},geometry={},plainControls=setmetatable({},{__mode="k"})}; FS.NativeWindows=N
+local N={
+    windows=setmetatable({},{__mode="k"}),
+    art=setmetatable({},{__mode="k"}),
+    fonts=setmetatable({},{__mode="k"}),
+    controls=setmetatable({},{__mode="k"}),
+    bars=setmetatable({},{__mode="k"}),
+    progress=setmetatable({},{__mode="k"}),
+    geometry=setmetatable({},{__mode="k"}),
+    plainControls=setmetatable({},{__mode="k"}),
+}; FS.NativeWindows=N
 N.definitions={
     {"MailFrame","Mail","Social","Mailbox","styleWindow"},
     {"FriendsFrame","Social","Social","Contacts","styleContacts"}, {"ContactsFrame","Social","Social","Contacts","styleContacts"},
@@ -26,7 +35,9 @@ function N:Art(region,enabled,opacity)
     if not state then
         state={alpha=region:GetAlpha()}; self.art[region]=state
         hooksecurefunc(region,"SetAlpha",function(r)
-            if state.enabled and not state.setting then state.setting=true; r:SetAlpha(state.opacity or 0); state.setting=false end
+            if state.enabled and not state.setting and not (InCombatLockdown() and r.IsProtected and r:IsProtected()) then
+                state.setting=true; r:SetAlpha(state.opacity or 0); state.setting=false
+            end
         end)
     end
     state.enabled=enabled; state.opacity=opacity or 0; state.setting=true; region:SetAlpha(enabled and state.opacity or state.alpha); state.setting=false
@@ -158,14 +169,15 @@ function N:SpellChrome(frame,enabled)
         label:ClearAllPoints(); label:SetPoint("RIGHT",frame,"TOPRIGHT",-66,-15); label:SetWidth(140)
     end)
 end
-function N:Control(frame,enabled,glyph)
+function N:Control(frame,enabled,glyph,root)
+    if not frame or forbidden(frame) or (frame.IsProtected and frame:IsProtected()) then return end
     local state=self.controls[frame]
     if self.plainControls[frame] then
         if state then state.enabled=false; state.plate:Hide(); state.hover:Hide(); state.flash:Hide(); if state.glyph then state.glyph:Hide() end end
         return
     end
     if not state then
-        state={plate=S:Plate(frame)}; self.controls[frame]=state
+        state={plate=S:Plate(frame),root=root}; self.controls[frame]=state
         state.plate:ClearAllPoints(); state.plate:SetAllPoints(frame); state.plate.gold:Hide(); state.plate.cyan:Hide()
         state.hover=frame:CreateTexture(nil,"HIGHLIGHT"); state.hover.fsSuiteStyle=true; state.hover.ignoreInLayout=true; state.hover:SetAllPoints()
         FS.Themes:Paint(state.hover,"SetColorTexture",.12,.72,.86,.16)
@@ -175,9 +187,11 @@ function N:Control(frame,enabled,glyph)
         state.animation:SetScript("OnFinished",function() state.flash:Hide() end)
         if not frame.HasScript or frame:HasScript("PostClick") then frame:HookScript("PostClick",function()
             if state.enabled and not InCombatLockdown() then
-                state.flash:Show(); state.animation:Stop(); state.animation:Play(); self:Refresh()
+                state.flash:Show(); state.animation:Stop(); state.animation:Play(); self:Refresh(state.root)
             end
         end) end
+    elseif root then
+        state.root=root
     end
     state.enabled=enabled; state.plate:SetShown(enabled); state.hover:SetShown(enabled)
     self:Surface(state.plate,enabled,"Button")
@@ -431,9 +445,10 @@ function N:Tree(frame,enabled,root,depth,deco,role)
         elseif name:find("helpbutton",1,true) or name:find("tutorialbutton",1,true) then glyph="?" end
     end
     if kind=="Button" or kind=="CheckButton" then
+        if frame.IsProtected and frame:IsProtected() then return end
         if self.GuildRow and (root==CommunitiesFrame or root==GuildFrame) and frame.NameFrame and frame.NameFrame.Name then
             self:GuildRow(frame,enabled)
-        else self:Control(frame,enabled,glyph) end
+        else self:Control(frame,enabled,glyph,root) end
     elseif kind=="EditBox" then
         -- A multi-line box grows with its text. Its frame is anchored to the scroll frame around it,
         -- so the box keeps its size while the text is typed and scrolls inside.

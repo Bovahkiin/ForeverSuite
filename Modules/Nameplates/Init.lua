@@ -202,7 +202,11 @@ function N:Initialize()
         elseif event=="PLAYER_REGEN_ENABLED" then
             if self.visibilityPending or self.appearancePending then self:SettingsChanged() else self:RefreshPlates() end
         elseif event=="UNIT_THREAT_SITUATION_UPDATE" or event=="UNIT_THREAT_LIST_UPDATE" then
-            for plate,saved in pairs(self.custom) do if saved.unit then self:Update(plate,saved.unit) end end
+            if H:Safe(unit) and type(unit)=="string" and (unit=="target" or unit=="focus" or unit:match("^nameplate%d+$")) then
+                self:Update(FS.Tools:Call(C_NamePlate and C_NamePlate.GetNamePlateForUnit,unit),unit)
+            else
+                self:QueuePlateRefresh()
+            end
         elseif event=="NAME_PLATE_UNIT_REMOVED" then
             if H:Safe(unit) and type(unit)=="string" then
                 for _,saved in pairs(self.custom) do if saved.unit==unit then self:Release(saved) end end

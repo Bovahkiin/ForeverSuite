@@ -85,6 +85,7 @@ function C:Initialize()
     self.events:SetScript("OnEvent",function(_,event,unit)
         if event=="ADDON_LOADED" or event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED" then self:InstallHooks(); self:Apply()
         elseif self.root and self.root:IsShown() and FS:IsModuleEnabled(self.name) then
+            if event:sub(1,5)=="UNIT_" and H:Safe(unit) and unit~="player" and unit~="pet" then return end
             if event=="UNIT_PET" or event=="UNIT_MODEL_CHANGED" or event=="UNIT_PORTRAIT_UPDATE" or event=="PLAYER_EQUIPMENT_CHANGED" or (event=="UNIT_INVENTORY_CHANGED" and unit=="player") then self.modelUnit=nil end
             self:RefreshCharacter()
         end

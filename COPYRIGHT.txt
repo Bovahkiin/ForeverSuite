@@ -3,15 +3,25 @@ Copyright (c) 2026 DeluxiZ.
 
 ForeverSuite is licensed under the MIT License. See LICENSE for the full terms.
 
-Third-party components, fonts and assets retain their respective copyright
+Third-party components, data sources and assets retain their respective copyright
 and license notices. This notice does not replace their licensing terms.
+
+In-game text uses built-in World of Warcraft client fonts (Blizzard Entertainment).
+Game spell textures remain Blizzard Entertainment's assets.
 
 Talent Advisor factual records and guide build allocations reference Icy Veins'
 WoW Forever guides and talent catalog (https://www.icy-veins.com/wow-forever/),
-checked on 2026-11-22. Each bundled guide build retains its author and source URL
+checked on 2026-12-14. Each bundled guide build retains its author and source URL
 in Build details. Guide prose and calculator code are not distributed.
-Game spell textures remain Blizzard Entertainment's assets. ForeverSuite is
-independent of Icy Veins and Blizzard Entertainment and is not endorsed by them.
+ForeverSuite is independent of Icy Veins and Blizzard Entertainment and is not
+endorsed by them.
+
+Gear and Profession companion catalogs (ForeverSuite_GearData and
+ForeverSuite_ProfessionData) adapt factual datasets published by Efficient Games
+under the Creative Commons Attribution 4.0 International License (CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/). See
+ForeverSuite_GearData/DATA_SOURCES.md and
+ForeverSuite_ProfessionData/DATA_SOURCES.md for full attribution and modifications.
 
 Disenchant material facts reference WoW Professions' Forever guide and Everloot's
 Forever observations. See Modules/AuctionHouse/DATA_SOURCES.md for coverage,

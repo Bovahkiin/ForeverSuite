@@ -24,9 +24,15 @@ function L:Register(id,frame,title)
     if FS.modules.ActionBars and FS.modules.ActionBars:IsNativeBar(id) then return end
     if not frame or (self.targets[id] and self.targets[id].frame==frame) then return end
     self.targets[id]={frame=frame,title=title or id,points=FS.HUD:SavePoints(frame),scale=frame:GetScale()}
-    frame:HookScript("OnShow",function() self:QueueApply(id) end)
-    hooksecurefunc(frame,"SetPoint",function() if not self.applying then self:QueueApply(id) end end)
-    if id=="Minimap" then hooksecurefunc(frame,"SetScale",function() if not self.applying then self:QueueApply(id) end end) end
+    self.hookedFrames=self.hookedFrames or setmetatable({},{__mode="k"})
+    if not self.hookedFrames[frame] then
+        self.hookedFrames[frame]=id
+        frame:HookScript("OnShow",function() self:QueueApply(self.hookedFrames[frame]) end)
+        hooksecurefunc(frame,"SetPoint",function() if not self.applying then self:QueueApply(self.hookedFrames[frame]) end end)
+        if id=="Minimap" then hooksecurefunc(frame,"SetScale",function() if not self.applying then self:QueueApply(self.hookedFrames[frame]) end end) end
+    else
+        self.hookedFrames[frame]=id
+    end
     self:Apply(id)
 end
 function L:Apply(id)
@@ -57,8 +63,11 @@ function L:Apply(id)
     if f:GetNumPoints()==1 and point=="CENTER" and relative==UIParent and anchor=="BOTTOM" and x==offsetX and y==offsetY and f:GetScale()==scale then return end
     self:RememberPreview(id)
     self.applying=true
-    f:SetScale(scale); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"BOTTOM",offsetX,offsetY)
+    local ok,err=pcall(function()
+        f:SetScale(scale); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"BOTTOM",offsetX,offsetY)
+    end)
     self.applying=false
+    if not ok then error(err,0) end
     if id=="Unit:player" then FS.modules.UnitFrames:ApplyPetDefault() end
 end
 function L:ConstrainSaved(id)
@@ -79,7 +88,6 @@ function L:ApplyAll()
 end
 -- Only move our own menu, never the game's meter or protected action bars.
 function L:AvoidMeterOverlap()
-    if self.active then return end
     if self.active or self.applying or InCombatLockdown() or not FS.db or not FS:IsModuleEnabled("ActionBars") or not FS.db.actionBars.menu then return end
     local menu=FS.modules.ActionBars.menuRoot
     if not menu or not menu:IsShown() then return end
@@ -200,7 +208,11 @@ function L:UpdateToolbar()
         local point={b:GetPoint()}; b:ClearAllPoints(); b:SetPoint("TOPLEFT",point[4] or point[2],-y)
         height=math.max(height,FS.HUD:FitButton(b,3))
     end
-    y=y+height+14
+    y=y+height+10
+    if f.actionBars then
+        f.actionBars:ClearAllPoints(); f.actionBars:SetPoint("TOPLEFT",12,-y)
+        y=y+FS.HUD:FitButton(f.actionBars,2)+10
+    end
     f.selection:ClearAllPoints(); f.selection:SetPoint("TOPLEFT",12,-y)
     y=y+FS.HUD:TextHeight(f.selection,736,2)+10
     height=0
@@ -242,9 +254,12 @@ function L:RestoreTarget(id)
     if not target then return end
     self:RememberPreview(id)
     self.applying=true
-    FS.HUD:RestorePoints(target.frame,target.points)
-    target.frame:SetScale(target.scale)
+    local ok,err=pcall(function()
+        FS.HUD:RestorePoints(target.frame,target.points)
+        target.frame:SetScale(target.scale)
+    end)
     self.applying=false
+    if not ok then error(err,0) end
     if id=="Unit:pet" or id=="Unit:player" then FS.modules.UnitFrames:ApplyPetDefault() end
 end
 function L:AlignSelected(action)
@@ -457,14 +472,17 @@ end
 function L:RestorePreview()
     if not self.beforeVisual or self.active then return end
     self.applying=true
-    for id,state in pairs(self.beforeVisual) do
-        local target=self.targets[id]
-        if target and target.frame==state.frame and not self:IsExternallyManaged(id) then
-            FS.HUD:RestorePoints(state.frame,state.points)
-            state.frame:SetScale(state.scale)
+    local ok,err=pcall(function()
+        for id,state in pairs(self.beforeVisual) do
+            local target=self.targets[id]
+            if target and target.frame==state.frame and not self:IsExternallyManaged(id) then
+                FS.HUD:RestorePoints(state.frame,state.points)
+                state.frame:SetScale(state.scale)
+            end
         end
-    end
+    end)
     self.applying=false
+    if not ok then error(err,0) end
     self.beforeVisual=nil
     self:ApplyAll()
     return true
@@ -475,13 +493,16 @@ function L:Reset()
     self.draft={}
     if self:IsExternallyManaged("WorldMapFrame") then self.draft.WorldMapFrame=previous.WorldMapFrame end
     self.applying=true
-    for id,target in pairs(self.targets) do
-        if not self:IsExternallyManaged(id) then
-            self:RememberPreview(id)
-            FS.HUD:RestorePoints(target.frame,target.points); target.frame:SetScale(target.scale)
+    local ok,err=pcall(function()
+        for id,target in pairs(self.targets) do
+            if not self:IsExternallyManaged(id) then
+                self:RememberPreview(id)
+                FS.HUD:RestorePoints(target.frame,target.points); target.frame:SetScale(target.scale)
+            end
         end
-    end
+    end)
     self.applying=false
+    if not ok then error(err,0) end
     FS.modules.UnitFrames:SettingsChanged(); FS.modules.ActionBars:SettingsChanged()
     FS.modules.Nameplates:SettingsChanged()
     if CharacterFrame and FS.modules.Character then FS.modules.Character:SettingsChanged() end

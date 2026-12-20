@@ -1000,7 +1000,7 @@ function W:Perform(action,text)
                         return P:ImportSelected(presetName,review)
                     end,nil,true)
                 local dialog=E.dialog
-                if dialog then dialog.edit:SetText(preset.code); dialog.preview:GetScript('OnClick')() end
+                if dialog then dialog.edit:SetText(preset.code); dialog.preview:Click() end
             end
         elseif action==3 then P:AssignCharacter(r.kind=='profile' and r.name or nil)
         elseif action==2 then if r.kind=='profile' then P:Load(r.name) elseif r.kind=='backup' then P:RestoreBackup(r.index) end

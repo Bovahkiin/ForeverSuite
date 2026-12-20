@@ -118,7 +118,7 @@ function B:Present(f, entries, description)
         end
         local row = f.rows[index]
         row:SetText(entry.text)
-        row:SetScript("OnClick", function() FS:SettingAction(entry.run) end)
+        FS.Widgets:ClickOnce(row, function() FS:SettingAction(entry.run) end)
         row:SetEnabled(entry.enabled ~= false)
         H:SetHelp(row,entry.help)
         row:ClearAllPoints()

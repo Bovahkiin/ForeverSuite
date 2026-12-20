@@ -32,8 +32,9 @@ function F:CreateFeed()
         self.dragging=nil; root.fsDirectDragging=nil
         if self.hovered then GameTooltip:Hide(); self.hovered=nil end
     end)
+    self.animateScript=self.animateScript or function(_,dt) self:Animate(dt) end
     root:SetScript("OnShow",function()
-        if #self.entries>0 then root:SetScript("OnUpdate",function(_,dt) self:Animate(dt) end) end
+        if #self.entries>0 then root:SetScript("OnUpdate",self.animateScript) end
     end)
     root:Hide(); self.pool={}
     FS.Layout:Register("LootFeed",root,"Loot Feed")
@@ -137,7 +138,6 @@ function F:Paint(entry)
     local progress=entry.progress and entry.maximum and entry.maximum>0
     row.track:SetShown(progress and true or false); row.progress:SetShown(progress and true or false)
     if progress then row.progress:SetWidth(math.max(1,(self.feed:GetWidth()-60)*math.min(1,math.max(0,entry.progress/entry.maximum)))) end
-    if row.masque and entry.kind=="item" then T:Call(self.masqueGroup and self.masqueGroup.ReSkin,self.masqueGroup) end
 end
 function F:SkinIcons()
     local group=self.masqueGroup
@@ -148,16 +148,20 @@ function F:SkinIcons()
         end
     end
     if not group then return end
+    local reskin=false
     for _,row in ipairs(self.pool or {}) do
         local use=self:Data().masque and row.entry and row.entry.kind=="item"
         if use and not row.masque then
             local ok=pcall(group.AddButton,group,row.iconButton,{Icon=row.icon,Border=row.iconBorder},"Item",true)
-            row.masque=ok
+            row.masque=ok; if ok then reskin=true end
+        elseif use and row.masque then
+            reskin=true
         elseif not use and row.masque then
             T:Call(group.RemoveButton,group,row.iconButton); row.masque=nil; row.icon:SetTexCoord(.08,.92,.08,.92)
             if row.entry then self:Paint(row.entry) end
         end
     end
+    if reskin then T:Call(group.ReSkin,group) end
 end
 function F:FindMerge(entry)
     if not self:Data().merge then return end
@@ -205,7 +209,7 @@ function F:Promote()
     self:SkinIcons()
     if #self.entries>0 then
         root.header.title:SetText(self.previewing and "PREVIEW" or "LOOT FEED")
-        root:Show(); root:SetScript("OnUpdate",function(_,dt) self:Animate(dt) end)
+        root:Show(); root:SetScript("OnUpdate",self.animateScript)
     else root:SetScript("OnUpdate",nil); root:Hide() end
 end
 function F:Dismiss(entry)

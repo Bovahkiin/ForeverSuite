@@ -58,9 +58,11 @@ Search tools and settings from the top bar. **Move Frames** lets you reposition
 supported elements; native action-bar placement uses the game's Edit Mode.
 Right-click the minimap button for quick access to profiles, themes and layouts.
 
-**Bags and Bank** offer **Vault**, **Field Kit**, **Quartermaster**, **Ledger** and
+**Bags** offer **Vault**, **Field Kit**, **Quartermaster**, **Ledger** and
 **Satchels**. Preview them in Guided Setup or switch from the inventory toolbar.
-Satchels is used when you skip setup and have no saved storage layout.
+Satchels is used when you skip setup and have no saved storage layout. At a
+banker, Blizzard's original bank stays visible while Bags opens beside it with
+a **Deposit materials** button.
 
 The round and square minimap use your theme's colors. The XP bar grows brighter
 toward the next level, highlights new XP and pulses on level-up. You can choose a
@@ -110,7 +112,7 @@ screens they use an attached drawer. Closing the source also closes its tools.
 | --- | --- |
 | Character | Gear Advisor, Gear Planner, Wishlist, Alt Tracker and Character Overview. Middle-click an equipment slot to plan that slot. |
 | Bags | Bag tools for checklists, alts and shopping. Plan item beside More item options uses the selected item. |
-| Bank | More tools for checklists and alts. Middle-click a bank item for its planning and protection actions. |
+| Bank | Blizzard's native bank stays visible while Bags opens beside it with **Deposit materials** for trade goods. |
 | Professions | Selected-recipe materials, skill-ups, cost estimates, recipe sources, level routes, recommendations and trainer information. |
 | Auction House | Shared shopping goals beside the native auction window, plus the existing Scan all button. |
 | World map | Routes, saved pins, waypoint queue, gathering runs, rare history and lockouts. |
@@ -152,7 +154,7 @@ Gear Planner combines the built-in equipment catalog with equipped items,
 recorded drops and your wishlist. Its recommendations use your Gear Advisor
 weights. Check item requirements and special effects when comparing equipment.
 
-**Talent Advisor** provides 73 guide build variants for all nine classes, based on
+**Talent Advisor** provides 75 guide build variants for all nine classes, based on
 [Icy Veins' WoW Forever guides](https://www.icy-veins.com/wow-forever/).
 Open **Talent Advisor** directly from the game's **Talents** screen, from All
 Tools or with `/fs talents`. Choose a build, compare learned talents, plan legal points or save your own
@@ -269,8 +271,10 @@ each tool or its settings.
 | `/fs addons` | Choose supported addon systems. |
 | `/fs tools` | Open the tool browser at its last selected tool. |
 | `/fs talents` | Open Talent Advisor. |
+| `/fs lootfeed` | Preview Loot Feed (`/fs lootfeed history`, `/fs lootfeed settings`). |
 | `/fs undo` | Undo the last supported settings change. |
 | `/fs status` | Show client and compatibility information. |
+| `/fs diag` | Open a copyable diagnostics report window for support. |
 | `/fs errors` | Show blocked addon actions recorded during this session. |
 | `/fs audit` | Open maintenance and layout diagnostics. |
 

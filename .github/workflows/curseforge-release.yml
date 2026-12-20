@@ -87,14 +87,20 @@ jobs:
             releaseType: "release"
           }' "$work_dir/release.json" > "$work_dir/metadata.json"
 
-          curl --silent --show-error --fail-with-body --max-time 180 \
+          http_code="$(curl --silent --show-error --max-time 180 \
+            --write-out '%{http_code}' \
+            --output "$work_dir/response.json" \
             --header "X-Api-Token: $CURSEFORGE_API_TOKEN" \
             --form "metadata=<$work_dir/metadata.json" \
             --form "file=@$work_dir/$zip;type=application/zip" \
-            'https://wow.curseforge.com/api/projects/1807261/upload-file' > "$work_dir/response.json" || {
-              echo "::error::CurseForge did not confirm the upload. Check the project files before retrying."
+            'https://wow.curseforge.com/api/projects/1807261/upload-file')" || {
+              echo "::error::CurseForge upload request failed before receiving a response."
               exit 1
             }
+          if [ "$http_code" -lt 200 ] || [ "$http_code" -ge 300 ]; then
+            echo "::error::CurseForge upload failed with HTTP $http_code: $(head -c 400 "$work_dir/response.json")"
+            exit 1
+          fi
 
           file_id="$(jq -er '.id | select(type == "number" and . > 0)' "$work_dir/response.json")"
           printf 'CurseForge accepted the upload for review. [View file](https://www.curseforge.com/wow/addons/foreversuite-by-deluxiz/files/%s)\n' "$file_id" >> "$GITHUB_STEP_SUMMARY"

@@ -881,7 +881,7 @@ ResetTest(); local FS=ForeverSuite; local S=FS.Style; local old=Minimap
 Minimap=CreateFrame('Frame',nil,UIParent); S.minimap=nil; S.mapRim=nil
 _EBS_CoordFrame=Minimap:CreateFontString(nil,'OVERLAY'); _EBS_CoordFrame:SetAlpha(.9)
 S:Minimap(); assert(_EBS_CoordFrame:GetAlpha()==.9)
-assert(S.minimap.zone.font[1]=='Interface\\AddOns\\ForeverSuite\\Assets\\Arial-Bold.ttf')
+assert(S.minimap.zone.font[1]==FS.Typography.boldFont)
 S.minimap:Hide(); S.mapRim:Hide(); S.minimap=nil; S.mapRim=nil; _EBS_CoordFrame=nil; Minimap=old
 
 -- TEST: Local clock ignores server timezone and another addon's coordinate label keeps its own alpha
@@ -1277,7 +1277,7 @@ local label=FS.HUD:Label(frame,'Sample',0,0,250); FS:ApplyFont(label,14,'OUTLINE
 local style=FS.db.typography.global; style.family='Friz Quadrata'; style.scale=1.2; style.weight='Normal'; style.outline='Thick'; style.shadow='On'; F:Apply()
 assert(label.font[1]=='Fonts\\FRIZQT__.TTF' and math.abs(label.font[2]-16.8)<.001 and label.font[3]=='THICKOUTLINE' and label.shadowOffset[1]==1)
 for i=1,5 do FS:ApplyFont(label); FS:FontTree(frame) end; assert(math.abs(label.font[2]-16.8)<.001)
-style.weight='Bold'; F:Apply(); assert(label.font[1]:find('Arial%-Bold.ttf'))
+style.weight='Bold'; F:Apply(); assert(label.font[1]==F.boldFont)
 style.size=20; F:Apply(); assert(label.font[2]==24)
 style.shadow='Off'; F:Apply(); assert(label.shadowOffset[1]==0)
 
@@ -1306,7 +1306,7 @@ local label=frame:CreateFontString(); label:SetFont('Native',15,'OUTLINE'); labe
 FS.db.typography.global.shadow='Off'; FS.NativeWindows:Font(label,true); assert(label.font[1]==FS.font and label.shadowOffset[1]==0)
 FS.NativeWindows:Font(label,false); assert(label.font[1]=='Native' and label.shadowOffset[1]==2)
 FS.db.typography.global.weight='Bold'; F:Apply(); assert(label.font[1]=='Native')
-FS.NativeWindows:Font(label,true); assert(label.font[1]:find('Arial%-Bold.ttf'))
+FS.NativeWindows:Font(label,true); assert(label.font[1]==F.boldFont)
 FS.NativeWindows:Font(label,false)
 
 -- TEST: Typography validates saved settings and profile changes restore global and module choices

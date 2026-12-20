@@ -90,8 +90,8 @@ jobs:
       CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
 
   discord:
-    needs: release
-    if: inputs.publish
+    needs: [release, curseforge]
+    if: ${{ inputs.publish && needs.release.result == 'success' && !cancelled() }}
     uses: ./.github/workflows/discord-release.yml
     with:
       tag: ${{ needs.release.outputs.tag }}

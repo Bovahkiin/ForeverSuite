@@ -3,7 +3,8 @@ local F={regions=setmetatable({},{__mode="k"}),roots=setmetatable({},{__mode="k"
 local moduleRootKeys={"settings","window","root","tracker","navigator","indicator","editor","menuRoot","clock","bar"}
 local defaults={family="Default",scale=1,weight="Default",outline="Default",shadow="Default",size=0}
 FS.defaults.typography={global=defaults,modules={},scope="All modules"}
-F.families={Default=FS.font,["Arial Narrow"]=FS.font,["Friz Quadrata"]="Fonts\\FRIZQT__.TTF",["Morpheus"]="Fonts\\MORPHEUS.TTF",["Skurri"]="Fonts\\SKURRI.TTF",["Arial Bold"]="Interface\\AddOns\\ForeverSuite\\Assets\\Arial-Bold.ttf"}
+F.boldFont="Fonts\\FRIZQT__.TTF"
+F.families={Default=FS.font,["Arial Narrow"]=FS.font,["Friz Quadrata"]="Fonts\\FRIZQT__.TTF",["Morpheus"]="Fonts\\MORPHEUS.TTF",["Skurri"]="Fonts\\SKURRI.TTF",["Arial Bold"]=F.boldFont}
 F.options={{key="family",label="Font",values={"Default","Arial Narrow","Friz Quadrata","Morpheus","Skurri","Arial Bold"}},
     {key="scale",label="Text size multiplier",values={.8,.9,1,1.1,1.2,1.3,1.4,1.5}},
     {key="size",label="Fixed size (0 = original sizes)",values={0,10,12,14,16,18,20,22,24}},
@@ -23,8 +24,9 @@ function F:Normalize()
 end
 function F:Owner(region)
     local frame=region
+    local root
     for _=1,16 do
-        if not frame or (frame.IsForbidden and frame:IsForbidden()) then return end
+        if not frame or (frame.IsForbidden and frame:IsForbidden()) then break end
         if frame.fsFontModule then return frame.fsFontModule end
         for _,d in ipairs(FS.NativeWindows and FS.NativeWindows.definitions or {}) do if frame==_G[d[1]] then frame.fsFontModule=d[2]; return d[2] end end
         if frame==CharacterFrame then return "Character" end
@@ -35,7 +37,17 @@ function F:Owner(region)
             if module.frames then for _,unit in pairs(module.frames) do if unit==frame then frame.fsFontModule=moduleName; return moduleName end end end
             if module.custom then for _,saved in pairs(module.custom) do if type(saved)=="table" and saved.canvas==frame then frame.fsFontModule=moduleName; return moduleName end end end
         end
-        frame=frame.GetParent and frame:GetParent()
+        local parent=frame.GetParent and frame:GetParent()
+        if not parent or parent==UIParent then root=frame; break end
+        frame=parent
+    end
+    if root and root~=UIParent and not (root.IsForbidden and root:IsForbidden()) and not (root.IsProtected and root:IsProtected()) then
+        if root==FS.window or root==FS.aboutWindow or root==self.window
+            or (FS.Installer and root==FS.Installer.window)
+            or (FS.Layout and root==FS.Layout.overlay)
+            or (FS.Extensions and (root==FS.Extensions.form or root==FS.Extensions.dialog)) then
+            root.fsFontModule="Core"
+        end
     end
     return "Core"
 end
@@ -44,15 +56,14 @@ function FS:StyleFont(region,size,flags)
     if not F.appliedData and not F.pending then F.appliedData=copy(self.db.typography) end
     local state=F.regions[region]
     if not state then
-        local path,oldSize,oldFlags=region:GetFont()
+        local _,oldSize,oldFlags=region:GetFont()
         state={size=oldSize or 12,flags=oldFlags or "",path=self.font,shadow=region.GetShadowOffset and {region:GetShadowOffset()} or {0,0}}
-        if path==F.families["Arial Bold"] then state.path=path end
         F.regions[region]=state
     end
     if size then state.size=size end; if flags~=nil then state.flags=flags end; state.active=true
     local owner=F:Owner(region); local data=F.pending and (F.appliedData or FS.defaults.typography) or self.db.typography; local style=data.modules[owner] or data.global
     local path=style.family=="Default" and state.path or F.families[style.family]
-    if style.weight=="Bold" then path=F.families["Arial Bold"] elseif style.weight=="Normal" and path==F.families["Arial Bold"] then path=self.font end
+    if style.weight=="Bold" then path=F.boldFont elseif style.weight=="Normal" and style.family=="Default" and path==F.boldFont then path=self.font end
     local outline=style.outline=="Default" and state.flags or style.outline=="Thin" and "OUTLINE" or style.outline=="Thick" and "THICKOUTLINE" or ""
     local fontSize=math.max(8,math.min(36,(style.size>0 and style.size or state.size)*style.scale))
     local oldPath,oldSize,oldOutline=region:GetFont()
@@ -72,6 +83,14 @@ function F:Discover()
     discoverRoot(self,FS.window,"Core")
     discoverRoot(self,FS.aboutWindow,"Core")
     discoverRoot(self,self.window,"Core")
+    if FS.Installer then discoverRoot(self,FS.Installer.window,"Core") end
+    if FS.Layout then discoverRoot(self,FS.Layout.overlay,"Core") end
+    if FS.Extensions then discoverRoot(self,FS.Extensions.form,"Core"); discoverRoot(self,FS.Extensions.dialog,"Core") end
+    if FS.Beginner then
+        for _,key in ipairs({"moduleWindow","toolSettings","searchWindow","petHelp","recoveryWindow","welcomeWindow","tourWindow","directoryWindow","characterOverview","moduleReset","minimapShortcuts"}) do
+            discoverRoot(self,FS.Beginner[key],"Core")
+        end
+    end
     for name,module in FS:EachModule() do
         for _,key in ipairs(moduleRootKeys) do discoverRoot(self,module[key],name) end
         if module.frames then for _,frame in pairs(module.frames) do discoverRoot(self,frame,name) end end

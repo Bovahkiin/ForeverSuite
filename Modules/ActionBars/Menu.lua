@@ -93,8 +93,11 @@ function A:CreateMenuProxy(native, name, label)
     saved.notice:SetColorTexture(0.95,0.68,0.24,1); saved.notice:Hide()
     local elapsed=0
     b:HookScript("OnUpdate",function(_,delta)
-        elapsed=elapsed+delta; if elapsed<0.2 then return end; elapsed=0
-        if not self.active or not FS.db.actionBars.menu then saved.notice:Hide(); return end
+        if not self.active or not FS.db.actionBars.menu then
+            if saved.notice:IsShown() then saved.notice:Hide() end
+            return
+        end
+        elapsed=elapsed+delta; if elapsed<0.25 then return end; elapsed=0
         icon:SetDesaturated(not native:IsEnabled())
         saved.notice:SetShown((native.HasNotification and native:HasNotification()) or (native.IsPulsing and native:IsPulsing()) or false)
     end)

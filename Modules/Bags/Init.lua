@@ -73,7 +73,7 @@ function B:Initialize()
             if not InCombatLockdown() and self.window and self.window:IsShown() then for _,cell in ipairs(self.window.cells) do self:UpdateCellExtras(cell,cell.row) end end
             return
         end
-        if event == "ADDON_LOADED" or event == "PLAYER_REGEN_ENABLED" then self:InstallNativeHooks() end
+        if event == "PLAYER_REGEN_ENABLED" then self:InstallNativeHooks() end
         if event == "BAG_UPDATE_DELAYED" then self:ScanNewItems() end
         self:Refresh()
     end)

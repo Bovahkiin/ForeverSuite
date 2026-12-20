@@ -85,6 +85,7 @@ end
 function S:MinimapHeaderControls(enabled)
     if not FS.initialized or not FS.db or InCombatLockdown() or self.headerControlsApplying or not self.minimap or not FS.NativeWindows then return end
     self.headerControlsApplying=true
+    local ok,err=pcall(function()
     self.headerButtons=self.headerButtons or setmetatable({},{__mode="k"})
     local tracking=MinimapCluster and MinimapCluster.Tracking
     local trackingButton=tracking and tracking.Button or MiniMapTrackingButton or (MiniMapTracking and (MiniMapTracking.Button or MiniMapTracking))
@@ -160,7 +161,9 @@ function S:MinimapHeaderControls(enabled)
             bar:SetPoint("TOPRIGHT",self.minimap,"TOPLEFT",-6,0)
         else bar:SetPoint("TOPRIGHT",Minimap,"BOTTOMRIGHT",0,-36) end
     end
+    end)
     self.headerControlsApplying=nil
+    if not ok then error(err,0) end
 end
 
 function S:PositionMinimapRim()
@@ -191,8 +194,9 @@ function S:ApplyMinimapFrame(enabled)
         Minimap:HookScript("OnSizeChanged",function() S:PositionMinimapRim(); S:MinimapHeaderControls(FS:IsModuleEnabled("Map")) end)
         hooksecurefunc(Minimap,"SetScale",function() S:MinimapHeaderControls(FS:IsModuleEnabled("Map")) end)
     end
-    if MinimapCluster and type(MinimapCluster.UpdateMinimapConfig)=="function" and not MinimapCluster.fsSuiteMaskHook then
-        MinimapCluster.fsSuiteMaskHook=true
+    self.minimapMaskHooked=self.minimapMaskHooked or setmetatable({},{__mode="k"})
+    if MinimapCluster and type(MinimapCluster.UpdateMinimapConfig)=="function" and not self.minimapMaskHooked[MinimapCluster] then
+        self.minimapMaskHooked[MinimapCluster]=true
         hooksecurefunc(MinimapCluster,"UpdateMinimapConfig",function()
             if FS.initialized then
                 if InCombatLockdown() then FS.modules.Map.pending=true else S:Minimap() end

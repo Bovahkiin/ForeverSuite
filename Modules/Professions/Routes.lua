@@ -96,16 +96,19 @@ end
 function P:RecipeReferences()
     local catalog=self:LoadProfessionCatalog()
     if not catalog then return end
+    if self.recipeRefCatalog==catalog and self.recipeRefCache then return self.recipeRefCache end
     local found={}
     for _,profession in pairs(catalog.professions) do
         for _,recipe in ipairs(profession.recipes) do found[recipe[1]]=recipe end
     end
+    self.recipeRefCatalog=catalog; self.recipeRefCache=found
     return found
 end
 
 function P:KnownRecipeSource(recipe)
     if not recipe then return end
-    local trainers=trainerDetails(FS.ProfessionCatalog,recipe[9])
+    local catalog=FS.ProfessionCatalog
+    local trainers=catalog and trainerDetails(catalog,recipe[9]) or nil
     if trainers then return "Observed trainers: "..trainers end
     if recipe[7]==1 then return "Client marks this recipe as learned automatically." end
 end
@@ -181,13 +184,18 @@ function P:BuildProfessionRoute(professionID,first,last)
         end
         local cap=math.min(last,tier*75)
         if profession.gathering then
-            for _,stage in ipairs(gathering[professionID]) do
+            local stages=gathering[professionID]
+            if not stages then skill=cap else
+            local advanced=false
+            for _,stage in ipairs(stages) do
                 if skill<stage[1] then
                     local nextSkill=math.min(cap,stage[1])
                     row(("%d–%d | %s"):format(skill,nextSkill,stage[2]))
-                    skill=nextSkill
+                    skill=nextSkill; advanced=true
                     break
                 end
+            end
+            if not advanced then skill=cap end
             end
         else
             local best,bestPriority,bestColor,bestPrice,bestQuantity
@@ -207,7 +215,8 @@ function P:BuildProfessionRoute(professionID,first,last)
                 finishSegment()
                 segment={recipe=best,color=bestColor,first=skill,crafts=0}
             end
-            local points=best and math.min(best[6],best[5]-skill) or 1
+            local gain=best and math.max(1,best[6] or 1) or 1
+            local points=best and math.max(1,math.min(gain,best[5]-skill)) or 1
             skill=math.min(skill+points,cap)
             segment.last=skill; segment.crafts=segment.crafts+1
         end

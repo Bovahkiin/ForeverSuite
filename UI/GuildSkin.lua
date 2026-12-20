@@ -4,11 +4,14 @@ local tabs={{"ChatTab","Chat"},{"RosterTab","Guild"},{"GuildBenefitsTab","Equipm
 local containers={"CommunitiesList","MemberList","Chat","GuildBenefitsFrame","GuildDetailsFrame","GuildInfoFrame","GuildLogFrame","GuildMemberDetailFrame","EditStreamDialog","NotificationSettingsDialog","RecruitmentDialog"}
 N.guildRows=setmetatable({},{__mode="k"})
 N.guildPending=setmetatable({},{__mode="k"})
+N.guildPanelHooks=setmetatable({},{__mode="k"})
+N.guildStyleHooks=setmetatable({},{__mode="k"})
 
 -- Communities owns its pooled rows, display modes and click handlers. Only
 -- known decoration is removed; unnamed native icon buttons keep their glyphs.
-function N:GuildTree(frame,enabled,depth,decorative,role)
+function N:GuildTree(frame,enabled,depth,decorative,role,root)
     if not frame or frame.fsSuiteStyle or (frame.IsForbidden and frame:IsForbidden()) then return end
+    root=root or frame
     depth=depth or 0; if depth>14 then return end
     if enabled and not frame:IsShown() then return end
     local kind=frame.GetObjectType and frame:GetObjectType()
@@ -17,12 +20,13 @@ function N:GuildTree(frame,enabled,depth,decorative,role)
         if kind=="ScrollingMessageFrame" then self:Font(frame,enabled) else self:NativeFont(frame,enabled) end
     end
     if kind=="Button" or kind=="CheckButton" or kind=="DropdownButton" then
+        if frame.IsProtected and frame:IsProtected() then return end
         if frame.NameFrame and frame.NameFrame.Name then self:GuildRow(frame,enabled)
         elseif role or kind=="DropdownButton" or type(frame.SetupMenu)=="function" or (frame.GetText and frame:GetText()~="") then
             local dropdown=kind=="DropdownButton" or type(frame.SetupMenu)=="function"
             if dropdown then
                 self:Dropdown(frame,enabled)
-            else self:Control(frame,enabled,role) end
+            else self:Control(frame,enabled,role,root) end
         end
     end
     for _,key in ipairs({"Background","Bg","BG","Border","Portrait","PortraitOverlay","TopFiligree","BottomFiligree","Banner","BannerBackground","BackgroundTile","HeaderBackground","HeaderBG","TopBorder","BottomBorder"}) do
@@ -45,7 +49,7 @@ function N:GuildTree(frame,enabled,depth,decorative,role)
     local roles={CloseButton="X",MinimizeButton="-",MaximizeButton="+",ScrollUpButton="^",ScrollDownButton="v"}
     for _,child in ipairs(frame.GetChildren and {frame:GetChildren()} or {}) do
         local glyph; for key,value in pairs(roles) do if child==frame[key] then glyph=value; break end end
-        self:GuildTree(child,enabled,depth+1,decorative or child==frame.NineSlice or child==frame.PortraitContainer or child==frame.PortraitOverlay,glyph)
+        self:GuildTree(child,enabled,depth+1,decorative or child==frame.NineSlice or child==frame.PortraitContainer or child==frame.PortraitOverlay,glyph,root)
     end
 end
 
@@ -92,8 +96,8 @@ function N:Guild(frame,enabled)
         local plate=S:Plate(node); plate:ClearAllPoints(); plate:SetAllPoints(node)
         plate.gold:Hide(); plate.cyan:Hide(); plate:SetShown(enabled)
         self:Surface(plate,enabled)
-        if not node.fsGuildPanelHook then
-            node.fsGuildPanelHook=true
+        if not N.guildPanelHooks[node] then
+            N.guildPanelHooks[node]=true
             node:HookScript("OnShow",function() N:QueueGuildRefresh(frame) end)
         end
     end
@@ -104,7 +108,7 @@ function N:Guild(frame,enabled)
         if tab and not (tab.IsForbidden and tab:IsForbidden()) then
             -- Keep the client's tab chain, spacing and display-mode geometry.
             self:Geometry(tab,false,function() end)
-            self:Control(tab,enabled)
+            self:Control(tab,enabled,nil,frame)
             if not tab.fsGuildIcon then
                 tab.fsGuildIcon=tab:CreateTexture(nil,"OVERLAY")
                 tab.fsGuildIcon.fsSuiteStyle=true; tab.fsGuildIcon.ignoreInLayout=true
@@ -115,8 +119,8 @@ function N:Guild(frame,enabled)
         end
     end
     if frame.GuildMemberDetailFrame and enabled then frame.GuildMemberDetailFrame:SetClampedToScreen(true) end
-    if not frame.fsGuildStyleHooks then
-        frame.fsGuildStyleHooks=true
+    if not N.guildStyleHooks[frame] then
+        N.guildStyleHooks[frame]=true
         if type(frame.SetDisplayMode)=="function" then hooksecurefunc(frame,"SetDisplayMode",function() N:GuildModeChanged(frame) end) end
         if type(frame.UpdateCommunitiesList)=="function" then hooksecurefunc(frame,"UpdateCommunitiesList",function() N:QueueGuildRefresh(frame) end) end
     end

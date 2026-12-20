@@ -218,7 +218,7 @@ function M:UpdatePins()
             count=count+1; local f=self.pinFrames[count]
             if not f then
                 f=FS.HUD:Button(canvas,"+",0,0,20,function() end)
-                f:SetScript("OnClick",function(b)
+                FS.Widgets:ClickOnce(f,function(b)
                     if InCombatLockdown() then return end
                     if IsShiftKeyDown and IsShiftKeyDown() then
                         local E=FS.Extensions; local queue=E:Data().waypointQueue; local pin=self:Data().pins[b.pin]

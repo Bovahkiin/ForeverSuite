@@ -1,6 +1,6 @@
 local _,FS=...
 local T=FS.Tools
-local B=T:Module("Bindings","bindings","Key Bindings","Select an action, click Bind, then press a key. Changes save immediately to your current game binding set.",{}, {"PLAYER_REGEN_DISABLED"})
+local B=T:Module("Bindings","bindings","Key Bindings","Select an action, click Bind, then press a key. Changes save immediately to your current game binding set.",{}, {"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"})
 B.commands={}
 for i=1,12 do B.commands[#B.commands+1]={command="ACTIONBUTTON"..i,label="Main bar "..i} end
 for bar=1,7 do for i=1,12 do B.commands[#B.commands+1]={command="MULTIACTIONBAR"..bar.."BUTTON"..i,label="Extra bar "..bar.." - "..i} end end
@@ -28,16 +28,25 @@ function B:Build()
 end
 function B:StopCapture(deferPropagation)
     self.capturing=nil
+    local function restorePropagation(frame)
+        if not (frame and frame.SetPropagateKeyboardInput) then return end
+        if InCombatLockdown() then
+            self.pendingPropagate=self.pendingPropagate or {}
+            self.pendingPropagate[frame]=true
+            return
+        end
+        frame:SetPropagateKeyboardInput(true)
+    end
     local function release(frame)
         if not frame then return end
-        frame:EnableKeyboard(false)
+        if not InCombatLockdown() or not (frame.IsProtected and frame:IsProtected()) then
+            frame:EnableKeyboard(false)
+        end
         if frame.SetPropagateKeyboardInput then
             if deferPropagation then
-                C_Timer.After(0,function()
-                    if frame.SetPropagateKeyboardInput then frame:SetPropagateKeyboardInput(true) end
-                end)
+                C_Timer.After(0,function() restorePropagation(frame) end)
             else
-                frame:SetPropagateKeyboardInput(true)
+                restorePropagation(frame)
             end
         end
     end
@@ -120,7 +129,18 @@ function B:BeginCapture()
     self.capturing=self.selected.command; self.capture:Show(); self.capture:EnableKeyboard(true)
     if self.capture.SetPropagateKeyboardInput then self.capture:SetPropagateKeyboardInput(false) end
 end
-function B:Event()
+function B:Event(event)
+    if event=="PLAYER_REGEN_ENABLED" then
+        local pending=self.pendingPropagate
+        if pending and not InCombatLockdown() then
+            self.pendingPropagate=nil
+            for frame in pairs(pending) do
+                if frame.SetPropagateKeyboardInput then frame:SetPropagateKeyboardInput(true) end
+                if frame.EnableKeyboard and not self.capturing then frame:EnableKeyboard(false) end
+            end
+        end
+        return
+    end
     self:StopCapture()
     if self.quick then self.quick:Hide() end
 end

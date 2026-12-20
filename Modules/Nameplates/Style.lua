@@ -75,11 +75,9 @@ function N:CreateExtras(f)
     f.quest:SetTextColor(1,.82,0); f.quest:SetJustifyH("CENTER"); f.quest:Hide()
     f.auraAnchor=CreateFrame("Frame",nil,f); f.auraAnchor:EnableMouse(false)
     f.cast.icon=f.cast:CreateTexture(nil,"ARTWORK"); f.cast.icon:Hide()
-    f.cast.time=H:Label(f.cast,"",0,0,48); f.cast.time:SetJustifyH("RIGHT")
-    f.cast:HookScript("OnUpdate",function(bar)
-        if not bar.fsShowTime or not bar.fsEnd then bar.time:SetText(""); return end
-        bar.time:SetText(string.format("%.1fs",math.max(0,bar.fsEnd/1000-GetTime())))
-    end)
+    f.cast.fsIsNameplate=true
+    if not f.cast.time then f.cast.time=H:Label(f.cast,"",0,0,48) end
+    f.cast.time:SetWidth(48); f.cast.time:SetJustifyH("RIGHT")
 end
 function N:PartPoint(region,owner,key,relative,db)
     local p=db.positions[key]; region:ClearAllPoints(); region:SetPoint("TOPLEFT",owner,relative or "TOPLEFT",p.x,p.y)
@@ -155,7 +153,10 @@ function N:CastAppearance(f,unit,db)
     if not name then name,_,icon,_,ending,_,locked=FS.Tools:Call(UnitChannelInfo,unit) end
     local color=self.colors[locked and "Gray" or db.castColor]; bar:SetStatusBarColor(unpack(color))
     if H:Safe(icon) and icon and db.castIcon then bar.icon:SetTexture(icon); bar.icon:Show() end
-    if H:Safe(ending) and type(ending)=="number" then bar.fsEnd=ending end
+    if H:Safe(ending) and type(ending)=="number" then
+        bar.fsEnd=ending
+        if bar.fsShowTime then bar.time:SetText(string.format("%.1fs",math.max(0,ending/1000-GetTime()))) end
+    end
 end
 function N:ApplyPreset(name)
     if InCombatLockdown() then FS:Print("Leave combat to change the nameplate design."); return end

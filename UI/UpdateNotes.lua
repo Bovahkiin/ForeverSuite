@@ -1,5 +1,11 @@
 local _,FS=...
 FS.patchNotes={
+    {version="1.0.26",lines={
+        "Control Center buttons, settings rows and module cards now respond reliably on the first click without double-triggering.",
+        "Fixed combat action-blocked errors in key bindings, native frame mouse hooks and docked context windows.",
+        "Fixed Auction House scan indexing, raid frame power text overlap, Loot Feed combat filter recovery, Gear Advisor comparison tooltips and Deposit materials safety.",
+        "Hardened profile imports, read-only database protection, built-in client font usage and release packaging.",
+    }},
     {version="1.0.25",lines={
         "New Control Center with a sidebar: Tools, Settings, Modules and Profiles each scroll, and search filters tools and modules together.",
         "Layout Presets has a more detailed preview and can apply the Edit Mode action bar layout.",

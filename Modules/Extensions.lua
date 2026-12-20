@@ -76,13 +76,19 @@ function N:SettingsChanged() self.ruleCache=setmetatable({},{__mode='k'}); retur
 local cast=N.CastAppearance
 function N:CastAppearance(frame,unit,db)
     cast(self,frame,unit,db)
-    if not frame.cast:IsShown() then return end
-    local info={T:Call(UnitCastingInfo,unit)}; local id=info[9]
-    if not info[1] then info={T:Call(UnitChannelInfo,unit)}; id=info[8] end
+    if not frame.cast:IsShown() then frame.fsImportantCastKey=nil; return end
+    local info={T:Call(UnitCastingInfo,unit)}; local id=info[9]; local startMS=info[4]
+    if not info[1] then info={T:Call(UnitChannelInfo,unit)}; id=info[8]; startMS=info[4] end
     if T:Number(id) and E:Data().importantSpells[id] then
         frame.cast:SetStatusBarColor(1,.55,.08)
         local text=T:Text(frame.cast.label:GetText()); if text~="" and text:sub(1,2)~="! " then frame.cast.label:SetText('! '..text) end
-        E:Alert("Important cast")
+        local key=tostring(unit)..":"..tostring(id)..":"..tostring(T:Number(startMS) and startMS or "")
+        if frame.fsImportantCastKey~=key then
+            frame.fsImportantCastKey=key
+            E:Alert("Important cast")
+        end
+    else
+        frame.fsImportantCastKey=nil
     end
 end
 local health=N.HealthColor
@@ -102,11 +108,14 @@ end
 function E:Highlight(message)
     if T:Text(message)=="" then return message,false end
     local words=self:Data().keywords
+    if #words==0 then return message,false end
+    local lowered={}
+    for i,word in ipairs(words) do lowered[i]=word:lower() end
     local function plain(segment)
         local lower=segment:lower(); local out={}; local at=1; local found=false
         while at<=#segment do
             local first,last
-            for _,word in ipairs(words) do local a,b=lower:find(word:lower(),at,true); if a and (not first or a<first or (a==first and b>last)) then first,last=a,b end end
+            for _,word in ipairs(lowered) do local a,b=lower:find(word,at,true); if a and (not first or a<first or (a==first and b>last)) then first,last=a,b end end
             if not first then out[#out+1]=segment:sub(at); break end
             found=true; out[#out+1]=segment:sub(at,first-1); out[#out+1]='|cffffce52'..segment:sub(first,last)..'|r'; at=last+1
         end

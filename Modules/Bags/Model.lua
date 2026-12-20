@@ -349,14 +349,17 @@ function B:DepositMaterials()
     if not FS:IsModuleEnabled("Bags") then return 0,"Bags are disabled." end
     local bank=FS.modules.Bank
     if not bank or not bank.open then return 0,"Open a bank first." end
+    if _G.BankFrame and _G.BankFrame.IsShown and not _G.BankFrame:IsShown() then return 0,"Open a bank first." end
+    if _G.MerchantFrame and _G.MerchantFrame.IsShown and _G.MerchantFrame:IsShown() then return 0,"Close the merchant first." end
+    if type(CursorHasItem)=="function" and CursorHasItem() then return 0,"Put down the item on your cursor first." end
     if InCombatLockdown() then return 0,"Leave combat to deposit." end
     local moved=0
     for bag=0,V:BagLimit() do
         for slot=1,(C_Container.GetContainerNumSlots(bag) or 0) do
             local item=V:ReadItem(bag,slot)
-            -- Only real crafting materials: Reagent (5) and Trade Goods (7). Miscellaneous (15)
-            -- is excluded because it also holds things like totems, and "Totem" names are skipped.
-            local craft=item and (item.classID==5 or item.classID==7) and not (item.name or ""):find("Totem")
+            -- Deposit Trade Goods (7), skipping Totems. Class spell reagents (classID 5,
+            -- e.g. Ankhs, Runes, Sacred Candles) and Miscellaneous (15) stay in your bags.
+            local craft=item and item.classID==7 and not (item.name or ""):find("Totem")
             if craft and not item.locked and not item.quest then
                 C_Container.UseContainerItem(bag,slot); moved=moved+1
                 if moved>=80 then return moved,"Deposited 80 stacks. Click again for more." end

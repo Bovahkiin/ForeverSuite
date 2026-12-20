@@ -10,6 +10,7 @@ Thumbs.db
 # Keep local development exports, logs and cached dependencies on this PC.
 /work/*
 !/work/check_vendor.py
+!/work/check_beginner.lua
 !/work/check_talents.lua
 !/work/check_111.lua
 !/work/check_context.lua

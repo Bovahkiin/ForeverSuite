@@ -1,5 +1,5 @@
 local _,FS=...
-local S={plates={},native={}}; FS.Style=S
+local S={plates=setmetatable({},{__mode="k"}),native=setmetatable({},{__mode="k"})}; FS.Style=S
 local H=FS.HUD
 function S:Plate(owner,kind)
     -- ResizeLayoutMixin measures visible children AND regions. Decorative
@@ -83,8 +83,9 @@ function S:Minimap()
     if not self.minimap then
         local f=CreateFrame("Frame",nil,Minimap,"BackdropTemplate"); f.ignoreInLayout=true; self.minimap=f; f.fsFontModule="Map"; H:Skin(f); f:EnableMouse(false)
         f:SetHeight(24); f:SetPoint("TOPLEFT",Minimap,"TOPLEFT",-4,28); f:SetPoint("TOPRIGHT",Minimap,"TOPRIGHT",4,28)
-        f.zone=H:Label(f,"",8,-5,100); f.zone:SetPoint("RIGHT",f,"RIGHT",-8,0); f.zone:SetHeight(16); f.zone:SetJustifyH("CENTER"); f.zone:SetFont("Interface\\AddOns\\ForeverSuite\\Assets\\Arial-Bold.ttf",12,"")
-        FS.Typography.regions[f.zone].path="Interface\\AddOns\\ForeverSuite\\Assets\\Arial-Bold.ttf"; FS:ApplyFont(f.zone,12,"")
+        local boldFont=(FS.Typography and FS.Typography.boldFont) or "Fonts\\FRIZQT__.TTF"
+        f.zone=H:Label(f,"",8,-5,100); f.zone:SetPoint("RIGHT",f,"RIGHT",-8,0); f.zone:SetHeight(16); f.zone:SetJustifyH("CENTER"); f.zone:SetFont(boldFont,12,"")
+        FS.Typography.regions[f.zone].path=boldFont; FS:ApplyFont(f.zone,12,"")
         f.time=H:Label(f,"",0,-5,40); f.time:SetPoint("TOPRIGHT",-4,-5); f.time:SetJustifyH("RIGHT")
         f:SetBackdropColor(.018,.027,.038,.92); f:SetBackdropBorderColor(.95,.68,.24,.6)
     end
@@ -103,12 +104,14 @@ function S:Minimap()
     self:ApplyMinimapFrame(enabled)
 end
 function S:CoordinateDuplicates(hidden)
-    self.coordinateDuplicates=self.coordinateDuplicates or {}
+    self.coordinateDuplicates=self.coordinateDuplicates or setmetatable({},{__mode="k"})
     local function remember(region)
         if not region or self.coordinateDuplicates[region] then return end
         local state={alpha=region:GetAlpha(),hidden=false}; self.coordinateDuplicates[region]=state
         hooksecurefunc(region,"SetAlpha",function(r)
-            if state.hidden and not state.setting then state.setting=true; r:SetAlpha(0); state.setting=false end
+            if state.hidden and not state.setting and not (InCombatLockdown() and r.IsProtected and r:IsProtected()) then
+                state.setting=true; r:SetAlpha(0); state.setting=false
+            end
         end)
     end
     remember(_G._EBS_CoordFrame)
@@ -193,13 +196,11 @@ function S:Chat()
             plate.gold:SetColorTexture(color[1],color[2],color[3],.8)
             plate.cyan:SetColorTexture(color[1],color[2],color[3],.65)
             self:NativeFonts(f,enabled,nil,data.fontSize,flags); C:FrameOptions(f,enabled)
-            for _,part in ipairs({"Background","ButtonFrame"}) do
-                local r=f[part]; if r and r.GetAlpha and part=="Background" then self:NativeRegion(r,panels) end
-            end
+            if f.Background and f.Background.GetAlpha then self:NativeRegion(f.Background,panels) end
             self:NativeFonts(_G["ChatFrame"..i.."Tab"],enabled,nil,data.fontSize,flags); self:NativeFonts(_G["ChatFrame"..i.."EditBox"],enabled,nil,data.fontSize,flags)
             local tab=_G["ChatFrame"..i.."Tab"]; if tab then
                 if enabled and FS.NativeWindows then
-                    for _,region in ipairs(tab:GetRegions()) do
+                    for _,region in ipairs({tab:GetRegions()}) do
                         if region.GetFont then
                             FS:ReleaseFont(region); local path,size,outline=region:GetFont()
                             region:SetFont(path,math.min(size or 12,12),outline)
@@ -266,7 +267,7 @@ function S:IconArt(region,enabled)
         hooksecurefunc(region,"Show",function(r)
             if state.setting then return end
             state.shown=true
-            if state.enabled then state.setting=true; r:Hide(); state.setting=false end
+            if state.enabled and not (InCombatLockdown() and r.IsProtected and r:IsProtected()) then state.setting=true; r:Hide(); state.setting=false end
         end)
         hooksecurefunc(region,"Hide",function()
             if not state.setting then state.shown=false end
@@ -274,7 +275,7 @@ function S:IconArt(region,enabled)
         hooksecurefunc(region,"SetShown",function(r,shown)
             if state.setting then return end
             state.shown=shown and true or false
-            if state.enabled and shown then state.setting=true; r:Hide(); state.setting=false end
+            if state.enabled and shown and not (InCombatLockdown() and r.IsProtected and r:IsProtected()) then state.setting=true; r:Hide(); state.setting=false end
         end)
     end
     state.enabled=enabled; state.setting=true
@@ -283,7 +284,7 @@ function S:IconArt(region,enabled)
 end
 function S:ChatButtons(enabled,color,opacity)
     if InCombatLockdown() or not FS.NativeWindows then return end
-    local N=FS.NativeWindows; self.chatButtons=self.chatButtons or {}
+    local N=FS.NativeWindows; self.chatButtons=self.chatButtons or setmetatable({},{__mode="k"})
     for _,definition in ipairs({{"QuickJoinToastButton","Social"},{"ChatFrameChannelButton","Speaker"},{"ChatFrameMenuButton","Chat"}}) do
         local button=_G[definition[1]]
         if button and not (button.IsForbidden and button:IsForbidden()) then

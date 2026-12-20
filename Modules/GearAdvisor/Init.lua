@@ -352,6 +352,11 @@ function G:Tooltip(tooltip)
     local _,link=T:Call(tooltip.GetItem,tooltip)
     if type(link)~='string' or tooltip.fsAdvisorLink==link then return end
     local row=self:Compare(link); if not row then return end
+    if tooltip.IsForbidden and tooltip:IsForbidden() then return end
+    if not tooltip.fsAdvisorClearHook and tooltip.HasScript and tooltip:HasScript('OnTooltipCleared') then
+        tooltip.fsAdvisorClearHook=true
+        tooltip:HookScript('OnTooltipCleared',function(t) t.fsAdvisorLink=nil end)
+    end
     tooltip.fsAdvisorLink=link
     local _,scale=self:Weights()
     tooltip:AddLine('ForeverSuite '..scale..': '..string.format('%.1f points',row.score),.71,.87,.49)
@@ -367,7 +372,12 @@ function G:InstallTooltip()
         GameTooltip:HookScript('OnTooltipSetItem',function(t) self:Tooltip(t) end)
     else return end
     self.tooltipInstalled=true
-    for _,tip in ipairs({GameTooltip,ItemRefTooltip}) do tip:HookScript('OnTooltipCleared',function(t) t.fsAdvisorLink=nil end) end
+    for _,tip in ipairs({GameTooltip,ItemRefTooltip,ShoppingTooltip1,ShoppingTooltip2}) do
+        if tip and tip.HasScript and tip:HasScript('OnTooltipCleared') and not tip.fsAdvisorClearHook then
+            tip.fsAdvisorClearHook=true
+            tip:HookScript('OnTooltipCleared',function(t) t.fsAdvisorLink=nil end)
+        end
+    end
 end
 function G:Apply() self:InstallTooltip() end
 function G:Event(event,id,success)

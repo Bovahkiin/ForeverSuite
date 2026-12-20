@@ -27,6 +27,10 @@ end
 
 function P:Capture(label)
     local T=FS.Tools
+    if type(label)~="string" then
+        FS:Print("Use a short label, e.g. /fs perf Busy city.")
+        return
+    end
     label=label:match("^%s*(.-)%s*$")
     if label=="" or #label>48 or label:find("[%c|]") then
         FS:Print("Use a short label, e.g. /fs perf Busy city.")

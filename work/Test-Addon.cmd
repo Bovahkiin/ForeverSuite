@@ -13,7 +13,14 @@ if not defined FS_RUN (
     exit /b 1
 )
 echo Testing ForeverSuite without starting World of Warcraft...
+%FS_RUN% "work\build_github_release.py" --check
+if not "%ERRORLEVEL%"=="0" goto :failed
+%FS_RUN% "work\check_release_pipeline.py"
+if not "%ERRORLEVEL%"=="0" goto :failed
+%FS_RUN% "work\check_removed_features.py" --strict
+if not "%ERRORLEVEL%"=="0" goto :failed
 %FS_RUN% "work\check_vendor.py"
+:failed
 set "FS_TEST_RESULT=%ERRORLEVEL%"
 echo.
 if "%FS_TEST_RESULT%"=="0" (

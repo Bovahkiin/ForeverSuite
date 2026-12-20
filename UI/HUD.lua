@@ -56,11 +56,10 @@ function H:Button(f, value, x, y, width, callback)
     local b = CreateFrame("Button", nil, f, "BackdropTemplate"); self:Skin(b)
     b:EnableMouse(true)
     if b.SetMouseClickEnabled then b:SetMouseClickEnabled(true) end
-    b:RegisterForClicks("LeftButtonUp")
     b:SetSize(width, 30); b:SetPoint("TOPLEFT", x, y)
     if FS.Themes then FS.Themes:Register(b,"Button") end
     local t = b:CreateFontString(nil, "OVERLAY", "ForeverSuiteFontSmall"); t:SetPoint("CENTER"); t:SetWidth(width-12); t:SetHeight(24); b:SetFontString(t)
-    b.fsLabel=t; FS:ApplyFont(t); if FS.Themes then FS.Themes:Font(t) end; b:SetText(value); b:SetScript("OnClick", function(...) return FS:SettingAction(callback,...) end); return b
+    b.fsLabel=t; FS:ApplyFont(t); if FS.Themes then FS.Themes:Font(t) end; b:SetText(value); FS.Widgets:ClickOnce(b, function(...) return FS:SettingAction(callback,...) end); return b
 end
 function H:SetHelp(control,description)
     control.fsHelp=description
@@ -379,7 +378,7 @@ function FS:BindSettings(f,name,refresh)
         f.fsSettingsBound=true
         local elapsed=0
         f:HookScript("OnUpdate",function(_,dt)
-            elapsed=elapsed+dt; if elapsed<.15 then return end; elapsed=0
+            elapsed=elapsed+dt; if elapsed<.5 then return end; elapsed=0
             if f:IsShown() and not InCombatLockdown() and f.fsSettingsSignature~=FS:SettingsSignature(f) then
                 FS:ThemeSettings(f,f.fsSettingsName); f.fsSettingsSignature=FS:SettingsSignature(f)
             end
@@ -389,7 +388,7 @@ function FS:BindSettings(f,name,refresh)
     local back = f.back or (f.fsForm and f.fsForm.back)
     if back then
         back:SetText("Back to Control Center")
-        back:SetScript("OnClick",function() f:Hide(); FS:ShowConfig() end)
+        FS.Widgets:ClickOnce(back, function() f:Hide(); FS:ShowConfig() end)
     end
     f.fsSettingsSignature=self:SettingsSignature(f)
     GameTooltip:Hide()

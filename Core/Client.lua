@@ -39,7 +39,7 @@ end
 -- taint later-loaded Blizzard UI modules which register Escape handlers.
 local staticPopupDialogs=_G.StaticPopupDialogs
 if type(staticPopupDialogs)=="table" then
-    staticPopupDialogs["FORESUITE_RELOAD"]={
+    staticPopupDialogs["FOREVERSUITE_RELOAD"]={
         text="ForeverSuite needs to reload the interface to finish. Reload now?",
         button1=YES, button2=NO, timeout=0, whileDead=true, hideOnEscape=true, preferredIndex=3,
         OnAccept=function() ReloadUI() end,
@@ -48,8 +48,8 @@ end
 -- The confirmation exists in the game client. Where it does not (test harness), reload directly.
 function FS:RequestReload()
     local dialogs=_G.StaticPopupDialogs
-    if type(_G.StaticPopup_Show)=="function" and type(dialogs)=="table" and dialogs["FORESUITE_RELOAD"] then
-        _G.StaticPopup_Show("FORESUITE_RELOAD")
+    if type(_G.StaticPopup_Show)=="function" and type(dialogs)=="table" and dialogs["FOREVERSUITE_RELOAD"] then
+        _G.StaticPopup_Show("FOREVERSUITE_RELOAD")
     else ReloadUI() end
 end
 
@@ -88,9 +88,12 @@ function FS:ShowDiagnostics()
         f.box:SetFontObject(GameFontHighlightSmall); f.box:SetWidth(520); f.box:SetPoint("TOPLEFT",16,-44)
         f.box:SetScript("OnEscapePressed",function() f:Hide() end)
         f.close=H:Button(f,"Close",16,-322,120,function() f:Hide() end)
+        UISpecialFrames[#UISpecialFrames+1]="ForeverSuiteDiagnostics"
         self.diagWindow=f
     end
-    f.box:SetText(table.concat(lines,"\n")); f.box:HighlightText(); f.box:SetFocus(); f:Show()
+    f.box:SetText(table.concat(lines,"\n")); f.box:HighlightText()
+    if not InCombatLockdown() then f.box:SetFocus() end
+    f:Show()
     self:Print("Diagnostics window opened. Copy the text from there.")
 end
 function FS:ClientStatusLines()
@@ -128,12 +131,16 @@ function FS:SupportReport()
     end
     lines[#lines+1]=""
     lines[#lines+1]="Navigation and nameplate providers enabled"
-    for _,category in ipairs({"waypoints","nameplates"}) do
-        local active={}
-        for _,provider in ipairs(self.Compatibility:Candidates(category)) do
-            if provider.active then active[#active+1]=provider.label end
+    if self.db and self.Compatibility then
+        for _,category in ipairs({"waypoints","nameplates"}) do
+            local active={}
+            for _,provider in ipairs(self.Compatibility:Candidates(category)) do
+                if provider.active then active[#active+1]=provider.label end
+            end
+            lines[#lines+1]=category..": "..(#active>0 and table.concat(active,", ") or "None")
         end
-        lines[#lines+1]=category..": "..(#active>0 and table.concat(active,", ") or "None")
+    else
+        lines[#lines+1]="unavailable before initialization"
     end
     local errors=self.runtimeErrors or {}
     lines[#lines+1]=""
