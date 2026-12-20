@@ -62,18 +62,28 @@ function U:CreateGroup(kind,count)
     header:SetSize(kind=="party" and 180 or 552,kind=="party" and 256 or 272)
     for i=1,count do
         local unit=kind..i; local f=self:CreateUnit(unit); f:SetParent(header); f.portrait:SetAlpha(0)
-        if kind=="party" then self:ApplyCompactStyle(f) end
+        self:ApplyCompactStyle(f)
         local raid=kind=="raid"; local width=raid and 108 or 176; local left=4; local nameLeft=(kind=="party") and 22 or 4
-        f:SetSize(width,raid and 32 or 50)
-        f.health:ClearAllPoints(); f.health:SetPoint("TOPLEFT",left,-4); f.health:SetSize(width-left-4,raid and 23 or 34)
-        f.name:SetWidth(width-16); f.value:SetWidth(width-16); FS:ApplyFont(f.name,raid and 10 or 12); FS:ApplyFont(f.value,raid and 9 or 11)
-        f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",nameLeft,-2); f.value:ClearAllPoints(); f.value:SetPoint("BOTTOMRIGHT",-4,1)
-        f.power:ClearAllPoints(); f.power:SetPoint("TOPLEFT",left,raid and -28 or -39); f.power:SetSize(width-left-4,raid and 2 or 10)
-        if raid and f.powerValue then f.powerValue:Hide() end
-        if kind=="party" then
+        f.raid=raid
+        f:SetSize(width,raid and 34 or 50)
+        f.health:ClearAllPoints(); f.health:SetPoint("TOPLEFT",left,raid and -3 or -4); f.health:SetSize(width-left-4,raid and 25 or 34)
+        f.name:SetWidth(width-(raid and 38 or 16)); f.value:SetWidth(width-16)
+        FS:ApplyFont(f.name,raid and 10 or 12); FS:ApplyFont(f.value,raid and 8 or 11)
+        if f.name.SetMaxLines then f.name:SetMaxLines(1) end
+        f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",f.health,"TOPLEFT",nameLeft,-2)
+        if raid then
+            f.percent:ClearAllPoints(); f.percent:SetPoint("TOPRIGHT",f.health,"TOPRIGHT",-3,-2); f.percent:SetWidth(34); FS:ApplyFont(f.percent,10,"OUTLINE")
+            f.value:ClearAllPoints(); f.value:SetPoint("BOTTOMRIGHT",f.health,"BOTTOMRIGHT",-3,2); f.value:SetJustifyH("RIGHT")
+            f.roleIcon=f.health:CreateTexture(nil,"OVERLAY"); f.roleIcon:SetSize(12,12); f.roleIcon:SetPoint("TOPLEFT",f.health,"TOPLEFT",3,-3); f.roleIcon:Hide()
+            f.roleNameOffset=4; f.roleIconStep=13
+        else
+            f.value:ClearAllPoints(); f.value:SetPoint("BOTTOMRIGHT",-4,1)
             f.classIcon=f:CreateTexture(nil,"ARTWORK"); f.classIcon:SetSize(18,18); f.classIcon:SetPoint("TOPLEFT",f,"TOPLEFT",5,-7)
             f.roleIcon=f.health:CreateTexture(nil,"OVERLAY"); f.roleIcon:SetSize(14,14); f.roleIcon:SetPoint("TOPLEFT",f.health,"TOPLEFT",22,-4); f.roleIcon:Hide()
+            f.roleNameOffset=22; f.roleIconStep=16
         end
+        f.power:ClearAllPoints(); f.power:SetPoint("TOPLEFT",left,raid and -29 or -39); f.power:SetSize(width-left-4,raid and 2 or 10)
+        if raid and f.powerValue then f.powerValue:Hide() end
         f.cast:SetSize(width,10); f.cast.label:SetWidth(width-10); FS:ApplyFont(f.cast.label,9)
     end
 end
@@ -164,6 +174,7 @@ function U:Initialize()
             end
             if event=="PLAYER_ROLES_ASSIGNED" then
                 for i=1,4 do self:RefreshUnit("party"..i) end
+                for i=1,40 do self:RefreshUnit("raid"..i) end
                 return
             end
             if event=="PLAYER_FOCUS_CHANGED" then self:RefreshUnit("focus"); return end

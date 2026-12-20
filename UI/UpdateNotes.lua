@@ -1,5 +1,12 @@
 local _,FS=...
 FS.patchNotes={
+    {version="1.0.27",lines={
+        "Raid frames now use the compact unit frame style with health percentage, compact value, thin power bar and tank, healer and DPS role icons.",
+        "Added Reputation Tracker with standings filters, DataHub snapshots and alt snapshot browsing.",
+        "Added Legacy Challenges (Achievement Tracker) with category/progress filters, criteria details and DataHub summaries.",
+        "Added localisation foundation (FS:RegisterLocale, FS:Tr, automatic enUS fallback) and extracted Control Center strings.",
+        "Improved map navigation, quest pin caching, background bag updates and UI navigation performance, and restored full Bags layout tests.",
+    }},
     {version="1.0.26",lines={
         "Player frame shows a theme-styled rested icon, party frames show tank, healer and DPS role icons, and Deposit materials also works at the guild bank.",
         "Compact auction price cache (DataHub v2) stores one number per item with one scan timestamp to reduce memory and SavedVariables size.",

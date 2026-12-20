@@ -2,9 +2,7 @@
 
 ## Technical follow-ups
 
-- **Restore Bags layout tests.** Tests for Quartermaster and the storage layouts were removed with the bank window and need rewriting against the Bags code alone.
-- **Raid frames in the new style.** Apply the compact look to the raid grid.
-- **Localisation.** About 2,400 English strings sit in the code; extract them before translating.
+- **Localisation.** Core localisation helpers (`FS:RegisterLocale`, `FS:Tr`, `GetLocale()` fallback) and Control Center strings are extracted; extract the remaining module strings before translating.
 
 ## Highest priority
 
@@ -18,8 +16,6 @@
 
 | Feature | Scope |
 | --- | --- |
-| Achievement Tracker | Track the Forever Legacy Challenges the client makes available, with progress and completion filters. |
-| Reputation Tracker | Track standings, rank progress, and watched factions. Show saved snapshots when viewing another character. |
 | Statistics Dashboard | Show recorded character and account activity, with date and character filters where data is available. |
 | Guild Tools expansion | Build on member favorites and private notes with shared guild tools where appropriate. |
 
@@ -34,8 +30,8 @@
 
 ## Build order
 
-1. Complete the remaining technical follow-ups (Bags layout tests, compact raid frames, and string extraction for localisation).
-2. Extend DataHub and Alt Tracker with Achievement Tracker, Reputation Tracker, and Statistics Dashboard views.
+1. Finish extracting remaining module strings for localisation.
+2. Extend DataHub and Alt Tracker with the Statistics Dashboard and guild tools expansion.
 3. Build online sharing and extensibility (Plugin API, online preset/theme repositories, and guild profile sharing).
 
 ---

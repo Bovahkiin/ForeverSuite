@@ -5,9 +5,9 @@ B.storageLayouts = { "Vault", "Field Kit", "Quartermaster", "Ledger", "Satchels"
 B.storageDescriptions = {
     Vault = "Categories on the left, with items grouped by type.",
     ["Field Kit"] = "One compact grid with a category filter.",
-    Quartermaster = "View bags and bank together and move selected stacks at a banker.",
+    Quartermaster = "A compact grid built for quick stack management and sorting.",
     Ledger = "Read item names, categories, stack sizes and storage locations in a list.",
-    Satchels = "See each bag or bank tab in its own collapsible section.",
+    Satchels = "See each bag in its own collapsible section.",
 }
 
 function B:StorageLayout()
@@ -534,7 +534,7 @@ function B:PreviewStorage(frame, name, theme)
     local captions = {
         Vault = { "Categories", "Equipment", "Crafting" },
         ["Field Kit"] = { "All items" },
-        Quartermaster = { "Bags", "Bank", "Selected stack" },
+        Quartermaster = { "Bags", "Equipment", "Selected stack" },
         Ledger = { "Item", "Category", "Quantity", "Location" },
         Satchels = { "Backpack", "Linen Bag", "Leather Bag" },
     }

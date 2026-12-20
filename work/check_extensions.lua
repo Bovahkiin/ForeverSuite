@@ -1184,7 +1184,7 @@ local FS,E,W=ExtensionFixture(); W:ShowWindow(); local f=W.window; f.section:Cli
 f.categoryMenu.buttons[12]:Click(); assert(W:Data().view=='Item checklists' and not f.categoryMenu:IsShown())
 f.section:Click(); f.categoryMenu.next:Click(); f.categoryMenu.next:Click()
 assert(f.categoryMenu.page==3 and f.categoryMenu.buttons[#W.views]:IsShown() and not f.categoryMenu.buttons[1]:IsShown())
-f.categoryMenu.buttons[#W.views]:Click(); assert(W:Data().view=='Gear Planner')
+f.categoryMenu.buttons[#W.views]:Click(); assert(W:Data().view=='Legacy Challenges')
 
 -- TEST: Menu avoids a visible damage meter once, preserves separate placements and defers in combat
 ResetTest(); local FS=ForeverSuite; local L=FS.Layout; local A=FS.modules.ActionBars

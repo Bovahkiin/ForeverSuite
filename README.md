@@ -145,7 +145,7 @@ without waiting for a delayed reposition or opening fade.
 | Combat UI | Action bars with mouseover and idle opacity, quick keybind mode, unit frames, nameplates, buffs and cooldown tools. |
 | Inventory | Bags, item favorites, recorded character stock, junk selling, repairs, shopping lists and mail tools. |
 | Maps & quests | Quest tracker, saved pins, waypoint queues, Route Library and gathering-run reports. |
-| Equipment & talents | Gear Advisor, Gear Planner, Gear Wishlist, Talent Advisor, durability tracking and Character Overview. |
+| Equipment & talents | Gear Advisor, Gear Planner, Gear Wishlist, Talent Advisor, durability tracking, Character Overview, Reputation Tracker and Legacy Challenges. |
 | Dungeons & raids | Dungeon & Raid Journal, recorded loot, preparation checklists and private run notes. |
 | Professions | Recipe browsing, crafting plans, material lists, skill-up suggestions, level routes, trainer references and Train all in trainer windows. |
 | Social & profiles | Chat tools, private guild notes, optional group history, profile import/export, backups and settings undo. |

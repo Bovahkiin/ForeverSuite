@@ -5,7 +5,19 @@ local alertCategory={}
 for _,category in ipairs(E.alertCategories) do alertCategory[category]=true end
 local alertDefaults={sound='Silent',channel='SFX',popup=false,history=true}
 local runAlertDefaults={sound='Silent',channel='SFX',popup=true,history=false}
-FS.Text={tools="More tools",apply="Apply",preview="Preview",cancel="Cancel",clear="Clear",back="Back to Control Center",close="Close",previous="Previous",next="Next",enabled="Enabled",disabled="Disabled",unavailable="Unavailable in this client",leaveCombat="Leave combat before changing these settings."}
+local textLocaleKeys={
+    tools="TEXT_TOOLS",apply="TEXT_APPLY",preview="TEXT_PREVIEW",cancel="TEXT_CANCEL",
+    clear="TEXT_CLEAR",back="TEXT_BACK",close="TEXT_CLOSE",previous="TEXT_PREVIOUS",
+    next="TEXT_NEXT",enabled="TEXT_ENABLED",disabled="TEXT_DISABLED",
+    unavailable="TEXT_UNAVAILABLE",leaveCombat="TEXT_LEAVE_COMBAT",
+}
+FS.Text={}
+function FS:SyncTextLocale()
+    for field,key in pairs(textLocaleKeys) do
+        FS.Text[field]=self:Tr(key)
+    end
+end
+FS:SyncTextLocale()
 FS.defaults.extras={palette="Original",nativeWindows=true,keywordsEnabled=false,captureChat=false,trackGroups=false,showPrivateNotes=false,
     discovery={enabled=false,elites=false,portrait=true},preparation={},wishlist={},runNotes={},encounterLoot={},
     keywords={},guildNotes={},guildFavorites={},recentGroups={},checklists={},npcRules={},importantSpells={},settingFavorites={},alerts={},waypointQueue={},contexts={},routes={},routeDetails={},gatheringRuns={}}
@@ -631,6 +643,140 @@ function E:ObservedProfessions()
     table.sort(rows,function(a,b) return a.name<b.name end)
     return rows
 end
+local standingNames={[1]="Hated",[2]="Hostile",[3]="Unfriendly",[4]="Neutral",[5]="Friendly",[6]="Honored",[7]="Revered",[8]="Exalted"}
+E.standingNames=standingNames
+function E:ObservedReputations()
+    local T=FS.Tools
+    local api=C_Reputation
+    local count=T:Call(api and api.GetNumFactions or GetNumFactions)
+    if not T:Number(count) or count<=0 then return nil end
+    local watchedName
+    if api and type(api.GetWatchedFactionData)=="function" then
+        local w=T:Call(api.GetWatchedFactionData)
+        if type(w)=="table" and T:Text(w.name)~="" then watchedName=w.name end
+    elseif type(GetWatchedFactionInfo)=="function" then
+        local w=T:Call(GetWatchedFactionInfo)
+        if T:Text(w)~="" then watchedName=w end
+    end
+    local items,seen={},{}
+    for i=1,math.min(count,500) do
+        local data=api and type(api.GetFactionDataByIndex)=="function" and T:Call(api.GetFactionDataByIndex,i) or nil
+        local name,standing,barMin,barMax,barValue,factionID,isHeader,hasRep,isWatched
+        if type(data)=="table" then
+            name=T:Text(data.name)
+            standing=T:Number(data.reaction) and data.reaction or nil
+            barMin=T:Number(data.currentReactionThreshold) and data.currentReactionThreshold or 0
+            barMax=T:Number(data.nextReactionThreshold) and data.nextReactionThreshold or 0
+            barValue=T:Number(data.currentStanding) and data.currentStanding or 0
+            factionID=T:Number(data.factionID) and data.factionID or nil
+            isHeader=data.isHeader==true; hasRep=data.isHeaderWithRep==true
+            isWatched=data.isWatched==true
+        elseif type(GetFactionInfo)=="function" then
+            local n,_,s,bMin,bMax,bVal,_,_,hdr,_,hRep,isW,_,fid=T:Call(GetFactionInfo,i)
+            name=T:Text(n)
+            standing=T:Number(s) and s or nil
+            barMin=T:Number(bMin) and bMin or 0
+            barMax=T:Number(bMax) and bMax or 0
+            barValue=T:Number(bVal) and bVal or 0
+            factionID=T:Number(fid) and fid or nil
+            isHeader=hdr==true; hasRep=hRep==true; isWatched=isW==true
+        end
+        if name and name~="" and standing and (not isHeader or hasRep) and not seen[name] then
+            seen[name]=true
+            local current=math.max(0,barValue-barMin)
+            local span=math.max(0,barMax-barMin)
+            local watched=isWatched or (watchedName~=nil and name==watchedName)
+            if watched and not watchedName then watchedName=name end
+            items[#items+1]={id=factionID,name=name,standing=standing,value=current,max=span,watched=watched or nil}
+        end
+    end
+    table.sort(items,function(a,b)
+        if (a.watched==true)~=(b.watched==true) then return a.watched==true end
+        return a.name<b.name
+    end)
+    return {items=items,watched=watchedName}
+end
+function E:RecordReputations()
+    if not self:Allowed() then return false,"Leave combat or finish the current vendor action before recording." end
+    if not FS.Hub:Writable() then return false,"Character data is read-only. Update ForeverSuite to record reputations." end
+    local key=self:CharacterKey()
+    if not key then return false,"The current character is unavailable." end
+    local reps=self:ObservedReputations()
+    if not reps or #reps.items==0 then return false,"No readable reputation factions available." end
+    local records=self:StockRecords()
+    local record=type(records[key])=="table" and records[key] or {}
+    local stamp=time and time() or 0
+    FS.Hub:Identify(record,key)
+    record.reputations={items=reps.items,watched=reps.watched,time=stamp}
+    record.time=stamp; records[key]=record; FS.Hub:Trim()
+    return true,"Recorded "..#reps.items.." factions for "..key.."."
+end
+function E:ObservedAchievements()
+    local T=FS.Tools
+    if type(GetCategoryList)~="function" or type(GetCategoryNumAchievements)~="function" or type(GetAchievementInfo)~="function" then
+        return nil
+    end
+    local categories=T:Call(GetCategoryList)
+    if type(categories)~="table" then return nil end
+    local items,seen={},{}
+    local completedCount,totalPoints=0,0
+    for _,catID in ipairs(categories) do
+        if #items>=1000 then break end
+        if T:Number(catID) then
+            local catName=type(GetCategoryInfo)=="function" and T:Text(T:Call(GetCategoryInfo,catID)) or ("Category "..catID)
+            local lowCat=catName:lower()
+            local isLegacy=lowCat:find("legacy",1,true)~=nil or lowCat:find("challenge",1,true)~=nil or lowCat:find("forever",1,true)~=nil
+            local total=T:Call(GetCategoryNumAchievements,catID)
+            if T:Number(total) and total>0 then
+                for i=1,math.min(total,200) do
+                    if #items>=1000 then break end
+                    local id,name,points,completed,_,_,_,description=T:Call(GetAchievementInfo,catID,i)
+                    if T:Number(id) and not seen[id] and T:Text(name)~="" then
+                        seen[id]=true
+                        local pts=T:Number(points) and points or 0
+                        local done=completed==true
+                        local doneCrit,totalCrit=0,0
+                        if type(GetAchievementNumCriteria)=="function" and type(GetAchievementCriteriaInfo)=="function" then
+                            local nc=T:Call(GetAchievementNumCriteria,id)
+                            if T:Number(nc) and nc>0 then
+                                totalCrit=math.min(nc,50)
+                                for ci=1,totalCrit do
+                                    local _,_,cDone=T:Call(GetAchievementCriteriaInfo,id,ci)
+                                    if cDone==true then doneCrit=doneCrit+1 end
+                                end
+                            end
+                        end
+                        if done then completedCount=completedCount+1; totalPoints=totalPoints+pts end
+                        items[#items+1]={id=id,name=name,points=pts,completed=done,category=catName,legacy=isLegacy,
+                            doneCriteria=doneCrit,totalCriteria=totalCrit,description=T:Text(description)}
+                    end
+                end
+            end
+        end
+    end
+    table.sort(items,function(a,b)
+        if a.legacy~=b.legacy then return a.legacy end
+        if a.completed~=b.completed then return not a.completed end
+        if a.category~=b.category then return a.category<b.category end
+        return a.name<b.name
+    end)
+    return {items=items,completed=completedCount,total=#items,points=totalPoints}
+end
+function E:RecordAchievements()
+    if not self:Allowed() then return false,"Leave combat or finish the current vendor action before recording." end
+    if not FS.Hub:Writable() then return false,"Character data is read-only. Update ForeverSuite to record achievements." end
+    local key=self:CharacterKey()
+    if not key then return false,"The current character is unavailable." end
+    local data=self:ObservedAchievements()
+    if not data or data.total==0 then return false,"No readable achievements or Legacy Challenges available." end
+    local records=self:StockRecords()
+    local record=type(records[key])=="table" and records[key] or {}
+    local stamp=time and time() or 0
+    FS.Hub:Identify(record,key)
+    record.achievements={completed=data.completed,total=data.total,points=data.points,time=stamp}
+    record.time=stamp; records[key]=record; FS.Hub:Trim()
+    return true,"Recorded "..data.completed.." / "..data.total.." achievements ("..data.points.." pts) for "..key.."."
+end
 function E:RecordCharacter()
     if not self:Allowed() then return false,"Leave combat or finish the current vendor action before recording." end
     if not FS.Hub:Writable() then return false,"Character data is read-only because it was saved by a newer ForeverSuite version. Update the addon to record characters." end
@@ -643,6 +789,10 @@ function E:RecordCharacter()
     local stamp=time and time() or 0
     local professions=self:ObservedProfessions()
     if professions then record.professions={items=professions,time=stamp} end
+    local reps=self:ObservedReputations()
+    if reps and #reps.items>0 then record.reputations={items=reps.items,watched=reps.watched,time=stamp} end
+    local achs=self:ObservedAchievements()
+    if achs and achs.total>0 then record.achievements={completed=achs.completed,total=achs.total,points=achs.points,time=stamp} end
     local ok,gear=pcall(FS.modules.Gear.Snapshot,FS.modules.Gear)
     local gearRead=ok and type(gear)=="table" and not gear.incomplete and FS.Tools:Number(gear.equipped) and gear.equipped>0 and type(gear.items)=="table"
     if gearRead then
@@ -719,6 +869,12 @@ function E:RememberChange(before)
     end
 end
 local function packResults(...) return select('#',...),{...} end
+function FS:NavigateAction(callback,...)
+    if not callback then return end
+    local count,result=packResults(pcall(callback,...))
+    if not result[1] then error(result[2],0) end
+    if count>1 then return unpack(result,2,count) end
+end
 function FS:SettingAction(callback,...)
     if not callback then return end
     local E=self.Extensions

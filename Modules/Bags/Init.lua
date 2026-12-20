@@ -74,7 +74,11 @@ function B:Initialize()
             return
         end
         if event == "PLAYER_REGEN_ENABLED" then self:InstallNativeHooks() end
-        if event == "BAG_UPDATE_DELAYED" then self:ScanNewItems() end
+        if event == "BAG_UPDATE_DELAYED" then
+            self:ScanNewItems()
+            if self.window and self.window:IsShown() then self:Refresh() end
+            return
+        end
         self:Refresh()
     end)
     self:ScanNewItems()

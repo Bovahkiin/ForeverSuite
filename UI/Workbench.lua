@@ -9,6 +9,8 @@ W.views[#W.views+1]='Run Notes'
 W.views[#W.views+1]='Next steps'
 W.views[#W.views+1]='Profession recommendations'
 W.views[#W.views+1]='Gear Planner'
+W.views[#W.views+1]='Reputation Tracker'
+W.views[#W.views+1]='Legacy Challenges'
 local plannerLevels={0,20,30,40,50,60}
 function W:RefreshOnTick()
     if self:Data().view=='Gear Planner' then return false end
@@ -919,6 +921,77 @@ function W:Build()
         owner='QoL'; labels={'Reset session','Open Leveling','Refresh'}
         local gained,rate,eta=E:XPStats(); rows={row('gained','Session XP gained: '..gained),row('rate',rate and ('XP per hour: '..math.floor(rate)) or 'XP per hour: waiting for observed gains (10 seconds minimum)'),row('eta',eta and ('Estimated minutes to level: '..math.ceil(eta/60)) or 'Time to level: insufficient readable XP data')}
         self.status='Rates use observed XP gains and session time. Reset when starting a new leveling session.'
+    elseif view=='Reputation Tracker' then
+        owner='Character'
+        local filter=self.repFilter or 'All'
+        local sourceLabel=self.repChar and self.repChar or 'Live'
+        labels={'Record snapshot','Filter: '..filter,'Char: '..sourceLabel,'Refresh'}
+        local snap,watchedName,snapTime
+        if self.repChar then
+            local rec=E:StockRecords()[self.repChar]
+            if type(rec)=='table' and type(rec.reputations)=='table' then
+                snap=rec.reputations.items; watchedName=rec.reputations.watched; snapTime=rec.reputations.time
+            end
+        else
+            local live=E:ObservedReputations()
+            if live and #live.items>0 then
+                snap=live.items; watchedName=live.watched
+            else
+                local currentKey=E:CharacterKey()
+                local rec=currentKey and E:StockRecords()[currentKey]
+                if type(rec)=='table' and type(rec.reputations)=='table' then
+                    snap=rec.reputations.items; watchedName=rec.reputations.watched; snapTime=rec.reputations.time
+                end
+            end
+        end
+        for _,item in ipairs(snap or {}) do
+            local standing=E.standingNames[item.standing] or ('Standing '..tostring(item.standing))
+            local isWatched=item.watched==true or (watchedName~=nil and item.name==watchedName)
+            local isExalted=item.standing==8
+            local keep=filter=='All' or (filter=='Watched' and isWatched) or (filter=='Exalted' and isExalted) or (filter=='In progress' and not isExalted)
+            if keep then
+                local progress
+                if isExalted and (not item.max or item.max<=0) then progress='Max'
+                elseif item.max and item.max>0 then
+                    local pct=math.floor(math.max(0,math.min(100,item.value/item.max*100))+.5)
+                    progress=item.value..' / '..item.max..' ('..pct..'%)'
+                else progress=tostring(item.value or 0) end
+                local prefix=isWatched and '[Watched] ' or ''
+                rows[#rows+1]=row('rep:'..tostring(item.id or item.name),prefix..item.name..' | '..standing..' | '..progress,'reputation',{item=item})
+            end
+        end
+        local stampNote=snapTime and snapTime>0 and (' | Saved '..(T:Call(date,'%d %b %H:%M',snapTime) or tostring(snapTime))) or ''
+        self.status=#rows>0 and ('Showing '..#rows..' factions ('..sourceLabel..', '..filter..')'..stampNote..'.')
+            or (self.repChar and ('No saved reputation snapshot for '..self.repChar..'.') or 'No reputation factions matched. Click Record snapshot to save your standings to DataHub.')
+    elseif view=='Legacy Challenges' then
+        owner='ActionBars'
+        local filter=self.achFilter or 'All'
+        labels={'Record snapshot','Filter: '..filter,'Details','Refresh'}
+        local data=E:ObservedAchievements()
+        if data and #data.items>0 then
+            local hasLegacy=false
+            for _,item in ipairs(data.items) do if item.legacy then hasLegacy=true; break end end
+            for _,item in ipairs(data.items) do
+                local keep=filter=='All'
+                    or (filter=='Legacy' and (item.legacy or not hasLegacy))
+                    or (filter=='Completed' and item.completed)
+                    or (filter=='In progress' and not item.completed)
+                if keep then
+                    local badge=item.completed and '[Done] ' or (item.totalCriteria>0 and ('['..item.doneCriteria..'/'..item.totalCriteria..'] ') or '[Open] ')
+                    rows[#rows+1]=row('ach:'..item.id,badge..item.name..' | '..item.category..' | '..item.points..' pts','achievement',{item=item})
+                end
+            end
+            self.status='Showing '..#rows..' entries ('..data.completed..' / '..data.total..' completed, '..data.points..' pts | Filter: '..filter..').'
+        else
+            for key,rec in pairs(E:StockRecords()) do
+                if type(rec)=='table' and type(rec.achievements)=='table' then
+                    local a=rec.achievements
+                    rows[#rows+1]=row('ach-char:'..key,key..' | '..(a.completed or 0)..' / '..(a.total or 0)..' completed | '..(a.points or 0)..' pts','achievement-summary',{char=key,data=a})
+                end
+            end
+            self.status=#rows>0 and 'Showing recorded achievement summaries from DataHub.'
+                or 'No readable Legacy Challenges or achievements exposed on this client.'
+        end
     else
         labels={'Support report','Clear audit','Undo'}
         for i,r in ipairs(E.audit) do rows[#rows+1]=row(i,r.text,'audit') end
@@ -1378,6 +1451,48 @@ function W:Perform(action,text)
         elseif action==2 and r and r.kind=='queue' and r.index>1 then local p=table.remove(d.waypointQueue,r.index); table.insert(d.waypointQueue,r.index-1,p); E.queueActive=false
         elseif action==3 then if r and r.kind=='queue' then table.remove(d.waypointQueue,r.index) end; E.queueActive=false; FS.modules.Map:ClearNavigation() end
     elseif view=='Leveling session' then if action==1 then E:ResetXP() elseif action==2 then FS.modules.QoL:ShowWindow() end
+    elseif view=='Reputation Tracker' then
+        if action==1 then
+            local _,message=E:RecordReputations(); self.status=message
+        elseif action==2 then
+            local order={'All','Watched','Exalted','In progress'}; local nextFilter='All'
+            for i,name in ipairs(order) do if (self.repFilter or 'All')==name then nextFilter=order[i%#order+1]; break end end
+            self.repFilter=nextFilter
+        elseif action==3 then
+            local chars={}
+            for key,rec in pairs(E:StockRecords()) do
+                if type(rec)=='table' and type(rec.reputations)=='table' and type(rec.reputations.items)=='table' and #rec.reputations.items>0 then
+                    chars[#chars+1]=key
+                end
+            end
+            table.sort(chars)
+            if #chars==0 then
+                self.repChar=nil; self.status='No saved character reputation snapshots yet. Click Record snapshot first.'
+            elseif not self.repChar then
+                self.repChar=chars[1]
+            else
+                local idx
+                for i,k in ipairs(chars) do if k==self.repChar then idx=i; break end end
+                self.repChar=(idx and idx<#chars) and chars[idx+1] or nil
+            end
+        end
+    elseif view=='Legacy Challenges' then
+        if action==1 then
+            local _,message=E:RecordAchievements(); self.status=message
+        elseif action==2 then
+            local order={'All','Legacy','In progress','Completed'}; local nextFilter='All'
+            for i,name in ipairs(order) do if (self.achFilter or 'All')==name then nextFilter=order[i%#order+1]; break end end
+            self.achFilter=nextFilter
+        elseif action==3 and r and r.kind=='achievement' and r.item then
+            local item=r.item
+            local lines={
+                item.name,
+                'Category: '..item.category..' | Points: '..item.points,
+                'Status: '..(item.completed and 'Completed' or (item.totalCriteria>0 and (item.doneCriteria..' / '..item.totalCriteria..' criteria complete') or 'In progress')),
+            }
+            if item.description and item.description~='' then lines[#lines+1]=''; lines[#lines+1]=item.description end
+            E:TextDialog('Legacy Challenge details',table.concat(lines,'\n'),true)
+        end
     elseif view=='Maintenance' then if action==1 then E:TextDialog('Support report',FS:SupportReport(),true) elseif action==2 then E.audit={} else E:Undo() end end
 end
 

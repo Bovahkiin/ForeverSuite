@@ -161,16 +161,19 @@ function U:RefreshUnit(unit)
     if f.roleIcon then
         local role=FS.Tools:Call(UnitGroupRolesAssigned,unit)
         local coords=H:Safe(role) and roleCoords[role] or nil
+        local baseOffset=f.roleNameOffset or 22
+        local step=f.roleIconStep or 16
+        local rightReserve=f.raid and 36 or 8
         if coords then
             f.roleIcon:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES")
             f.roleIcon:SetTexCoord(coords[1],coords[2],coords[3],coords[4])
             f.roleIcon:Show()
-            f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",f.health,"TOPLEFT",38,-2)
-            f.name:SetWidth(math.max(40,f.health:GetWidth()-46))
+            f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",f.health,"TOPLEFT",baseOffset+step,-2)
+            f.name:SetWidth(math.max(32,f.health:GetWidth()-baseOffset-step-rightReserve))
         else
             f.roleIcon:Hide()
-            f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",f.health,"TOPLEFT",22,-2)
-            f.name:SetWidth(math.max(40,f.health:GetWidth()-30))
+            f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",f.health,"TOPLEFT",baseOffset,-2)
+            f.name:SetWidth(math.max(32,f.health:GetWidth()-baseOffset-rightReserve))
         end
     end
     local index, token = UnitPowerType(unit)

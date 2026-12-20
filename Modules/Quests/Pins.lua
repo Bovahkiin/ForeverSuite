@@ -112,13 +112,34 @@ function Q:MinimapOffset(p,px,py,width,height,radius,facing)
     if onEdge then x,y=x*.85/length,y*.85/length end
     return x*Minimap:GetWidth()/2,y*Minimap:GetHeight()/2,onEdge
 end
+local function sameLocations(a,b)
+    if a==b then return true end
+    if type(a)~="table" or type(b)~="table" or #a~=#b then return false end
+    for i=1,#a do
+        local x,y=a[i],b[i]
+        local xr,yr=x.row,y.row
+        if x.map~=y.map or x.x~=y.x or x.y~=y.y then return false end
+        if xr~=yr then
+            if not xr or not yr or xr.id~=yr.id or xr.complete~=yr.complete or xr.title~=yr.title or Q:PinIcon(xr)~=Q:PinIcon(yr) then return false end
+            local xo,yo=xr.objectives,yr.objectives
+            if (xo and #xo or 0)~=(yo and #yo or 0) then return false end
+            if xo then for j=1,#xo do if xo[j]~=yo[j] then return false end end end
+        end
+    end
+    return true
+end
 function Q:CachedPinLocations(layer,map)
     self.pinLocations=self.pinLocations or {}
     local cache=self.pinLocations[layer]
     local now=GetTime()
     if not cache or cache.map~=map or now-cache.time>=1 then
-        cache={map=map,time=now,locations=self:QuestLocations(map)}
-        self.pinLocations[layer]=cache
+        local fresh=self:QuestLocations(map)
+        if cache and cache.map==map and sameLocations(cache.locations,fresh) then
+            cache.time=now
+        else
+            cache={map=map,time=now,locations=fresh}
+            self.pinLocations[layer]=cache
+        end
     end
     return cache.locations
 end

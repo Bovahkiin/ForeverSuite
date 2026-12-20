@@ -1,3 +1,12 @@
+# 1.0.27 - 2026-12-20
+
+- Raid frames now use the compact unit frame style with health percentage, compact value, class colors, thin 2px power bar without overlapping power text, and compact tank, healer and DPS role icons.
+- Added **Reputation Tracker** to Tools and DataHub: browse live faction standings with All, Watched, Exalted and In progress filters, record snapshots to DataHub, and switch between saved alt snapshots.
+- Added **Legacy Challenges** (Achievement Tracker) to Tools and DataHub: browse available client achievements and Forever Legacy Challenges with Legacy, In progress and Completed filters, criteria progress, details view, and saved account summaries.
+- Added localisation foundation (`FS:RegisterLocale`, `FS:Tr`, `GetLocale()` detection with automatic `enUS` fallback) and extracted Control Center strings to `Localization/enUS.lua`.
+- Performance pass: reused map navigation vectors and cached arrival deltas, skipped redundant quest pin re-clustering when pin coordinates are unchanged, skipped hidden Bags window refreshes on `BAG_UPDATE_DELAYED`, and routed non-mutating UI navigation clicks through lightweight `FS:NavigateAction`.
+- Updated stale Quartermaster and Satchels storage descriptions and restored offline regression coverage for all five Bags storage layouts (`Vault`, `Field Kit`, `Quartermaster`, `Ledger`, `Satchels`).
+
 # 1.0.26 - 2026-12-20
 
 - Player frame now shows a theme-styled rested icon instead of ZZZ text while resting.

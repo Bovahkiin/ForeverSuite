@@ -171,7 +171,10 @@ function FS:InitializeDatabase()
     if self.Typography then self.Typography:Normalize() end
     if simplifyBags then self.db.bags.showEmpty = false end
     self.db.bags.uiVersion = 1
-    self.db.language = "enUS"
+    if not (type(self.db.language) == "string" and self.locales[self.db.language]) then
+        local clientLocale = type(GetLocale) == "function" and GetLocale() or nil
+        self.db.language = (type(clientLocale) == "string" and self.locales[clientLocale]) and clientLocale or "enUS"
+    end
     -- Some modules must be normalized before others, so run those first and
     -- skip them in the general pass below.
     local normalized = {}

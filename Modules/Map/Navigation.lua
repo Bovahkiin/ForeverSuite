@@ -105,8 +105,12 @@ end
 function M:NavigationVector(p)
     local map,px,py=self:Position(); if not map then return end
     if CreateVector2D and C_Map and C_Map.GetWorldPosFromMapPos then
-        local instance,a=T:Call(C_Map.GetWorldPosFromMapPos,map,CreateVector2D(px,py))
-        local other,b=T:Call(C_Map.GetWorldPosFromMapPos,p.map,CreateVector2D(p.x,p.y))
+        local pv=self.posVec
+        if pv and pv.SetXY then pv:SetXY(px,py) else pv=CreateVector2D(px,py); self.posVec=pv end
+        local tv=self.targetVec
+        if tv and tv.SetXY then tv:SetXY(p.x,p.y) else tv=CreateVector2D(p.x,p.y); self.targetVec=tv end
+        local instance,a=T:Call(C_Map.GetWorldPosFromMapPos,map,pv)
+        local other,b=T:Call(C_Map.GetWorldPosFromMapPos,p.map,tv)
         if a and b and instance==other then
             local north,west=T:Call(a.GetXY,a); local tn,tw=T:Call(b.GetXY,b)
             if T:Number(north) and T:Number(west) and T:Number(tn) and T:Number(tw) then return west-tw,tn-north end
@@ -238,13 +242,16 @@ function M:RenderNavigation()
     self.navAppliedSize=db.navSize
     local east,north,distance
     if p then east,north=self:NavigationVector(p) end
+    self.lastNavDest,self.lastNavEast,self.lastNavNorth=p,east,north
     if T:Number(east) and T:Number(north) then distance=math.sqrt(east*east+north*north) end
     local arrived=distance and distance<=db.arrival
     local facing=T:Call(GetPlayerFacing); local color=colors[arrived and "Green" or db.navColor]
     for i,line in ipairs(f.lines) do line:SetVertexColor(unpack(i>3 and colors.Gold or color)); line:SetThickness(i>3 and 1.5 or 2.5) end
     self.navVector=nil
     if distance and distance>0 and T:Number(facing) and not arrived then
-        self.navVector={east=east,north=north,key=tostring(p.questID or p.name)..":"..tostring(p.map)}
+        local v=self.navVectorPool or {}; self.navVectorPool=v
+        v.east,v.north,v.key=east,north,tostring(p.questID or p.name)..":"..tostring(p.map)
+        self.navVector=v
     end
     self:AnimateNavigation()
     self:UpdateTrail()

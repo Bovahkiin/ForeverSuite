@@ -387,8 +387,8 @@ function FS:BindSettings(f,name,refresh)
     self:ThemeSettings(f,name)
     local back = f.back or (f.fsForm and f.fsForm.back)
     if back then
-        back:SetText("Back to Control Center")
-        FS.Widgets:ClickOnce(back, function() f:Hide(); FS:ShowConfig() end)
+        back:SetText(FS.Text and FS.Text.back or "Back to Control Center")
+        FS.Widgets:ClickOnce(back, function() FS:NavigateAction(function() f:Hide(); FS:ShowConfig() end) end)
     end
     f.fsSettingsSignature=self:SettingsSignature(f)
     GameTooltip:Hide()

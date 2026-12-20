@@ -32,6 +32,8 @@ local shortcuts = {
     {"recipes", "Professions", "Browse recipes"},
     {"trainers", "Professions", "Trainer preview", "Check known trainers and the recipes they teach.", "Trainer preview"},
     {"stock", nil, "Alt Tracker", "Review your characters, their gear, professions and bags.", "Alt Tracker", "Character"},
+    {"reputation", nil, "Reputation Tracker", "Track faction standings, watched progress and saved alt snapshots.", "Reputation Tracker", "Character"},
+    {"challenges", nil, "Legacy Challenges", "Track Forever Legacy Challenges and achievements with completion filters.", "Legacy Challenges", "Guide"},
     {"checklists", "Bags", "Item checklists", "Make a checklist and track the items you still need.", "Item checklists"},
     {"buyback", "Vendor", "Buyback", "Review items you can buy back from the current merchant.", "Buyback"},
     {"loot", "Loot", "Loot session", "Review recent drops and the value of your loot.", "Loot session"},

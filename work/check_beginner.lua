@@ -629,3 +629,185 @@ assert(P:UnitPrice(A:Prices(),701)==120 and P:UnitPrice(A:Prices(),702)==nil)
 FS.db.lootFeed.prices='ForeverSuite AH'
 local val,src=F:ItemValue({id=701,link='item:701'}); assert(val==120 and src=='AH')
 local val2=F:ItemValue({id=702,link='item:702'}); assert(val2==nil)
+
+-- TEST: Compact raid frames apply compact style, hide power text and display tank, healer and DPS role icons
+ResetTest(); local FS=ForeverSuite; local U=FS.modules.UnitFrames
+local oldRole=UnitGroupRolesAssigned
+U.groups.raid:Show()
+for i=1,4 do
+    local u='raid'..i
+    TEST.units[u]={name='Raider'..i,class='PRIEST',health=80,maxHealth=100,power=50,maxPower=100}
+    U.frames[u]:Show()
+end
+local roles={raid1='TANK',raid2='HEALER',raid3='DAMAGER',raid4='NONE'}
+UnitGroupRolesAssigned=function(u) return roles[u] or 'NONE' end
+U.events.scripts.OnEvent(U.events,'PLAYER_ROLES_ASSIGNED')
+assert(U.frames.raid1.compact and U.frames.raid1.raid)
+assert(U.frames.raid1.percent:IsShown() and U.frames.raid1.percent.text=='80')
+assert(U.frames.raid1.value:IsShown() and not U.frames.raid1.powerValue:IsShown())
+assert(U.frames.raid1.roleIcon:IsShown() and U.frames.raid2.roleIcon:IsShown() and U.frames.raid3.roleIcon:IsShown() and not U.frames.raid4.roleIcon:IsShown())
+assert(U.frames.raid1.name.point[4]==17 and U.frames.raid3.name.point[4]==17 and U.frames.raid4.name.point[4]==4)
+roles.raid1='NONE'; U.events.scripts.OnEvent(U.events,'PLAYER_ROLES_ASSIGNED')
+assert(not U.frames.raid1.roleIcon:IsShown() and U.frames.raid1.name.point[4]==4)
+UnitGroupRolesAssigned=oldRole
+for i=1,4 do TEST.units['raid'..i]=nil; U.frames['raid'..i]:Hide() end
+U.groups.raid:Hide()
+
+-- TEST: Bags storage layouts Vault, Field Kit, Quartermaster, Ledger and Satchels render cleanly without retired bank copy
+ResetTest(); local FS=ForeverSuite; local B=FS.modules.Bags
+local oldGetInfo=C_Item.GetItemInfo
+local bagItems={
+    [9201]={name='Iron Sword',classID=2,quality=2,price=50},
+    [9202]={name='Healing Potion',classID=0,quality=1,price=10},
+    [9203]={name='Silk Cloth',classID=7,quality=1,price=15},
+}
+for id,d in pairs(bagItems) do TEST.data[id]=d end
+C_Item.GetItemInfo=function(ref)
+    local id=tonumber(ref) or tonumber(tostring(ref):match('item:(%d+)'))
+    local d=bagItems[id]
+    if d then return d.name,'item:'..id,d.quality,1,1,'Type','Sub',20,'',134400,d.price,d.classID,0 end
+    return oldGetInfo(ref)
+end
+AddItem(1,9201,1); AddItem(2,9202,5); AddItem(3,9203,10)
+assert(not B.storageDescriptions.Quartermaster:lower():find('bank',1,true))
+assert(not B.storageDescriptions.Satchels:lower():find('bank',1,true))
+B:ShowWindow()
+local preview=B:CreateStoragePreview(UIParent)
+for _,name in ipairs({'Vault','Field Kit','Quartermaster','Ledger','Satchels'}) do
+    assert(B:SetStorageLayout(name,'bags'))
+    assert(B:StorageLayout()==name)
+    if name=='Field Kit' then assert(B:StorageWidth()<=560)
+    elseif name=='Quartermaster' then assert(B:StorageWidth()<=620)
+    else assert(B:StorageWidth()==(FS.db.bags.width or 820)) end
+    B:PreviewStorage(preview,name)
+    for _,lbl in ipairs(preview.labels) do
+        if lbl:IsShown() then assert(not (lbl.text or ''):lower():find('bank',1,true)) end
+    end
+end
+B:SetStorageLayout('Satchels','bags')
+B.satchelCollapsed=B.satchelCollapsed or {}
+B.satchelCollapsed[0]=true; B:Refresh()
+B.satchelCollapsed[0]=nil; B:Refresh()
+preview:Hide(); B.window:Hide()
+C_Item.GetItemInfo=oldGetInfo
+
+-- TEST: Performance pass reuses nav vectors, caches unchanged quest pin locations, skips hidden bag refresh and keeps NavigateAction side-effect free
+ResetTest(); local FS=ForeverSuite; local M=FS.modules.Map; local Q=FS.modules.Quests; local B=FS.modules.Bags; local E=FS.Extensions
+local oldCreateVec,oldCMap,oldPos,oldCQuestLog,oldTime=CreateVector2D,C_Map,M.Position,C_QuestLog,GetTime
+local created=0
+CreateVector2D=function(x,y)
+    created=created+1
+    return {x=x,y=y,SetXY=function(self,nx,ny) self.x,self.y=nx,ny end,GetXY=function(self) return self.x,self.y end}
+end
+C_Map={GetWorldPosFromMapPos=function(map,vec) return 1,{GetXY=function() return vec.y*1000,vec.x*1000 end} end}
+M.Position=function() return 1411,0.5,0.5 end
+M.posVec,M.targetVec=nil,nil
+local e1,n1=M:NavigationVector({map=1411,x=0.6,y=0.5})
+local e2,n2=M:NavigationVector({map=1411,x=0.7,y=0.5})
+assert(e1 and e2 and created==2 and M.posVec and M.targetVec)
+M.posVec,M.targetVec=nil,nil
+local now=100; GetTime=function() return now end
+Q.byID={[5001]={id=5001,title='Wolf Hunt',complete=false,details={{kind='monster'}},objectives={'0/5 Wolves'}}}
+Q.rows={Q.byID[5001]}
+C_QuestLog={GetQuestsOnMap=function() return {{questID=5001,x=0.4,y=0.6}} end}
+Q.pinLocations=nil
+local loc1=Q:CachedPinLocations('world',1411)
+now=105
+local loc2=Q:CachedPinLocations('world',1411)
+assert(loc1==loc2)
+Q.byID[5001]={id=5001,title='Wolf Hunt',complete=true,details={{kind='monster'}},objectives={'5/5 Wolves'}}
+now=110
+local loc3=Q:CachedPinLocations('world',1411)
+assert(loc3~=loc1)
+local refreshCalls=0
+local oldRefresh=B.Refresh
+B.Refresh=function(self,...) refreshCalls=refreshCalls+1; return oldRefresh(self,...) end
+if B.window then B.window:Hide() end
+B.events.scripts.OnEvent(B.events,'BAG_UPDATE_DELAYED')
+assert(refreshCalls==0)
+B.Refresh=oldRefresh
+E.undo={}
+local a,b,c=FS:NavigateAction(function() return 'ok',nil,42 end)
+assert(a=='ok' and b==nil and c==42 and #E.undo==0)
+CreateVector2D,C_Map,M.Position,C_QuestLog,GetTime=oldCreateVec,oldCMap,oldPos,oldCQuestLog,oldTime
+
+-- TEST: Reputation Tracker displays live standings, filters, records snapshots and switches to alt snapshots
+ResetTest(); local FS=ForeverSuite; local W=FS.Extensions.workbench; local E=FS.Extensions
+local oldCReputation,oldNumFactions,oldFactionInfo,oldWatched=C_Reputation,GetNumFactions,GetFactionInfo,GetWatchedFactionInfo
+local factions={
+    {name='Classic',isHeader=true},
+    {name='Stormwind',standingID=8,barMin=42000,barMax=42000,barValue=42000,isWatched=false,factionID=72},
+    {name='Argent Dawn',standingID=6,barMin=9000,barMax=21000,barValue=15000,isWatched=true,factionID=529},
+}
+C_Reputation=nil
+GetNumFactions=function() return #factions end
+GetFactionInfo=function(i)
+    local f=factions[i]
+    return f.name,'',f.standingID,f.barMin or 0,f.barMax or 0,f.barValue or 0,false,false,f.isHeader,false,false,f.isWatched,false,f.factionID
+end
+GetWatchedFactionInfo=function() return 'Argent Dawn',6,9000,21000,15000,529 end
+W.repFilter='All'; W.repChar=nil; W:Choose('Reputation Tracker')
+assert(#W.rows==2 and W.rows[1].text:find('Argent Dawn',1,true) and W.rows[1].text:find('[Watched]',1,true))
+W:Perform(2); W:Refresh(); assert(W.repFilter=='Watched' and #W.rows==1 and W.rows[1].text:find('Argent Dawn',1,true))
+W:Perform(2); W:Refresh(); assert(W.repFilter=='Exalted' and #W.rows==1 and W.rows[1].text:find('Stormwind',1,true))
+W:Perform(2); W:Refresh(); assert(W.repFilter=='In progress' and #W.rows==1 and W.rows[1].text:find('Argent Dawn',1,true))
+W:Perform(2); W:Refresh(); assert(W.repFilter=='All' and #W.rows==2)
+W:Perform(1); W:Refresh()
+local key=E:CharacterKey()
+assert(FS.Hub:Characters()[key] and FS.Hub:Characters()[key].reputations and #FS.Hub:Characters()[key].reputations.items==2)
+FS.Hub:Characters()['Alt-Realm']={name='Alt',realm='Realm',reputations={time=100,items={{id=509,name='Cenarion Circle',standing=7,value=12000,max=21000,watched=false}}}}
+W:Perform(3); W:Refresh()
+assert(W.repChar~=nil)
+local foundAlt=false
+for _=1,3 do
+    if W.repChar=='Alt-Realm' then foundAlt=true; break end
+    W:Perform(3); W:Refresh()
+end
+assert(foundAlt and #W.rows==1 and W.rows[1].text:find('Cenarion Circle',1,true))
+FS.Hub:Characters()['Alt-Realm']=nil; W.repChar=nil; W.repFilter='All'; W.window:Hide()
+C_Reputation,GetNumFactions,GetFactionInfo,GetWatchedFactionInfo=oldCReputation,oldNumFactions,oldFactionInfo,oldWatched
+
+-- TEST: Legacy Challenges tracker filters achievements, formats criteria progress, opens details and records DataHub summaries
+ResetTest(); local FS=ForeverSuite; local W=FS.Extensions.workbench; local E=FS.Extensions
+local oldCatList,oldCatInfo,oldCatNum,oldAchInfo,oldNumCrit,oldCritInfo=GetCategoryList,GetCategoryInfo,GetCategoryNumAchievements,GetAchievementInfo,GetAchievementNumCriteria,GetAchievementCriteriaInfo
+GetCategoryList=function() return {10,20} end
+GetCategoryInfo=function(id) return id==10 and 'Legacy Challenges' or 'Exploration',-1,0 end
+GetCategoryNumAchievements=function(id) return id==10 and 2 or 1 end
+GetAchievementInfo=function(cat,idx)
+    if cat==10 and idx==1 then return 101,'Iron Challenge',25,false,nil,nil,nil,'Reach level 60 without dying.',0,0,'',false,false end
+    if cat==10 and idx==2 then return 102,'Dungeon Master',10,true,12,20,26,'Clear classic dungeons.',0,0,'',false,false end
+    return 201,'Explore Elwynn',10,true,12,19,26,'Discover Elwynn Forest.',0,0,'',false,false
+end
+GetAchievementNumCriteria=function(id) return id==101 and 2 or 0 end
+GetAchievementCriteriaInfo=function(id,i) return 'Step '..i,0,i==1,i==1 and 1 or 0,1,'',0,0,'',0 end
+W.achFilter='All'; W:Choose('Legacy Challenges')
+assert(#W.rows==3)
+assert(W.rows[1].text:find('Iron Challenge',1,true) and W.rows[1].text:find('[1/2]',1,true))
+W:Perform(2); W:Refresh(); assert(W.achFilter=='Legacy' and #W.rows==2)
+W:Perform(2); W:Refresh(); assert(W.achFilter=='In progress' and #W.rows==1 and W.rows[1].item.id==101)
+W.selected=W.rows[1]; W:Perform(3)
+assert(E.dialog and E.dialog:IsShown() and E.dialog.edit:GetText():find('1 / 2 criteria complete',1,true))
+E.dialog:Hide()
+W:Perform(2); W:Refresh(); assert(W.achFilter=='Completed' and #W.rows==2)
+W:Perform(1); W:Refresh()
+local key=E:CharacterKey()
+assert(FS.Hub:Characters()[key] and FS.Hub:Characters()[key].achievements and FS.Hub:Characters()[key].achievements.completed==2 and FS.Hub:Characters()[key].achievements.points==20)
+W.achFilter='All'; W.window:Hide()
+GetCategoryList,GetCategoryInfo,GetCategoryNumAchievements,GetAchievementInfo,GetAchievementNumCriteria,GetAchievementCriteriaInfo=oldCatList,oldCatInfo,oldCatNum,oldAchInfo,oldNumCrit,oldCritInfo
+
+-- TEST: Localisation foundation registers locales with enUS fallback, formats Tr and detects GetLocale
+ResetTest(); local FS=ForeverSuite
+local oldGetLocale=GetLocale
+FS:RegisterLocale('deDE',{CC_SETUP='Einrichtung',TEXT_BACK='Zurueck',CC_SEARCH_MATCH='Treffer: %d'})
+FS.db.language='deDE'; FS:SelectLocale()
+assert(FS:Tr('CC_SETUP')=='Einrichtung')
+assert(FS:Tr('CC_CREDITS')=='Credits')
+assert(FS:Tr('CC_SEARCH_MATCH',7)=='Treffer: 7')
+assert(FS.Text.back=='Zurueck')
+GetLocale=function() return 'deDE' end
+FS.db.language='frFR'; FS:SelectLocale()
+assert(FS.L==FS.locales.deDE)
+GetLocale=function() return 'enUS' end
+FS.locales.deDE=nil; FS.db.language='enUS'; FS:SelectLocale()
+assert(FS:Tr('CC_SETUP')=='Setup' and FS.Text.back=='Back to Control Center')
+GetLocale=oldGetLocale

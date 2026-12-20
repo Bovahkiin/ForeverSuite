@@ -634,7 +634,12 @@ function E:QueueArrival()
     if not p or not target or p.map~=target.map or p.x~=target.x or p.y~=target.y then
         self.queueActive=false; self:FinishGathering('Navigation changed'); return
     end
-    local east,north=M:NavigationVector(p)
+    local east,north
+    if M.lastNavDest==p and T:Number(M.lastNavEast) and T:Number(M.lastNavNorth) then
+        east,north=M.lastNavEast,M.lastNavNorth
+    else
+        east,north=M:NavigationVector(p)
+    end
     if not T:Number(east) or not T:Number(north) or east*east+north*north>M:Data().arrival^2 then return end
     table.remove(self:Data().waypointQueue,1); self:Alert('Waypoint arrival',false,target.name)
     self.queueActive=false

@@ -1,7 +1,13 @@
 local _, FS = ...
 function FS:SelectLocale()
-    self.db.language = "enUS"
-    self.L = self.locales.enUS
+    local wanted = self.db and self.db.language
+    if not (type(wanted) == "string" and self.locales[wanted]) then
+        local clientLocale = type(GetLocale) == "function" and GetLocale() or nil
+        wanted = (type(clientLocale) == "string" and self.locales[clientLocale]) and clientLocale or "enUS"
+    end
+    if self.db then self.db.language = wanted end
+    self.L = self.locales[wanted] or self.locales.enUS
+    if self.SyncTextLocale then self:SyncTextLocale() end
 end
 
 SLASH_FOREVERSUITE1 = "/fs"

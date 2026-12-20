@@ -3,7 +3,7 @@
 ## Notes: On-demand equipment source catalog for WoW Forever.
 ## Author: DeluxiZ
 ## X-License: MIT
-## Version: 1.0.26
+## Version: 1.0.27
 ## Dependencies: ForeverSuite
 ## LoadOnDemand: 1
 
