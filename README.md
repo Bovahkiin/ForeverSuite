@@ -1,6 +1,6 @@
 # ForeverSuite
 
-![ForeverSuite — a modular UI for WoW Forever](.previews/00-cover.png)
+![ForeverSuite — a modular UI for WoW Forever](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/00-cover.png)
 
 **Your everyday interface and tools, together in one Control Center.**
 
@@ -172,7 +172,7 @@ in Talent Advisor settings while keeping the shortcut available.
 Gear Advisor's optional talent link uses the selected build's starter role scale.
 The displayed PvE stat reference is not a set of simulated weights and may differ
 for leveling or PvP. Check stat caps, item effects and your own situation in the
-linked guide. See [talent data coverage](Modules/TalentAdvisor/DATA_SOURCES.md).
+linked guide. See [talent data coverage](https://github.com/Bovahkiin/ForeverSuite/blob/main/Modules/TalentAdvisor/DATA_SOURCES.md).
 
 At a **class, pet or profession trainer**, use **Train all** beside the normal
 Train button. Review the coin cost, then confirm. It trains only the approved
@@ -201,16 +201,15 @@ an **approximate disenchant material-value range**. Scan enchanting materials
 first: missing material prices are shown as unknown, never zero. This range is
 not an average or a guaranteed profit; special items can differ, and prices are
 before auction fees. Toggle both price and disenchant tooltips in **Auction House
-Settings**. See [auction and disenchant coverage](Modules/AuctionHouse/DATA_SOURCES.md).
+Settings**. See [auction and disenchant coverage](https://github.com/Bovahkiin/ForeverSuite/blob/main/Modules/AuctionHouse/DATA_SOURCES.md).
 
 Auction prices are stored separately from UI profiles in DataHub, capped at
-20,000 distinct items per realm/faction. Prices for items absent from a later
-scan retain their old timestamp. A scan over the limit is stopped without
-replacing the previous cache.
+20,000 distinct items per realm/faction with one scan timestamp per scope. A
+scan over the limit is stopped without replacing the previous cache.
 
 Profession routes and trainer references combine bundled data with information
-recorded in game. See the [gear catalog coverage](ForeverSuite_GearData/DATA_SOURCES.md)
-and [profession data coverage](ForeverSuite_ProfessionData/DATA_SOURCES.md) for details.
+recorded in game. See the [gear catalog coverage](https://github.com/Bovahkiin/ForeverSuite/blob/main/ForeverSuite_GearData/DATA_SOURCES.md)
+and [profession data coverage](https://github.com/Bovahkiin/ForeverSuite/blob/main/ForeverSuite_ProfessionData/DATA_SOURCES.md) for details.
 
 ## Current previews
 
@@ -223,40 +222,40 @@ shows the sample entries from its built-in demo.
 Keep frequently used tools on your home screen, with separate buttons to open
 each tool or its settings.
 
-![Control Center with pinned tools and Tools, Settings, Modules and Profiles tabs](.previews/01-control-center.png)
+![Control Center with pinned tools and Tools, Settings, Modules and Profiles tabs](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/01-control-center.png)
 
 <details>
 <summary>Bags and Bank</summary>
 
-![Satchels organizes items by bag while Vault groups them by category](.previews/02-bags-and-bank.png)
+![Satchels organizes items by bag while Vault groups them by category](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/02-bags-and-bank.png)
 
 </details>
 
 <details>
 <summary>Talent Advisor</summary>
 
-![Talent trees with highlights for the next point, planned ranks and matched ranks](.previews/03-talent-advisor.png)
+![Talent trees with highlights for the next point, planned ranks and matched ranks](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/03-talent-advisor.png)
 
 </details>
 
 <details>
 <summary>Loot Feed</summary>
 
-![Loot Feed demo with sample item, money, currency, reputation and profession entries](.previews/04-loot-feed.png)
+![Loot Feed demo with sample item, money, currency, reputation and profession entries](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/04-loot-feed.png)
 
 </details>
 
 <details>
 <summary>Map and Quest Tracking</summary>
 
-![World map with ForeverSuite shortcuts and the themed Quest Objectives tracker](.previews/05-quest-navigation.png)
+![World map with ForeverSuite shortcuts and the themed Quest Objectives tracker](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/05-quest-navigation.png)
 
 </details>
 
 <details>
 <summary>Themed HUD</summary>
 
-![Themed Dark Fantasy minimap, action bars and experience bar with rested progress](.previews/06-themed-hud.png)
+![Themed Dark Fantasy minimap, action bars and experience bar with rested progress](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/06-themed-hud.png)
 
 </details>
 
@@ -311,13 +310,13 @@ Remove private information from screenshots and logs before sharing them.
 
 ## Project information
 
-- [Changelog](CHANGELOG.md) — changes in each release.
-- [Roadmap](ROADMAP.md) — future plans.
-- [In-game test checklist](IN_GAME_TEST.md) — checks for testers.
-- [GitHub update instructions](GITHUB_UPDATES.md) — publishing information for maintainers.
+- [Changelog](https://github.com/Bovahkiin/ForeverSuite/blob/main/CHANGELOG.md) — changes in each release.
+- [Roadmap](https://github.com/Bovahkiin/ForeverSuite/blob/main/ROADMAP.md) — future plans.
+- [In-game test checklist](https://github.com/Bovahkiin/ForeverSuite/blob/main/IN_GAME_TEST.md) — checks for testers.
+- [GitHub update instructions](https://github.com/Bovahkiin/ForeverSuite/blob/main/GITHUB_UPDATES.md) — publishing information for maintainers.
 
 Created by **DeluxiZ**, with AI-assisted development and Blender-rendered theme
-assets. Licensed under the [MIT License](LICENSE). Third-party credits and asset
-licenses are listed in [COPYRIGHT.txt](COPYRIGHT.txt).
+assets. Licensed under the [MIT License](https://github.com/Bovahkiin/ForeverSuite/blob/main/LICENSE). Third-party credits and asset
+licenses are listed in [COPYRIGHT.txt](https://github.com/Bovahkiin/ForeverSuite/blob/main/COPYRIGHT.txt).
 
 ForeverSuite is a community project and is not affiliated with Blizzard Entertainment.
