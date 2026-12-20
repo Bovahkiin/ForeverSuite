@@ -12,7 +12,12 @@ function T:Number(value) return FS.HUD:Safe(value) and type(value)=="number" and
 function T:Text(value) return FS.HUD:Safe(value) and type(value)=="string" and value or "" end
 function T:Edit(parent,x,y,width)
     local f=CreateFrame("EditBox",nil,parent,"BackdropTemplate"); FS.HUD:Skin(f); f:SetSize(width,30); f:SetPoint("TOPLEFT",x,y)
-    f:SetAutoFocus(false); FS:ApplyFont(f,14,""); f:SetText(""); f:SetScript("OnEscapePressed",function(b) b:ClearFocus() end); return f
+    f:EnableMouse(true); if f.SetMouseClickEnabled then f:SetMouseClickEnabled(true) end
+    if f.SetTextInsets then f:SetTextInsets(10,10,0,0) end
+    f:SetFrameLevel(parent:GetFrameLevel()+2)
+    f:SetAutoFocus(false); FS:ApplyFont(f,14,""); f:SetText("")
+    f:SetScript("OnMouseDown",function(b) b:SetFocus() end)
+    f:SetScript("OnEscapePressed",function(b) b:ClearFocus() end); return f
 end
 local function rowKey(row)
     return row and (row.id or row.roll or row.index or row.command or row.name or row.pin or row.text)
@@ -125,7 +130,7 @@ function T:Module(name,key,title,description,defaults,events)
         f:SetScript("OnDragStart",function(b) if not InCombatLockdown() then b:StartMoving() end end)
         f:SetScript("OnDragStop",function(b) b:StopMovingOrSizing(); FS.Layout:Save("Tool:"..self.name,b,b:GetScale()) end)
         f:SetScript("OnHide",function(b) b:StopMovingOrSizing(); GameTooltip:Hide() end)
-        f.heading=H:Label(f,"FOREVERSUITE / "..string.upper(self.title),16,-18,420)
+        f.heading=H:Label(f,self.title,16,-18,420)
         f.control=H:Button(f,"Control Center",466,-10,178,function() FS:ShowConfig() end)
         f.toolSettings=H:Button(f,"Settings",350,-10,104,function()
             if self.name=="Workbench" then self:ShowViewSettings(self:Data().view,self.selected and self.selected.name)

@@ -155,42 +155,48 @@ function F:Refresh()
     f.reset:SetText(self.scope=="All modules" and "Reset global text settings" or "Follow global text settings")
     f.preview.fsFontModule=self.scope=="All modules" and "Core" or self.scope
     FS:ApplyFont(f.preview,16,"")
-    f.status:SetText(self.pending and "Changes apply after combat." or self.scope~="All modules" and not FS.db.typography.modules[self.scope] and "This module follows the global settings." or ("Saved automatically in profile: "..FS.db.profiles.current..". Bold uses the included Arial Bold font."))
+    f.status:SetText(self.pending and "Changes apply after combat." or self.scope~="All modules" and not FS.db.typography.modules[self.scope] and "This module follows the global settings." or ("Saved automatically in profile: "..FS.db.profiles.current.."."))
     if f.LayoutText then f:LayoutText() end
+    if f.fsEmbeddedInConfig and FS.window and FS.window:IsShown() and FS.window.embeddedPage==f then FS:LayoutConfigText() end
 end
 function F:Show()
     if InCombatLockdown() then FS:Print("Leave combat to edit typography."); return end
     self:Normalize(); self.scope=self.scope or FS.db.typography.scope or "All modules"; FS.db.typography.scope=self.scope
     if not self.window then
         local H=FS.HUD; local f=CreateFrame("Frame","ForeverSuiteTypography",UIParent,"BackdropTemplate"); self.window=f; H:Skin(f)
-        f:SetSize(740,430); f:SetPoint("CENTER"); f:SetScale(math.min(1,(UIParent:GetWidth()-32)/740,(UIParent:GetHeight()-32)/430)); f:SetFrameStrata("DIALOG"); f:EnableMouse(true); f:SetClampedToScreen(true)
-        f.heading=H:Label(f,"FOREVERSUITE / TEXT & FONTS",20,-18,650)
+        f:SetSize(892,430); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:EnableMouse(true); f:SetClampedToScreen(true)
+        f.heading=H:Label(f,"Text & Fonts",24,-18,844)
         local function cycle(delta) local names=self:Scopes(); local index=1; for i,name in ipairs(names) do if name==self.scope then index=i end end; self.scope=names[(index-1+delta)%#names+1]; FS.db.typography.scope=self.scope; self:Refresh() end
-        f.previous=H:Button(f,"<",20,-55,40,function() cycle(-1) end); f.scope=H:Button(f,"All modules",70,-55,600,function() cycle(1) end); f.next=H:Button(f,">",680,-55,40,function() cycle(1) end)
+        f.previous=H:Button(f,"<",24,-55,44,function() cycle(-1) end); f.scope=H:Button(f,"All modules",76,-55,740,function() cycle(1) end); f.next=H:Button(f,">",824,-55,44,function() cycle(1) end)
         f.optionButtons={}
-        for i,option in ipairs(self.options) do f.optionButtons[option.key]=H:Button(f,"",20+(i-1)%2*360,-105-math.floor((i-1)/2)*45,340,function() self:Edit(option.key) end) end
-        f.preview=H:Label(f,"ForeverSuite - AaBb 123 / Quest objectives",20,-250,700); f.preview:SetHeight(50)
-        f.status=H:Label(f,"",20,-315,700); f.status:SetHeight(40)
-        f.reset=H:Button(f,"Use global / reset global",20,-380,320,function() if InCombatLockdown() then return end; if self.scope=="All modules" then FS.db.typography.global=copy(defaults) else FS.db.typography.modules[self.scope]=nil end; self:Apply() end)
-        f.control=H:Button(f,"Control Center",355,-380,205,function() f:Hide(); FS:ShowConfig() end); f.close=H:Button(f,"Close",575,-380,145,function() f:Hide() end)
+        for i,option in ipairs(self.options) do f.optionButtons[option.key]=H:Button(f,"",24+(i-1)%2*430,-105-math.floor((i-1)/2)*45,414,function() self:Edit(option.key) end) end
+        f.preview=H:Label(f,"ForeverSuite - AaBb 123 / Quest objectives",24,-250,844); f.preview:SetHeight(50)
+        f.status=H:Label(f,"",24,-315,844); f.status:SetHeight(40)
+        f.reset=H:Button(f,"Use global / reset global",24,-380,414,function() if InCombatLockdown() then return end; if self.scope=="All modules" then FS.db.typography.global=copy(defaults) else FS.db.typography.modules[self.scope]=nil end; self:Apply() end)
+        f.control=H:Button(f,"Back to Control Center",454,-380,250,function() FS:ClearEmbedded(true) end); f.close=H:Button(f,"Close",716,-380,152,function() if FS.window then FS.window:Hide() else f:Hide() end end)
         function f:LayoutText()
             local function at(frame,x,y) frame:ClearAllPoints(); frame:SetPoint("TOPLEFT",x,-y) end
-            local y=18+H:TextHeight(self.heading,650,2)+14
+            local y=18+H:TextHeight(self.heading,844,2)+14
             local height=math.max(H:FitButton(self.previous,1),H:FitButton(self.scope,2),H:FitButton(self.next,1))
-            at(self.previous,20,y); at(self.scope,70,y); at(self.next,680,y); y=y+height+20
+            at(self.previous,24,y); at(self.scope,76,y); at(self.next,824,y); y=y+height+20
             local rowHeight=30
             for _,option in ipairs(F.options) do rowHeight=math.max(rowHeight,H:FitButton(self.optionButtons[option.key],3)) end
-            for i,option in ipairs(F.options) do at(self.optionButtons[option.key],20+(i-1)%2*360,y+math.floor((i-1)/2)*(rowHeight+12)) end
-            y=y+3*(rowHeight+12)+8; at(self.preview,20,y); y=y+H:TextHeight(self.preview,700,3)+16
-            at(self.status,20,y); y=y+H:TextHeight(self.status,700,3)+20
+            for i,option in ipairs(F.options) do at(self.optionButtons[option.key],24+(i-1)%2*430,y+math.floor((i-1)/2)*(rowHeight+12)) end
+            y=y+3*(rowHeight+12)+8; at(self.preview,24,y); y=y+H:TextHeight(self.preview,844,3)+16
+            at(self.status,24,y); y=y+H:TextHeight(self.status,844,3)+20
             local footer=0
-            for i,b in ipairs({self.reset,self.control,self.close}) do at(b,({20,355,575})[i],y); footer=math.max(footer,H:FitButton(b,3)) end
+            for i,b in ipairs({self.reset,self.control,self.close}) do at(b,({24,454,716})[i],y); footer=math.max(footer,H:FitButton(b,3)) end
             self:SetHeight(math.max(430,y+footer+20))
-            self:SetScale(math.min(1,(UIParent:GetWidth()-32)/740,(UIParent:GetHeight()-32)/self:GetHeight()))
+            if self.fsEmbeddedInConfig and FS.window and self:GetParent()==FS.window.bodyContent then
+                self:SetScale(1)
+            else
+                self:SetScale(math.min(1,(UIParent:GetWidth()-32)/892,(UIParent:GetHeight()-32)/self:GetHeight()))
+            end
         end
         UISpecialFrames[#UISpecialFrames+1]=f:GetName(); f:Hide()
     end
-    FS:CloseOtherWindows(self.window); self.window:Show(); self:Apply()
+    FS:ShowEmbedded(self.window,self.scope=="All modules" and "settings" or "modules")
+    self:Apply()
 end
 F.events=CreateFrame("Frame"); FS:RegisterClientEvent(F.events,"PLAYER_REGEN_ENABLED")
 for _,event in ipairs({"ADDON_LOADED","PLAYER_ENTERING_WORLD"}) do FS:RegisterClientEvent(F.events,event) end

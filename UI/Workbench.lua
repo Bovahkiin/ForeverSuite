@@ -166,7 +166,7 @@ function E:Form(title,fields,save,actionLabel,onReturn,owner)
             if not E:Allowed() then f.status:SetText(FS.Text.leaveCombat); return end
             local values={}; for i=1,f.fieldCount do values[i]=f.edits[i]:GetText() end
             local returnAction=f.returnAction
-            local ok,message=f.saveAction(unpack(values)); if ok then f:Hide(); if returnAction then returnAction() else W:ShowWindow() end else f.status:SetText(message or 'Check the entered values.') end
+            local ok,message=f.saveAction(unpack(values)); if ok then f:Hide(); if not (E.dialog and E.dialog:IsShown()) then if returnAction then returnAction() else W:ShowWindow() end end else f.status:SetText(message or 'Check the entered values.') end
         end)
         f.cancel=H:Button(f,FS.Text.cancel,376,-350,320,function() local returnAction=f.returnAction; f:Hide(); if returnAction then returnAction() else W:ShowWindow() end end)
         f:SetScript('OnHide',function() f.saveAction=nil;f.returnAction=nil end); UISpecialFrames[#UISpecialFrames+1]='ForeverSuiteEditForm'
@@ -198,10 +198,20 @@ function E:TextDialog(title,text,readOnly,validate,apply,onReturn,reviewProfile,
     local f=self.dialog
     if not f then
         f=CreateFrame('Frame','ForeverSuiteTextDialog',UIParent,'BackdropTemplate'); self.dialog=f; f:SetSize(760,580); f:SetPoint('CENTER'); f:SetFrameStrata('DIALOG'); f:SetClampedToScreen(true); f:EnableMouse(true)
-        f.heading=H:Label(f,'',24,-20,712); f.scroll=CreateFrame('ScrollFrame',nil,f,'UIPanelScrollFrameTemplate'); f.scroll:SetSize(684,370)
+        f.heading=H:Label(f,'',24,-20,712)
+        f.scrollBox=CreateFrame('Frame',nil,f,'BackdropTemplate'); H:Skin(f.scrollBox); f.scrollBox:SetSize(712,374); f.scrollBox:EnableMouse(true)
+        if f.scrollBox.SetClipsChildren then f.scrollBox:SetClipsChildren(true) end
+        f.scroll=CreateFrame('ScrollFrame',nil,f.scrollBox,'UIPanelScrollFrameTemplate'); f.scroll:SetSize(684,366); f.scroll:SetPoint('TOPLEFT',4,-4); f.scroll:EnableMouse(true)
+        if f.scroll.SetClipsChildren then f.scroll:SetClipsChildren(true) end
         f.measure=f:CreateFontString(nil,'OVERLAY'); f.measure:Hide(); f.measure:SetWidth(678); f.measure:SetHeight(0)
-        local edit=CreateFrame('EditBox',nil,f.scroll); f.edit=edit; edit:SetMultiLine(true); edit:SetAutoFocus(false); edit:SetWidth(678); edit:SetHeight(370); edit:SetMaxLetters(200000); FS:ApplyFont(edit,12); f.scroll:SetScrollChild(edit)
-        edit:SetScript('OnEscapePressed',function(b) b:ClearFocus() end); f.status=H:Label(f,'',24,-444,712)
+        local edit=CreateFrame('EditBox',nil,f.scroll); f.edit=edit; edit:SetMultiLine(true); edit:SetAutoFocus(false); edit:SetWidth(678); edit:SetHeight(366); edit:SetMaxLetters(200000); FS:ApplyFont(edit,12); f.scroll:SetScrollChild(edit)
+        edit:SetScript('OnMouseDown',function(b) b:SetFocus() end)
+        edit:SetScript('OnEscapePressed',function(b) b:ClearFocus() end)
+        f.scrollBox:SetScript('OnMouseDown',function() edit:SetFocus() end)
+        f.scroll:SetScript('OnMouseDown',function() edit:SetFocus() end)
+        -- Raised control shield prevents tall multi-line EditBox scroll children from intercepting clicks on buttons below.
+        f.controls=CreateFrame('Frame',nil,f); f.controls:EnableMouse(true)
+        f.status=H:Label(f.controls,'',24,-444,712)
         function f:ResizeText()
             local _,size=self.edit:GetFont(); size=size or 12; local value=self.edit:GetText() or ''; local _,breaks=value:gsub('\n','')
             local height=(math.ceil(#value/math.max(1,math.floor(678/(size*.65))))+breaks+1)*(size+3)
@@ -209,13 +219,14 @@ function E:TextDialog(title,text,readOnly,validate,apply,onReturn,reviewProfile,
                 self.measure:SetFont(self.edit:GetFont()); self.measure:SetText(value)
                 local measured=self.measure:GetStringHeight(); if T:Number(measured) then height=math.max(height,measured+size+8) end
             end
-            self.edit:SetHeight(math.max(370,height))
+            self.edit:SetHeight(math.max(366,height))
             if self.scroll.UpdateScrollChildRect then self.scroll:UpdateScrollChildRect() end
         end
         function f:UpdateReview()
             local review=self.reviewProfile and self.candidate
             self.reviewText:SetShown(not not review)
             for _,button in ipairs(self.reviewButtons) do button:SetShown(not not review) end
+            if self.selectAll then self.selectAll:SetShown(not not review) end
             if not review then return end
             local section=review.sections[self.sectionIndex]
             local count=0
@@ -229,68 +240,112 @@ function E:TextDialog(title,text,readOnly,validate,apply,onReturn,reviewProfile,
             self.reviewButtons[1]:SetEnabled(self.sectionIndex>1)
             self.reviewButtons[2]:SetText(review.selected[section.key] and 'Included (click to remove)' or 'Include section')
             self.reviewButtons[3]:SetEnabled(self.sectionIndex<#review.sections)
+            if self.selectAll then self.selectAll:SetText(count==#review.sections and 'Clear all' or 'Select all') end
             self.apply:SetEnabled(count>0)
         end
-        f.reviewText=H:Label(f,'',24,-480,712)
+        f.reviewText=H:Label(f.controls,'',24,-480,712)
         f.reviewButtons={
-            H:Button(f,'Previous section',24,-500,210,function() f.sectionIndex=f.sectionIndex-1; f:UpdateReview(); f:Layout() end),
-            H:Button(f,'Include section',274,-500,210,function()
+            H:Button(f.controls,'Previous section',24,-500,170,function() f.sectionIndex=f.sectionIndex-1; f:UpdateReview(); f:Layout() end),
+            H:Button(f.controls,'Include section',204,-500,170,function()
                 local review=f.candidate
                 local key=review.sections[f.sectionIndex].key
                 review.selected[key]=not review.selected[key] or nil
                 f:UpdateReview(); f:Layout()
             end),
-            H:Button(f,'Next section',524,-500,210,function() f.sectionIndex=f.sectionIndex+1; f:UpdateReview(); f:Layout() end),
+            H:Button(f.controls,'Next section',384,-500,170,function() f.sectionIndex=f.sectionIndex+1; f:UpdateReview(); f:Layout() end),
         }
-        f.preview=H:Button(f,FS.Text.preview,24,-520,210,function()
+        f.selectAll=H:Button(f.controls,'Select all',564,-500,170,function()
+            local review=f.candidate; if not review then return end
+            local count=0; for _ in pairs(review.selected) do count=count+1 end
+            if count==#review.sections then
+                review.selected={}
+            else
+                for _,section in ipairs(review.sections) do review.selected[section.key]=true end
+            end
+            f:UpdateReview(); f:Layout()
+        end)
+        f.preview=H:Button(f.controls,FS.Text.preview,24,-520,210,function()
             if f.readOnly then edit:SetFocus(); edit:HighlightText(); return end
-            local data,message=f.validate(edit:GetText()); f.candidate=data; f.sectionIndex=1
+            edit:ClearFocus()
+            local current=edit:GetText() or ''
+            f.lastText=current
+            local data,message,incoming=f.validate(current); f.candidate=data; f.sectionIndex=1
+            f.previewIncoming=(data and data.incoming) or (f.reviewProfile and type(incoming)=='table' and incoming) or nil
             f.status:SetText(message or 'Invalid import.'); f.apply:SetEnabled(data~=nil); f:UpdateReview(); f:Layout()
         end)
-        f.apply=H:Button(f,FS.Text.apply,274,-520,210,function()
+        f.apply=H:Button(f.controls,FS.Text.apply,274,-520,210,function()
             if not E:Allowed() then f.status:SetText(FS.Text.leaveCombat); return end
+            edit:ClearFocus()
             local returnAction=f.returnAction
             if not f.candidate or not f.applyAction then return end
             local applied,message=f.applyAction(f.candidate)
             if applied then f:Hide(); if returnAction then returnAction() else W:ShowWindow() end
             elseif message then f.status:SetText(message); f:Layout() end
         end)
-        f.cancel=H:Button(f,FS.Text.cancel,524,-520,210,function() local returnAction=f.returnAction; f:Hide(); if returnAction then returnAction() else W:ShowWindow() end end)
+        f.cancel=H:Button(f.controls,FS.Text.cancel,524,-520,210,function() edit:ClearFocus(); local returnAction=f.returnAction; f:Hide(); if returnAction then returnAction() else W:ShowWindow() end end)
         edit:SetScript('OnTextChanged',function()
             if f.clearingText then return end
+            local current=edit:GetText() or ''
             f:ResizeText()
-            if not f.readOnly then
-                f.candidate=nil; f.apply:SetEnabled(false)
+            if not f.readOnly and current~=f.lastText then
+                f.lastText=current
+                f.candidate=nil; f.previewIncoming=nil; f.apply:SetEnabled(false)
                 if f.reviewProfile then f.status:SetText('Paste a ForeverSuite export, then click Preview.'); f:UpdateReview(); f:Layout() end
             end
         end)
         function f:Layout()
-            self.scrollTop=math.max(60,20+H:TextHeight(self.heading,712,2)+12); self.scroll:ClearAllPoints(); self.scroll:SetPoint('TOPLEFT',24,-self.scrollTop)
-            self.status:ClearAllPoints(); self.status:SetPoint('TOPLEFT',24,-self.scrollTop-384)
-            local y=self.scrollTop+384+H:TextHeight(self.status,712,4)+16; local height=0
+            local baseLevel=self:GetFrameLevel()
+            self.scrollBox:SetFrameLevel(baseLevel+1); self.scroll:SetFrameLevel(baseLevel+2); self.edit:SetFrameLevel(baseLevel+3)
+            self.controls:SetFrameLevel(baseLevel+10)
+            for _,button in ipairs({self.reviewButtons[1],self.reviewButtons[2],self.reviewButtons[3],self.selectAll,self.preview,self.apply,self.cancel}) do
+                button:SetFrameLevel(baseLevel+12)
+            end
+            self.scrollTop=math.max(60,20+H:TextHeight(self.heading,712,2)+12)
+            local showVisual=self.reviewProfile and type(self.previewIncoming)=='table' and FS.LayoutPresets and FS.LayoutPresets.PreviewSettings
+            local boxHeight=showVisual and 78 or 374
+            self.scrollBox:SetSize(712,boxHeight); self.scroll:SetSize(684,boxHeight-8)
+            self.scrollBox:ClearAllPoints(); self.scrollBox:SetPoint('TOPLEFT',24,-self.scrollTop)
+            local controlsTop=self.scrollTop+boxHeight+8
+            if showVisual then
+                if not self.layoutPreview then self.layoutPreview=FS.LayoutPresets:CreatePreview(self) end
+                self.layoutPreview:SetWidth(712)
+                self.layoutPreview:SetFrameLevel(baseLevel+8)
+                self.layoutPreview:ClearAllPoints(); self.layoutPreview:SetPoint('TOPLEFT',24,-controlsTop)
+                FS.LayoutPresets:PreviewSettings(self.layoutPreview,self.previewIncoming,240)
+                self.layoutPreview:Show()
+                controlsTop=controlsTop+self.layoutPreview:GetHeight()+8
+            elseif self.layoutPreview then
+                self.layoutPreview:Hide()
+            end
+            self.controls:ClearAllPoints(); self.controls:SetPoint('TOPLEFT',0,-controlsTop); self.controls:SetPoint('BOTTOMRIGHT',0,0)
+            self.status:ClearAllPoints(); self.status:SetPoint('TOPLEFT',24,-4)
+            local y=4+H:TextHeight(self.status,712,4)+14; local height=0
             if self.reviewProfile and self.candidate then
                 self.reviewText:ClearAllPoints(); self.reviewText:SetPoint('TOPLEFT',24,-y)
                 y=y+H:TextHeight(self.reviewText,712,4)+10
-                for i,button in ipairs(self.reviewButtons) do
-                    button:ClearAllPoints(); button:SetPoint('TOPLEFT',({24,274,524})[i],-y)
+                local row={self.reviewButtons[1],self.reviewButtons[2],self.reviewButtons[3],self.selectAll}
+                for i,button in ipairs(row) do
+                    button:ClearAllPoints(); button:SetPoint('TOPLEFT',({24,204,384,564})[i],-y)
                     height=math.max(height,H:FitButton(button,2))
                 end
                 y=y+height+14; height=0
             end
             for i,button in ipairs({self.preview,self.apply,self.cancel}) do button:ClearAllPoints(); button:SetPoint('TOPLEFT',({24,274,524})[i],-y); height=math.max(height,H:FitButton(button,2)) end
-            self:SetHeight(y+height+24); self:SetScale(math.min(1,(UIParent:GetWidth()-32)/760,(UIParent:GetHeight()-32)/self:GetHeight()))
+            self:SetHeight(controlsTop+y+height+24); self:SetScale(math.min(1,(UIParent:GetWidth()-32)/760,(UIParent:GetHeight()-32)/self:GetHeight()))
         end
         f:SetScript('OnHide',function()
-            f.candidate=nil; f.validate=nil; f.applyAction=nil; f.returnAction=nil
+            f.candidate=nil; f.previewIncoming=nil; f.validate=nil; f.applyAction=nil; f.returnAction=nil; f.lastText=nil
+            if f.layoutPreview then f.layoutPreview:Hide() end
             f.clearingText=true
             f.edit:SetText('')
             f.clearingText=nil
         end)
         UISpecialFrames[#UISpecialFrames+1]='ForeverSuiteTextDialog'
     end
-    f:Hide(); H:Skin(f); f.fsFontModule=owner or W.activeOwner or 'Workbench'; FS:FontTree(f); f.readOnly=readOnly; f.validate=validate; f.applyAction=apply; f.returnAction=onReturn; f.candidate=nil; f.reviewProfile=reviewProfile
+    f:Hide(); H:Skin(f); f.fsFontModule=owner or W.activeOwner or 'Workbench'; FS:FontTree(f); f.readOnly=readOnly; f.validate=validate; f.applyAction=apply; f.returnAction=onReturn; f.candidate=nil; f.previewIncoming=nil; f.reviewProfile=reviewProfile
     local color=FS.moduleCardColors[owner or W.activeOwner] or {.12,.72,.86}
-    FS.Themes:Paint(f,"SetBackdropBorderColor",color[1],color[2],color[3],1,.7); f.heading:SetText(title); f.edit:SetText(text or '')
+    FS.Themes:Paint(f,"SetBackdropBorderColor",color[1],color[2],color[3],1,.7); f.heading:SetText(title)
+    f.lastText=text or ''; f.clearingText=true; f.edit:SetText(f.lastText); f.clearingText=nil
     f.status:SetText(readOnly and 'Select all, then Ctrl+C to copy. This window does not send messages.' or 'Paste a ForeverSuite export, then Preview before applying.')
     f.preview:SetText(readOnly and 'Select all' or FS.Text.preview); f.apply:SetShown(not readOnly); f.apply:SetEnabled(false); f.cancel:SetText(readOnly and FS.Text.close or FS.Text.cancel)
     f:ResizeText(); f:UpdateReview(); f:Layout(); if f.scroll.SetVerticalScroll then f.scroll:SetVerticalScroll(0) end

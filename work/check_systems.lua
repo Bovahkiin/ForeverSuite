@@ -362,9 +362,11 @@ local FS,C,addons,rxp,z,tom,changed,restore=SystemsFixture()
 local width,height=UIParent:GetWidth(),UIParent:GetHeight(); UIParent:SetSize(800,600)
 FS.db.typography.global.size=24; FS.db.typography.global.scale=1.5; FS.Typography:Apply()
 C:Show('nameplates'); local f=C.window
-assert(f:GetWidth()*f:GetScale()<=776.01 and f:GetHeight()*f:GetScale()<=576.01)
+assert(FS.window:IsShown() and FS.window.embeddedPage==f and FS.window:GetWidth()*FS.window:GetScale()<=776.01 and FS.window:GetHeight()*FS.window:GetScale()<=576.01)
 for i=2,#C:Candidates('nameplates') do assert(-f.rows[i].point[3]>=-f.rows[i-1].point[3]+f.rows[i-1]:GetHeight()) end
 assert(-f.apply.point[3]+f.apply:GetHeight()<=f:GetHeight())
+C:Show('nameplates',true)
+assert(f:GetWidth()*f:GetScale()<=776.01 and f:GetHeight()*f:GetScale()<=576.01)
 UIParent:SetSize(width,height); restore(); FS.db.typography.global.size=0; FS.db.typography.global.scale=1; FS.Typography:Apply()
 
 -- TEST: Sell item sells unmarked ordinary equipment without marking it as junk or selling other stacks

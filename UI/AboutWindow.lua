@@ -10,6 +10,10 @@ function FS:CreateAboutWindow()
     f.hideStartup=self.Widgets:Checkbox(f,-223,function(checked) self.db.patchLog.showOnLoad=not checked end)
     f.hideStartup.label:SetText("Don't show again at startup")
     f.close=H:Button(f,FS.Text.close,360,-276,130,function()
+        if f.fsEmbeddedInConfig then
+            self:ClearEmbedded(true)
+            return
+        end
         f:Hide()
         if self.installerReturn then self.installerReturn=false; self.Installer:Refresh(); self.Installer.window:Show()
         elseif self.aboutReturn then self.aboutReturn=false; self:ShowConfig() end
@@ -17,29 +21,35 @@ function FS:CreateAboutWindow()
     UISpecialFrames[#UISpecialFrames+1]="ForeverSuiteAboutWindow"
     function f:LayoutText()
         local function at(frame,x,y) frame:ClearAllPoints(); frame:SetPoint("TOPLEFT",x,-y) end
-        local y=20+H:TextHeight(self.title,465,2)+20; at(self.body,20,y)
-        y=y+H:TextHeight(self.body,465,24)+20
+        local embedded=self.fsEmbeddedInConfig and FS.window and self:GetParent()==FS.window.bodyContent
+        local panelWidth=embedded and 892 or 510
+        local textWidth=embedded and 844 or 465
+        self:SetWidth(panelWidth)
+        local y=20+H:TextHeight(self.title,textWidth,2)+18; at(self.body,24,y)
+        y=y+H:TextHeight(self.body,textWidth,24)+20
         if self.hideStartup:IsShown() then
-            at(self.hideStartup,20,y); H:TextHeight(self.hideStartup.label,425,3)
+            at(self.hideStartup,24,y); H:TextHeight(self.hideStartup.label,textWidth-40,3)
             y=y+math.max(30,self.hideStartup.label:GetHeight())+18
         end
-        at(self.close,360,y); self:SetHeight(math.max(330,y+H:FitButton(self.close,2)+20))
-        self:SetScale(math.min(1,(UIParent:GetWidth()-32)/510,(UIParent:GetHeight()-32)/self:GetHeight()))
+        self.close:SetWidth(embedded and 220 or 130)
+        at(self.close,embedded and 24 or 360,y); self:SetHeight(math.max(330,y+H:FitButton(self.close,2)+20))
+        if embedded then self:SetScale(1)
+        else self:SetScale(math.min(1,(UIParent:GetWidth()-32)/panelWidth,(UIParent:GetHeight()-32)/self:GetHeight())) end
     end
     f:Hide(); return f
 end
 function FS:RefreshAboutWindow()
     local f=self.aboutWindow; if not f then return end
     local patches=self.aboutMode=="patch" or self.aboutMode=="update"
-    f.close:SetText(self.installerReturn and "Back to setup" or FS.Text.close)
+    f.close:SetText(self.installerReturn and "Back to setup" or (f.fsEmbeddedInConfig and FS.Text.back or FS.Text.close))
     f.hideStartup:SetShown(patches); f.hideStartup.label:SetShown(patches)
     if patches then
         local entry=self.patchNotes[1]
-        f.title:SetText(self.aboutMode=="update" and "Welcome to "..entry.version or "PATCH LOG  |  v"..entry.version)
-        f.body:SetText("What's new\n\n- "..table.concat(entry.lines,"\n\n- "))
+        f.title:SetText(self.aboutMode=="update" and "Welcome to "..entry.version or "Patch Log — v"..entry.version)
+        f.body:SetText("- "..table.concat(entry.lines,"\n\n- "))
         f.hideStartup:SetChecked(not self.db.patchLog.showOnLoad)
     else
-        f.title:SetText("CREDITS  |  ForeverSuite")
+        f.title:SetText("Credits")
         f.body:SetText("Created by DeluxiZ\n\nMade with help from AI.\n\nThank you for using ForeverSuite.")
     end
     f:LayoutText()
@@ -47,13 +57,29 @@ end
 function FS:ShowPatchLog(fromSetup,fromUpdate)
     if InCombatLockdown() and CharacterFrame and CharacterFrame:IsShown() then self:Print("Leave combat to switch windows."); return end
     self.installerReturn=fromSetup==true
-    self:CloseOtherWindows(self.aboutWindow, true)
-    self:CreateAboutWindow(); self.aboutMode=fromUpdate and "update" or "patch"; self:RefreshAboutWindow(); self.aboutWindow:Show()
+    local f=self:CreateAboutWindow()
+    self.aboutMode=fromUpdate and "update" or "patch"
+    if not fromSetup and not fromUpdate then
+        f.fsEmbeddedInConfig=true
+        self:RefreshAboutWindow()
+        self:ShowEmbedded(f,self.window and self.window.activeSection or "tools")
+        f:LayoutText(); self:LayoutConfigText()
+    else
+        f.fsEmbeddedInConfig=false
+        if f:GetParent()~=UIParent then f:SetParent(UIParent) end
+        self.HUD:Skin(f); f:SetBackdropColor(.025,.035,.05,1); f:ClearAllPoints(); f:SetPoint("CENTER")
+        self:CloseOtherWindows(f, true)
+        self:RefreshAboutWindow(); f:Show()
+    end
     return true
 end
 function FS:ShowCredits()
     if InCombatLockdown() and CharacterFrame and CharacterFrame:IsShown() then self:Print("Leave combat to switch windows."); return end
     self.installerReturn=false
-    self:CloseOtherWindows(self.aboutWindow, true)
-    self:CreateAboutWindow(); self.aboutMode="credits"; self:RefreshAboutWindow(); self.aboutWindow:Show()
+    local f=self:CreateAboutWindow()
+    self.aboutMode="credits"
+    f.fsEmbeddedInConfig=true
+    self:RefreshAboutWindow()
+    self:ShowEmbedded(f,self.window and self.window.activeSection or "tools")
+    f:LayoutText(); self:LayoutConfigText()
 end

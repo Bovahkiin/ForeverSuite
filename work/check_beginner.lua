@@ -94,7 +94,7 @@ assert(vendor.summary:GetText():find('junk',1,true) and vendor.pin:GetText()=='P
 vendor.pin:Click(); vendor=assert(find('vendor')) -- pinned tools move to the top
 assert(vendor.pin:GetText()=='Unpin' and FS.db.profiles.saved.Default.window.pinnedTools.vendor)
 assert(find('vendor'))
-find('vendor').settings:Click(); assert(FS.Beginner.moduleWindow:IsShown() and not f:IsShown())
+find('vendor').settings:Click(); assert(FS.Beginner.moduleWindow:IsShown() and f:IsShown() and f.embeddedPage==FS.Beginner.moduleWindow)
 FS.Beginner.moduleWindow.back:Click(); assert(f.workspacePage=='tools' and find('vendor'))
 assert(P:Save('Alternate workspace')); find('vendor').pin:Click(); assert(find('vendor').pin:GetText()=='Pin')
 assert(P:Load('Default') and find('vendor').pin:GetText()=='Unpin')
@@ -211,7 +211,7 @@ I:Dismiss()
 -- TEST: Module cards open independent basic screens with real options and automatic saving
 ResetTest(); local FS=ForeverSuite; FS:ShowConfig(); local B=FS.Beginner
 FS.window.cards.GearAdvisor.card:Click()
-assert(B.moduleWindow:IsShown() and B.moduleWindow:GetParent()==UIParent and not FS.window:IsShown())
+assert(B.moduleWindow:IsShown() and B.moduleWindow:GetParent()==FS.window.bodyContent and FS.window:IsShown() and FS.window.embeddedPage==B.moduleWindow)
 assert(B.moduleWindow.description:GetText():find('better for your class',1,true))
 local rows=B:Options('GearAdvisor'); local before=rows[1].ref[rows[1].key]
 B.moduleWindow.rows[2]:Click(); assert(rows[1].ref[rows[1].key]~=before)
@@ -223,8 +223,8 @@ B.moduleWindow.back:Click(); assert(FS.window:IsShown() and not B.moduleWindow:I
 ResetTest(); local FS=ForeverSuite; FS:ShowConfig(); local B=FS.Beginner
 for _,name in ipairs(FS.window.moduleOrder) do
  assert(B.help[name],name); assert(B:ShowModule(name)); assert(#B:Options(name)<=4)
- assert(B.moduleWindow:IsShown() and not FS.window:IsShown())
- assert(B.moduleWindow:GetHeight()*B.moduleWindow:GetScale()<=UIParent:GetHeight()-30)
+ assert(B.moduleWindow:IsShown() and FS.window:IsShown() and FS.window.embeddedPage==B.moduleWindow)
+ assert(FS.window:GetHeight()*FS.window:GetScale()<=UIParent:GetHeight()-30)
  B.moduleWindow.back:Click()
 end
 
@@ -235,8 +235,8 @@ for _,name in ipairs(FS.window.moduleOrder) do
  FindButton(B.moduleWindow,'More options'):Click()
  local module=FS.modules[name]
  local panel=(name=='Bags' or name=='Vendor') and FS.window.settings or module.settings
- assert(panel and panel:IsShown() and panel:GetParent()==UIParent,name)
- assert(not FS.window:IsShown() and not B.moduleWindow:IsShown() and FS.settingsScreen==panel,name)
+ assert(panel and panel:IsShown() and panel:GetParent()==FS.window.bodyContent,name)
+ assert(FS.window:IsShown() and FS.window.embeddedPage==panel and not B.moduleWindow:IsShown() and FS.settingsScreen==panel,name)
  local back=panel.back or panel.fsForm and panel.fsForm.back
  assert(back,name); back:Click(); assert(FS.window:IsShown() and not panel:IsShown(),name)
 end
@@ -247,9 +247,9 @@ for _,query in ipairs({'text size','restore waypoint','feed pet','move bags','mi
  local rows=B:Find(query); assert(#rows>0,query); assert(type(rows[1].run)=='function')
 end
 FS.window.moduleSearch:SetText('text size'); FS.window.moduleSearch.scripts.OnTextChanged(FS.window.moduleSearch); FS.window.moduleSearch.scripts.OnEnterPressed(FS.window.moduleSearch)
-assert(B.searchWindow:IsShown() and not FS.window:IsShown()); B.searchWindow.rows[1]:Click(); assert(FS.Typography.window:IsShown())
+assert(B.searchWindow:IsShown() and FS.window:IsShown() and FS.window.embeddedPage==B.searchWindow); B.searchWindow.rows[1]:Click(); assert(FS.Typography.window:IsShown() and FS.window.embeddedPage==FS.Typography.window)
 B:Search('minimap style'); B.searchWindow.rows[1]:Click(); assert(FS.modules.Map.settings:IsShown())
-assert(FS.modules.Map.settings:GetParent()==UIParent and not FS.window:IsShown())
+assert(FS.modules.Map.settings:GetParent()==FS.window.bodyContent and FS.window:IsShown() and FS.window.embeddedPage==FS.modules.Map.settings)
 
 -- TEST: Move Frames selects a handle and centers aligns or restores only that selected frame
 ResetTest(); local FS=ForeverSuite; local L=FS.Layout; FS:ShowConfig(); L:Start()
@@ -325,14 +325,14 @@ FS.db.typography.global.size=24; FS.db.typography.global.scale=1.5; FS.Typograph
 for _,show in ipairs({function() B:ShowModule('Map') end,function() B:Search('feed pet') end,function() B:ShowRecovery() end}) do
  show()
  local f=B.moduleWindow:IsShown() and B.moduleWindow or B.searchWindow:IsShown() and B.searchWindow or B.recoveryWindow
- assert(f:GetHeight()*f:GetScale()<=568 and f:GetWidth()*f:GetScale()<=768)
+ assert(f and FS.window:IsShown() and FS.window.embeddedPage==f and FS.window:GetHeight()*FS.window:GetScale()<=568 and FS.window:GetWidth()*FS.window:GetScale()<=768)
 end
 UIParent:SetSize(w,h)
 
 -- TEST: Other addons explains the active provider and replaces the module settings screen
 ResetTest(); local FS=ForeverSuite; local B=FS.Beginner; local C=FS.Compatibility
 C:Data().waypoints='ForeverSuite'; B:ShowModule('Map'); C:Show('waypoints')
-assert(C.window:IsShown() and not B.moduleWindow:IsShown() and not FS.window:IsShown())
+assert(C.window:IsShown() and not B.moduleWindow:IsShown() and FS.window:IsShown() and FS.window.embeddedPage==C.window)
 assert(C.window.help:GetText():find('RestedXP',1,true) and C.window.rows[1]:GetText():find('saved choice',1,true))
 C.window.later:Click(); assert(not C.window:IsShown() and FS.window:IsShown())
 
@@ -358,7 +358,7 @@ assert(FS.db.bags.storageLayout=='Field Kit')
 ResetTest(); local FS=ForeverSuite; local B=FS.Beginner
 FS:ShowConfig(); FS.window.included:Click()
 local f=B.directoryWindow
-assert(f:IsShown() and not FS.window:IsShown() and f.title:GetText()=="What's Included?")
+assert(f:IsShown() and FS.window:IsShown() and FS.window.embeddedPage==f and f.title:GetText()=="What's Included?")
 assert(f.rows[1]:GetText():find('Bags & Stock  |  Enabled',1,true) and f.rows[1]:GetText():find('favorites',1,true))
 f.rows[8]:Click()
 assert(f.rows[1]:GetText():find('Map',1,true))
@@ -398,7 +398,7 @@ C_SkillInfo={GetSkillLineInfoByID=function(id)
 end}
 FS:ShowConfig(); FS.window.characterOverview:Click()
 local f=B.characterOverview
-assert(f:IsShown() and not FS.window:IsShown())
+assert(f:IsShown() and FS.window:IsShown() and FS.window.embeddedPage==f)
 assert(f.rows[3]:GetText()=='Gold: 100g 0s 0c')
 assert(f.rows[4]:GetText()=='Professions: Blacksmithing 18/75')
 assert(f.rows[5]:GetText()=='Equipped Item Level: 25.5' and f.rows[6]:GetText()=='Guild: Example Guild')
@@ -811,3 +811,63 @@ GetLocale=function() return 'enUS' end
 FS.locales.deDE=nil; FS.db.language='enUS'; FS:SelectLocale()
 assert(FS:Tr('CC_SETUP')=='Setup' and FS.Text.back=='Back to Control Center')
 GetLocale=oldGetLocale
+
+-- TEST: Profiles exports UI layout and settings inline with visual layout preview, placeholder input and no double titles
+ResetTest(); local FS=ForeverSuite; local P=FS.modules.Profiles; local E=FS.Extensions; local I=FS.Installer
+FS:ShowWorkspacePage('profiles')
+local bar=P.bar
+assert(bar and bar:IsShown() and not bar.heading:IsShown() and bar.export and bar.import and bar.library)
+assert(bar.nameHint and bar.nameHint:IsShown() and bar.nameHint:GetText()=='Type profile name')
+FS:ShowWorkspacePage('settings')
+assert(FS.window.settingsHeading:IsShown() and FS.window.settingsHeading:GetText()=='General Settings' and not FS.window.general:IsShown())
+FS:ShowWorkspacePage('profiles')
+FS.db.layout.frames['Unit:player']={x=125,y=345,scale=1.1}
+FS.db.gear.warn=false
+FS.db.legacyRetired={stale=true}
+bar.name:SetText('My Raid UI')
+bar.export:Click()
+local panel=P.panel
+assert(panel and panel:IsShown() and panel.mode=='export' and FS.window:IsShown() and not (E.form and E.form:IsShown()) and not (E.dialog and E.dialog:IsShown()))
+assert(panel.controls:GetFrameLevel()>panel.edit:GetFrameLevel() and panel.preview:GetFrameLevel()>panel.edit:GetFrameLevel())
+local exported=panel.edit:GetText()
+FS.db.legacyRetired=nil
+assert(type(exported)=='string' and exported:sub(1,4)=='FS1:')
+local previewSettings,previewPreset=assert(P:PreviewCommunityImport('\n  '..exported..' \r\n'))
+assert(previewPreset.name=='My Raid UI' and previewSettings.layout.frames['Unit:player'].x==125 and previewSettings.legacyRetired==nil)
+panel.close:Click()
+assert(not panel:IsShown() and FS.window:IsShown() and FS.window.workspacePage=='profiles')
+-- Change layout & setting, then import inline right inside Profiles with visual layout preview and Select all
+FS.db.layout.frames['Unit:player']={x=0,y=224,scale=1}
+FS.db.gear.warn=true
+bar.import:Click()
+assert(panel:IsShown() and panel.mode=='import' and FS.window:IsShown())
+panel.edit:SetText('  '..exported..'\n')
+panel.preview:Click()
+assert(panel.candidate and #panel.candidate.sections>=2 and panel.selectAll:IsShown())
+assert(panel.layoutPreview and panel.layoutPreview:IsShown() and panel.layoutPreview.parts['Unit:player'].frame:IsShown())
+-- Unchanged phantom OnTextChanged must not clear the previewed candidate
+panel.edit:GetScript('OnTextChanged')()
+assert(panel.candidate~=nil)
+assert(not panel.apply:IsEnabled())
+panel.selectAll:Click()
+assert(panel.apply:IsEnabled() and panel.selectAll:GetText()=='Clear all')
+panel.apply:Click()
+assert(not panel:IsShown() and FS.db.profiles.current=='My Raid UI' and FS.db.gear.warn==false and FS.db.layout.frames['Unit:player'].x==125 and FS.db.layout.frames['Unit:player'].y==345)
+assert(FS.window:IsShown() and FS.window.workspacePage=='profiles')
+-- Verify the same exported string also works in Setup -> Import community preset with visual layout preview
+FS.db.layout.frames['Unit:player']={x=0,y=224,scale=1}
+FS.db.gear.warn=true
+I:Show(); I.step=6; I:Refresh()
+I.window.importPreset:Click()
+assert(E.dialog and E.dialog:IsShown())
+E.dialog.edit:SetText(exported)
+E.dialog.preview:Click()
+assert(E.dialog.layoutPreview and E.dialog.layoutPreview:IsShown())
+E.dialog.selectAll:Click()
+E.dialog.apply:Click()
+assert(FS.db.gear.warn==false and FS.db.layout.frames['Unit:player'].x==125 and FS.db.layout.frames['Unit:player'].y==345 and I.window:IsShown() and I.step==6)
+I.window:Hide()
+-- Verify Profiles module settings panel also exposes Export, Import and placeholder input
+FS:ConfigureModule('Profiles')
+assert(P.settings and P.settings:IsShown() and P.settings.export and P.settings.import and P.settings.nameHint)
+P.settings:Hide()

@@ -86,6 +86,11 @@ end
 
 function FS:CloseSettingsScreens(keep)
     if self.settingsScreen~=keep then self.settingsScreen=nil end
+    if self.window and self.window.embeddedPage and self.window.embeddedPage~=keep then
+        local page=self.window.embeddedPage
+        self.window.embeddedPage=nil; self.window.embeddedSection=nil
+        page:Hide()
+    end
     if self.Beginner then
         for _, key in ipairs({"moduleWindow", "toolSettings", "searchWindow", "petHelp", "recoveryWindow", "welcomeWindow", "tourWindow", "directoryWindow", "characterOverview", "moduleReset", "minimapShortcuts"}) do
             local frame = self.Beginner[key]

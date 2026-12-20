@@ -36,7 +36,7 @@ ResetTest(); local FS=ForeverSuite; FS:ShowConfig()
 for _,name in ipairs({'Map','Quests','Loot','LootFeed','Buffs','Cooldowns','Combat','Professions','AuctionHouse','Chat','Social','Guild','QoL','Bindings'}) do
     local M=FS.modules[name]; FS:ConfigureModule(name); assert(M.settings:IsShown())
     M:ShowWindow()
-    if name=='Chat' then assert(M.settings:IsShown() and not FS.window:IsShown() and not M.window)
+    if name=='Chat' then assert(M.settings:IsShown() and FS.window:IsShown() and FS.window.embeddedPage==M.settings and not M.window)
     else assert(M.window:IsShown() and not FS.window:IsShown()) end
     FS:SetModuleEnabled(name,false); assert((not M.window or not M.window:IsShown()) and not FS:IsModuleEnabled(name))
     FS:SetModuleEnabled(name,true)
@@ -1029,7 +1029,7 @@ assert(bar==P.bar and not f.cards.Profiles and f.cardCount==26)
 f.tabs.modules:Click()
 for page=1,3 do f.cardPage=page; FS:RefreshConfig(); assert(f.tabs.profiles:IsShown() and not bar:IsShown()) end
 f.tabs.profiles:Click(); assert(bar:IsShown())
-FS:ConfigureModule('Chat'); assert(not f:IsShown() and FS.modules.Chat.settings:IsShown() and FS.modules.Chat.settings.point[1]=='CENTER' and FS.modules.Chat.settings.point[2]==UIParent)
+FS:ConfigureModule('Chat'); assert(f:IsShown() and f.embeddedPage==FS.modules.Chat.settings and FS.modules.Chat.settings:IsShown() and FS.modules.Chat.settings:GetParent()==f.bodyContent)
 FS.modules.Chat.settings.back:Click(); assert(bar:IsShown())
 assert(-bar.point[3]+bar:GetHeight()<176)
 FS.db.chat.fontSize=18; bar.name:SetText('Raid'); bar.save:Click(); assert(FS.db.profiles.current=='Raid' and FS.db.profiles.saved.Raid.chat.fontSize==18 and bar.name:GetText()=='')
@@ -1141,7 +1141,7 @@ LootFrame:Hide(); GetLootRollItemInfo,RollOnLoot,LootFrame,IsShiftKeyDown,GetNum
 
 -- TEST: Chat opens useful settings directly and typing uses native activation without clearing drafts or sending messages
 ResetTest(); local FS=ForeverSuite; local C=FS.modules.Chat; local old={ChatEdit_GetActiveWindow,ChatEdit_ActivateChat,ChatFrame1EditBox}; local activated
-C:ShowWindow(); assert(not FS.window:IsShown() and C.settings:IsShown() and not C.window and C.settings.open:GetText()=='Start typing in chat')
+C:ShowWindow(); assert(FS.window:IsShown() and FS.window.embeddedPage==C.settings and C.settings:IsShown() and not C.window and C.settings.open:GetText()=='Start typing in chat')
 ChatFrame1EditBox=CreateFrame('EditBox',nil,UIParent); local input=ChatFrame1EditBox; input:SetText('My draft'); input:Hide()
 ChatEdit_GetActiveWindow=function() return input end; ChatEdit_ActivateChat=function(edit) activated=edit; edit:Show() end
 C.settings.open:Click(); assert(activated==input and input:IsShown() and input:GetText()=='My draft' and not FS.window:IsShown() and not C.settings:IsShown())
@@ -1319,7 +1319,7 @@ assert(FS.db.typography.global.family=='Skurri' and FS.db.typography.modules.Cha
 
 -- TEST: Typography editor preview scopes combat deferral and navigation remain separate from module settings
 ResetTest(); local FS=ForeverSuite; local F=FS.Typography; FS:ShowConfig(); assert(FS.window.typography)
-F.scope='All modules'; F:Show(); local f=F.window; local count=1; for _ in pairs(FS.modules) do count=count+1 end; assert(f:IsShown() and not FS.window:IsShown() and #F:Scopes()==count)
+F.scope='All modules'; F:Show(); local f=F.window; local count=1; for _ in pairs(FS.modules) do count=count+1 end; assert(f:IsShown() and FS.window:IsShown() and FS.window.embeddedPage==f and #F:Scopes()==count)
 F:Edit('family'); assert(f.preview.font[1]==FS.font and FS.db.typography.global.family=='Arial Narrow')
 local before=FS.db.typography.global.weight; TEST.combat=true; F:Edit('weight'); assert(FS.db.typography.global.weight==before)
 FS.db.typography.global.family='Friz Quadrata'; F:Apply(); assert(F.pending and f.preview.font[1]==FS.font)

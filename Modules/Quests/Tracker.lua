@@ -45,7 +45,7 @@ function Q:CreateTracker()
     if Minimap then f:SetPoint("TOPRIGHT",Minimap,"BOTTOMRIGHT",0,-42) else f:SetPoint("TOPRIGHT",-26,-260) end
     f:SetBackdrop({bgFile=H.texture}); f:SetBackdropColor(.025,.035,.05,.7)
     f.accent=f:CreateTexture(nil,"ARTWORK"); FS.Themes:Paint(f.accent,"SetColorTexture",.95,.68,.24,.8); f.accent:SetSize(30,2); f.accent:SetPoint("TOPLEFT",8,-2)
-    f.title=H:Label(f,"QUEST OBJECTIVES",38,-12,220); FS:ApplyFont(f.title,14)
+    f.title=H:Label(f,"Quest Objectives",38,-12,220); FS:ApplyFont(f.title,14)
     f.icon=f:CreateTexture(nil,"ARTWORK"); f.icon:SetSize(25,25); f.icon:SetPoint("TOPLEFT",8,-7); FS:SetMenuIcon(f.icon,"Quests")
     f.log=H:Button(f,"Log",249,-6,44,function() self:ShowWindow() end); f.log:SetHeight(26)
     f.cards={}

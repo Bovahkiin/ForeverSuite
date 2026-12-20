@@ -1,10 +1,11 @@
 # 1.0.27 release checks
 
-1. Join a raid group with tank, healer, and DPS roles assigned and confirm raid unit frames use the compact style (health percentage top-right, compact health value bottom-right, 2px power bar without power text, and 12×12 role icons beside member names).
-2. Switch Bags through all five storage layouts (**Vault**, **Field Kit**, **Quartermaster**, **Ledger**, **Satchels**) and confirm every layout renders cleanly, resizes as expected, and shows no stale bank-pane copy.
-3. Open **Browse all tools → Reputation Tracker**, filter by **Watched**, **Exalted**, and **In progress**, click **Record snapshot**, and switch between live standings and saved alt snapshots.
-4. Open **Browse all tools → Legacy Challenges**, filter by **Legacy**, **In progress**, and **Completed**, open **Details** on an entry with criteria, and click **Record snapshot** to save a summary to DataHub.
-5. Navigate across Control Center tabs, settings filters, quest tracking, and active waypoints; confirm responsive navigation without unnecessary undo snapshots or hidden bag refreshes.
+1. Open **Control Center → Profiles** (and the **Profiles** module settings), move a frame or change a setting, click **Export layout & settings**, copy the string, change settings back, then import that string both from **Profiles → Import layout & settings** (using **Select all**) and from **Setup → Import community preset**. Confirm UI layout and settings restore cleanly and return to the originating screen.
+2. Join a raid group with tank, healer, and DPS roles assigned and confirm raid unit frames use the compact style (health percentage top-right, compact health value bottom-right, 2px power bar without power text, and 12×12 role icons beside member names).
+3. Switch Bags through all five storage layouts (**Vault**, **Field Kit**, **Quartermaster**, **Ledger**, **Satchels**) and confirm every layout renders cleanly, resizes as expected, and shows no stale bank-pane copy.
+4. Open **Browse all tools → Reputation Tracker**, filter by **Watched**, **Exalted**, and **In progress**, click **Record snapshot**, and switch between live standings and saved alt snapshots.
+5. Open **Browse all tools → Legacy Challenges**, filter by **Legacy**, **In progress**, and **Completed**, open **Details** on an entry with criteria, and click **Record snapshot** to save a summary to DataHub.
+6. Navigate across Control Center tabs, settings filters, quest tracking, and active waypoints; confirm responsive navigation without unnecessary undo snapshots or hidden bag refreshes.
 
 # 1.0.26 release checks
 

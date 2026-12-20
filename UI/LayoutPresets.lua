@@ -406,3 +406,73 @@ function P:Preview(frame,name,theme,barScale)
         end
     end
 end
+function P:PreviewSettings(frame,incoming,maxHeight)
+    if not frame or type(incoming)~="table" then return false end
+    local w,h=UIParent:GetWidth(),UIParent:GetHeight()
+    local presetName=type(incoming.layout)=="table" and incoming.layout.preset
+    local plan=(presetName and self:Valid(presetName) and presetName~="Keep current")
+        and self:Plan(presetName,w,h) or self:Plan("Layout 1",w,h)
+    if not plan then return false end
+    local saved=type(incoming.layout)=="table" and type(incoming.layout.frames)=="table" and incoming.layout.frames or nil
+    if saved then
+        local aliases={ChatFrame1="Chat"}
+        for id in pairs(plan.frames) do
+            if type(saved[id])=="table" and FS.Tools:Number(saved[id].x) and FS.Tools:Number(saved[id].y) then
+                plan.frames[id]=copy(saved[id])
+            end
+        end
+        for id in pairs(plan.native) do
+            local src=saved[id] or (aliases[id] and saved[aliases[id]])
+            if type(src)=="table" and FS.Tools:Number(src.x) and FS.Tools:Number(src.y) then
+                plan.native[id]=copy(src)
+            end
+        end
+    end
+    local uf=type(incoming.unitFrames)=="table" and incoming.unitFrames or nil
+    if uf then
+        local ufScale=FS.Tools:Number(uf.scale) and uf.scale or 1
+        for _,pair in ipairs({{"Unit:player","player"},{"Unit:target","target"},{"Unit:pet","pet"},
+            {"Unit:focus","focus"},{"UnitGroup:party","party"},{"UnitGroup:raid","raid"}}) do
+            local id,key=pair[1],pair[2]
+            if not (saved and saved[id]) and type(uf[key])=="table" and FS.Tools:Number(uf[key].x) and FS.Tools:Number(uf[key].y) then
+                plan.frames[id]={x=uf[key].x,y=uf[key].y,scale=ufScale}
+            end
+        end
+    end
+    local theme=FS.Themes:Current()
+    local themeName=type(incoming.appearance)=="table" and incoming.appearance.theme
+    if type(themeName)=="string" then
+        for i,name in ipairs(FS.Themes.names) do if name==themeName then theme=i; break end end
+    end
+    local barScale=type(incoming.actionBars)=="table" and FS.Tools:Number(incoming.actionBars.scale) and incoming.actionBars.scale or 1
+    local canvasWidth=frame:GetWidth()
+    if not FS.Tools:Number(canvasWidth) or canvasWidth<100 then canvasWidth=712 end
+    local height=canvasWidth*math.max(.34,math.min(.56,h/math.max(1,w)))
+    if FS.Tools:Number(maxHeight) and maxHeight>100 then height=math.min(height,maxHeight) end
+    frame:SetHeight(height)
+    local inset=10; local areaWidth=canvasWidth-inset*2; local areaHeight=height-inset*2
+    local accent={FS.Themes:Accent(theme)}
+    frame.notice:SetShown(false)
+    for id,item in pairs(frame.parts) do
+        local p=plan.frames[id] or plan.native[id]; local b=item.frame; b:SetShown(p~=nil)
+        if p then
+            local ratio=math.min(canvasWidth/w,height/h)
+            local scale=p.scale or math.max(.6,math.min(1,w/2133.3333,h/1200))
+            local chosenScale=(id=="MainActionBar" or id=="MultiBarBottomLeft" or id=="MultiBarBottomRight") and barScale or 1
+            local boxWidth=math.min(areaWidth,math.max(6,item.width*scale*ratio*chosenScale))
+            local boxHeight=math.min(areaHeight,math.max(5,item.height*scale*ratio*chosenScale))
+            b:SetSize(boxWidth,boxHeight)
+            b.visual:SetSize(item.width,item.height); b.visual:SetScale(scale*ratio*chosenScale)
+            b.visual:ClearAllPoints(); b.visual:SetPoint("CENTER")
+            local centerX=inset+(p.x+w/2)/w*areaWidth
+            local centerY=inset+p.y/h*areaHeight
+            centerX=math.max(inset+boxWidth/2,math.min(canvasWidth-inset-boxWidth/2,centerX))
+            centerY=math.max(inset+boxHeight/2,math.min(height-inset-boxHeight/2,centerY))
+            b:ClearAllPoints(); b:SetPoint("CENTER",frame,"BOTTOMLEFT",centerX,centerY)
+            if b.label then b.label:SetTextColor(.9,.93,.98,1) end
+            if b.rail then b.rail:SetColorTexture(accent[1],accent[2],accent[3],.9) end
+            b:SetBackdropBorderColor(accent[1],accent[2],accent[3],.95)
+        end
+    end
+    return true
+end

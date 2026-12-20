@@ -1,6 +1,8 @@
 local _,FS=...
 FS.patchNotes={
     {version="1.0.27",lines={
+        "Unified the Control Center: module settings, More options, Text & Fonts, Other addons, Search, Recovery, Character Overview, Patch Log and Credits now open inside the Control Center instead of separate popups, with duplicate titles cleaned up across the addon.",
+        "Added inline Export and Import layout & settings inside Control Center Profiles with a live visual UI layout preview, Select all toggle and Type profile name input; exported strings also work in Setup's Import community preset.",
         "Raid frames now use the compact unit frame style with health percentage, compact value, thin power bar and tank, healer and DPS role icons.",
         "Added Reputation Tracker with standings filters, DataHub snapshots and alt snapshot browsing.",
         "Added Legacy Challenges (Achievement Tracker) with category/progress filters, criteria details and DataHub summaries.",

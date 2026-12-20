@@ -76,17 +76,17 @@ function B:Window(key, title)
     if not f then
         f = CreateFrame("Frame", "ForeverSuiteBeginner" .. key, UIParent, "BackdropTemplate")
         self[key] = f
+        f.fsBeginnerKey = key
         H:Skin(f)
-        f:SetSize(760, 520)
+        f:SetSize(892, 520)
         f:SetPoint("CENTER")
         f:SetFrameStrata("DIALOG")
         f:SetClampedToScreen(true)
         f:EnableMouse(true)
-        f.title = H:Label(f, title, 24, -22, 712)
-        f.description = H:Label(f, "", 24, -60, 712)
+        f.title = H:Label(f, title, 24, -18, 844)
+        f.description = H:Label(f, "", 24, -56, 844)
         f.back = H:Button(f, "Back to Control Center", 24, -460, 344, function()
-            f:Hide()
-            FS:ShowConfig()
+            FS:ClearEmbedded(true)
         end)
         f.rows = {}
         UISpecialFrames[#UISpecialFrames + 1] = f:GetName()
@@ -96,27 +96,35 @@ function B:Window(key, title)
     return f
 end
 
+local sectionByKey = {
+    moduleWindow = "modules", moduleReset = "modules", directoryWindow = "modules",
+    searchWindow = "settings", recoveryWindow = "settings", petHelp = "settings",
+    characterOverview = "tools", toolSettings = "tools",
+}
+
 function B:Present(f, entries, description)
     if not self:Allowed() then return false end
+    local section = sectionByKey[f.fsBeginnerKey] or (FS.window and FS.window.workspacePage) or "modules"
     f.fsFontModule=f.owner or "Core"
     FS:FontTree(f)
-    local color=FS.moduleCardColors[f.owner] or {.12,.72,.86}
-    FS.Themes:Paint(f,"SetBackdropBorderColor",color[1],color[2],color[3],1,.7)
+    f:SetWidth(892)
     f.description:SetText(description)
-    local y = 22 + H:TextHeight(f.title, 712, 2) + 16
+    local y = 18 + H:TextHeight(f.title, 844, 2) + 14
     f.description:ClearAllPoints()
     f.description:SetPoint("TOPLEFT", 24, -y)
-    y = y + H:TextHeight(f.description, 712, 6) + 20
+    y = y + H:TextHeight(f.description, 844, 6) + 18
     if f.search then
+        f.search:SetWidth(844)
         f.search:ClearAllPoints(); f.search:SetPoint("TOPLEFT",24,-y)
         local _,size=f.search:GetFont(); f.search:SetHeight(math.max(30,(size or 14)+12))
         y=y+f.search:GetHeight()+14
     end
     for index, entry in ipairs(entries) do
         if not f.rows[index] then
-            f.rows[index] = H:Button(f, "", 24, 0, 712, function() end)
+            f.rows[index] = H:Button(f, "", 24, 0, 844, function() end)
         end
         local row = f.rows[index]
+        row:SetWidth(844)
         row:SetText(entry.text)
         FS.Widgets:ClickOnce(row, function() FS:SettingAction(entry.run) end)
         row:SetEnabled(entry.enabled ~= false)
@@ -131,12 +139,10 @@ function B:Present(f, entries, description)
     for index = #entries + 1, #f.rows do f.rows[index]:Hide() end
     f.back:ClearAllPoints()
     f.back:SetPoint("TOPLEFT", 24, -y - 10)
-    f:SetHeight(y + H:FitButton(f.back, 2) + 44)
-    f:SetScale(math.min(1, (UIParent:GetWidth() - 32) / 760, (UIParent:GetHeight() - 32) / f:GetHeight()))
-    FS:CloseOtherWindows(f)
+    f:SetHeight(y + H:FitButton(f.back, 2) + 32)
     FS.settingsScreen=f
     GameTooltip:Hide()
-    f:Show()
+    FS:ShowEmbedded(f, section)
     return true
 end
 

@@ -223,6 +223,12 @@ end
 -- controls retain their scripts, checked state and edit-box contents.
 function FS:FitSettingsViewport(f)
     if not f or InCombatLockdown() then return end
+    if f.fsEmbeddedInConfig and self.window and f:GetParent()==self.window.bodyContent then
+        f:SetScale(1); f:ClearAllPoints(); f:SetPoint("TOPLEFT",0,-4)
+        f.fsViewportScale=1
+        if self.window:IsShown() and self.window.embeddedPage==f then self:LayoutConfigText() end
+        return
+    end
     -- Settings are a centered modal viewport, independent of the dashboard's
     -- position and inherited mover scale. Keep all edges inside UIParent.
     local host=f:GetParent()
@@ -240,8 +246,12 @@ function FS:ThemeSettings(f,name)
     local H=self.HUD; local color=self.moduleCardColors[name] or {.12,.72,.86}
     f.fsSettingsName=name
     if f.fsFontModule~=name then f.fsFontModule=name; self:FontTree(f) end
-    f:SetBackdropColor(.018,.027,.038,1)
-    self.Themes:Paint(f,"SetBackdropBorderColor",color[1],color[2],color[3],1,.7)
+    if f.fsEmbeddedInConfig then
+        f:SetBackdropColor(0,0,0,0); f:SetBackdropBorderColor(color[1],color[2],color[3],0)
+    else
+        f:SetBackdropColor(.018,.027,.038,1)
+        self.Themes:Paint(f,"SetBackdropBorderColor",color[1],color[2],color[3],1,.7)
+    end
     local function theme(b)
         if not b.SetBackdropBorderColor then return end
         self.Themes:Paint(b,"SetBackdropBorderColor",color[1],color[2],color[3],1,.65)
@@ -366,13 +376,10 @@ function FS:SettingsSignature(f)
 end
 function FS:BindSettings(f,name,refresh)
     if not f then return end
-    self:CloseOtherWindows(f)
-    if self.Layout and self.Layout.active then self.Layout:Stop() end
-    -- Each settings page is an independent screen with an explicit return path.
-    if f:GetParent() ~= UIParent then f:SetParent(UIParent) end
+    local section=name=="Profiles" and "profiles" or "modules"
     f.fsSettingsName=name
+    self:ShowEmbedded(f,section)
     self.settingsScreen=f
-    f:Show()
     if refresh then refresh() end
     if not f.fsSettingsBound then
         f.fsSettingsBound=true
@@ -388,7 +395,7 @@ function FS:BindSettings(f,name,refresh)
     local back = f.back or (f.fsForm and f.fsForm.back)
     if back then
         back:SetText(FS.Text and FS.Text.back or "Back to Control Center")
-        FS.Widgets:ClickOnce(back, function() FS:NavigateAction(function() f:Hide(); FS:ShowConfig() end) end)
+        FS.Widgets:ClickOnce(back, function() FS:NavigateAction(function() FS:ClearEmbedded(true) end) end)
     end
     f.fsSettingsSignature=self:SettingsSignature(f)
     GameTooltip:Hide()

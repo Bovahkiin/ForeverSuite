@@ -124,11 +124,10 @@ function I:ImportCommunityPreset()
         self.window:Show()
     end
     FS.Extensions:TextDialog('Import community preset for setup','',false,
-        function(code) presetCode=code; return P:ReviewCommunityImport(code) end,
+        function(code) presetCode=code; return P:ReviewAnyImport(code) end,
         function(review)
-            local name=review.preset and review.preset.name
-            if not name then return false,'This preset has no name.' end
-            if presetCode then
+            local name=(review.preset and review.preset.name) or 'Imported'
+            if review.preset and presetCode then
                 local saved,message=P:SaveCommunityPreset(presetCode)
                 if not saved then FS:Print('Preset imported but not added to the local library: '..tostring(message)) end
             end

@@ -1,5 +1,7 @@
 # 1.0.27 - 2026-12-20
 
+- Unified the Control Center: all module settings, More options panels, Text & Fonts, Other addons, Find a setting, Help with layout, Character Overview, Patch Log, Credits, and inline Profiles Export/Import now open right inside the Control Center instead of spawning extra popup windows, with duplicate and all-caps titles cleaned up across the addon.
+- Added inline **Export layout & settings** and **Import layout & settings** in the Control Center **Profiles** tab with a live visual UI layout preview, **Select all** review toggle, and **Type profile name** input; exported strings work directly in Profiles and in Setup's **Import community preset** option.
 - Raid frames now use the compact unit frame style with health percentage, compact value, class colors, thin 2px power bar without overlapping power text, and compact tank, healer and DPS role icons.
 - Added **Reputation Tracker** to Tools and DataHub: browse live faction standings with All, Watched, Exalted and In progress filters, record snapshots to DataHub, and switch between saved alt snapshots.
 - Added **Legacy Challenges** (Achievement Tracker) to Tools and DataHub: browse available client achievements and Forever Legacy Challenges with Legacy, In progress and Completed filters, criteria progress, details view, and saved account summaries.

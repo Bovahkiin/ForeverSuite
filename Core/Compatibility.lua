@@ -220,36 +220,46 @@ function C:Show(category,automatic)
     if not self.window then
         local H=FS.HUD; local f=CreateFrame("Frame","ForeverSuiteAddonChoices",UIParent,"BackdropTemplate"); self.window=f
         H:Skin(f); f:SetPoint("CENTER"); f:SetSize(660,440); f:SetFrameStrata("DIALOG"); f:EnableMouse(true); f:SetClampedToScreen(true)
-        f.title=H:Label(f,"WORK WITH OTHER ADDONS",22,-20,610)
-        f.nav=H:Button(f,"Waypoints",22,-55,300,function() self:Show("waypoints") end)
-        f.plates=H:Button(f,"Nameplates",338,-55,300,function() self:Show("nameplates") end)
-        f.help=H:Label(f,"",22,-102,610); f.rows={}
-        f.status=H:Label(f,"",22,-280,610)
-        f.apply=H:Button(f,"Apply",22,-365,300,function()
+        f.title=H:Label(f,"Other addons",24,-18,844)
+        f.nav=H:Button(f,"Waypoints",24,-55,300,function() self:Show("waypoints",f.automatic) end)
+        f.plates=H:Button(f,"Nameplates",338,-55,300,function() self:Show("nameplates",f.automatic) end)
+        f.help=H:Label(f,"",24,-102,844); f.rows={}
+        f.status=H:Label(f,"",24,-280,844)
+        f.apply=H:Button(f,"Apply",24,-365,300,function()
             local ok,message
             if self.category=="waypoints" then ok,message=self:ApplyWaypoints(self.selected,true)
             else ok,message=self:ApplyNameplates(self.selected) end
             if not ok then f.status:SetText(message); return end
             FS.Extensions.skipUndo=true
-            self.applying=true; pcall(f.Hide,f); self.applying=false
+            self.applying=true
+            if f.fsEmbeddedInConfig then FS:ClearEmbedded(true) else pcall(f.Hide,f) end
+            self.applying=false
             if self.category=="nameplates" then FS:RequestReload() else self:Scan() end
         end)
         f.later=H:Button(f,"Choose later",338,-365,300,function()
-            self.snoozed[self.category]=true; f:Hide()
-            if f.automatic then self:Scan() else FS:ShowConfig() end
+            self.snoozed[self.category]=true
+            if f.automatic then f:Hide(); self:Scan()
+            elseif f.fsEmbeddedInConfig then FS:ClearEmbedded(true)
+            else f:Hide(); FS:ShowConfig() end
         end)
         UISpecialFrames[#UISpecialFrames+1]="ForeverSuiteAddonChoices"
         f:SetScript("OnHide",function() if not self.applying then self.snoozed[self.category]=true end end)
     end
     local f=self.window; f.automatic=automatic==true; self.selected=self:Data()[self.category] or "ForeverSuite"
+    local embedded=not f.automatic
+    local panelWidth=embedded and 892 or 660
+    local textWidth=embedded and 844 or 616
+    local halfWidth=embedded and 414 or 300
+    local rightX=embedded and 454 or 338
+    f:SetWidth(panelWidth)
     local candidates=self:Candidates(self.category)
     local found=false; for _,p in ipairs(candidates) do if p.id==self.selected then found=true end end; if not found then self.selected="ForeverSuite" end
     f.help:SetText(self.category=="waypoints" and "Choose which addon shows your destination arrow. ForeverSuite follows tracked quests; RestedXP and Zygor follow guide steps; TomTom uses its saved destinations. Your choice is remembered for this character." or "Choose which addon draws health bars above units. ForeverSuite uses its own designer; choosing Plater or another addon uses that addon's settings. Apply and reload UI to activate your choice.")
-    local y=20+FS.HUD:TextHeight(f.title,610,2)+14
-    for i,b in ipairs({f.nav,f.plates}) do b:ClearAllPoints(); b:SetPoint("TOPLEFT",i==1 and 22 or 338,-y); FS.HUD:FitButton(b,2,32) end
+    local y=18+FS.HUD:TextHeight(f.title,textWidth,2)+14
+    for i,b in ipairs({f.nav,f.plates}) do b:SetWidth(halfWidth); b:ClearAllPoints(); b:SetPoint("TOPLEFT",i==1 and 24 or rightX,-y); FS.HUD:FitButton(b,2,32) end
     y=y+math.max(f.nav:GetHeight(),f.plates:GetHeight())+16
-    f.help:ClearAllPoints(); f.help:SetPoint("TOPLEFT",22,-y)
-    y=y+FS.HUD:TextHeight(f.help,610,5)+18
+    f.help:ClearAllPoints(); f.help:SetPoint("TOPLEFT",24,-y)
+    y=y+FS.HUD:TextHeight(f.help,textWidth,5)+18
     local function labels()
         local saved=self:Data()[self.category]
         for i,p in ipairs(candidates) do
@@ -258,20 +268,27 @@ function C:Show(category,automatic)
         end
     end
     for i,p in ipairs(candidates) do
-        if not f.rows[i] then f.rows[i]=FS.HUD:Button(f,"",22,0,616,function() end) end
-        local row=f.rows[i]; FS.Widgets:ClickOnce(row,function() self.selected=p.id; labels() end)
-        row:ClearAllPoints(); row:SetPoint("TOPLEFT",22,-y); row:Show(); FS.HUD:FitButton(row,2,32); y=y+row:GetHeight()+8
+        if not f.rows[i] then f.rows[i]=FS.HUD:Button(f,"",24,0,textWidth,function() end) end
+        local row=f.rows[i]; row:SetWidth(textWidth); FS.Widgets:ClickOnce(row,function() self.selected=p.id; labels() end)
+        row:ClearAllPoints(); row:SetPoint("TOPLEFT",24,-y); row:Show(); FS.HUD:FitButton(row,2,32); y=y+row:GetHeight()+8
     end
     for i=#candidates+1,#f.rows do f.rows[i]:Hide() end
     labels(); f.status:SetText(automatic and "More than one system was detected. Nothing changes until you apply your choice." or "Your saved choice can be changed here at any time.")
-    f.status:ClearAllPoints(); f.status:SetPoint("TOPLEFT",22,-y); y=y+FS.HUD:TextHeight(f.status,610,4)+16
+    f.status:ClearAllPoints(); f.status:SetPoint("TOPLEFT",24,-y); y=y+FS.HUD:TextHeight(f.status,textWidth,4)+16
     f.apply:SetText(self.category=="nameplates" and "Apply and reload UI" or "Apply waypoint choice")
     f.later:SetText(automatic and "Choose later" or "Back to Control Center")
-    for i,b in ipairs({f.apply,f.later}) do b:ClearAllPoints(); b:SetPoint("TOPLEFT",i==1 and 22 or 338,-y); FS.HUD:FitButton(b,3,32) end
+    for i,b in ipairs({f.apply,f.later}) do b:SetWidth(halfWidth); b:ClearAllPoints(); b:SetPoint("TOPLEFT",i==1 and 24 or rightX,-y); FS.HUD:FitButton(b,3,32) end
     f:SetHeight(y+math.max(f.apply:GetHeight(),f.later:GetHeight())+22)
-    f:SetScale(math.min(1,(UIParent:GetWidth()-24)/660,(UIParent:GetHeight()-24)/f:GetHeight()))
-    if not automatic then FS:CloseOtherWindows(f) end
-    f:Show()
+    if embedded then
+        FS:ShowEmbedded(f,"settings")
+    else
+        f.fsEmbeddedInConfig=false
+        if f:GetParent()~=UIParent then f:SetParent(UIParent) end
+        FS.HUD:Skin(f)
+        f:ClearAllPoints(); f:SetPoint("CENTER")
+        f:SetScale(math.min(1,(UIParent:GetWidth()-24)/panelWidth,(UIParent:GetHeight()-24)/f:GetHeight()))
+        f:Show()
+    end
 end
 function C:SyncWaiter()
     if not self.events then return end

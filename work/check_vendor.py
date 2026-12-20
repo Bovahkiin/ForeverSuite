@@ -478,6 +478,7 @@ function BuybackItem(i)
 end
 function ResetTest()
     if ForeverSuite.Context then ForeverSuite.Context:Clear() end
+    if ForeverSuite.window then ForeverSuite.window:Hide() end
     ForeverSuite.modules.Vendor:CloseMerchant()
     if ForeverSuite.modules.Vendor.window then ForeverSuite.modules.Vendor.window:Hide() end
     if ForeverSuite.modules.Vendor.glowWindow then ForeverSuite.modules.Vendor.glowWindow:Hide() end
@@ -918,9 +919,9 @@ ResetTest(); local FS=ForeverSuite; local B=FS.modules.Bags; local V=FS.modules.
 B:ShowWindow(); SlashCmdList.FOREVERSUITE(''); local f=FS.window
 assert(f:IsShown() and not B.window:IsShown() and f.cards.Bags and f.cards.Vendor)
 Click(f.cards.Bags.card)
-assert(FS.Beginner.moduleWindow:IsShown() and not f:IsShown() and f.cards.Bags.animation:IsPlaying())
+assert(FS.Beginner.moduleWindow:IsShown() and f:IsShown() and f.embeddedPage==FS.Beginner.moduleWindow and f.cards.Bags.animation:IsPlaying())
 assert(f.cards.Bags.flash.shown); FS:ConfigureModule('Bags')
-assert(f.settings:IsShown() and f.settings.parent==UIParent and f.settings.title:GetText()=='Bag settings')
+assert(f.settings:IsShown() and f.settings.parent==f.bodyContent and f.embeddedPage==f.settings and f.settings.title:GetText()=='Bag settings')
 assert(not B.window:IsShown() and (not V.window or not V.window:IsShown()))
 Click(f.cards.Vendor.card); FS:ConfigureModule('Vendor'); assert(f.settings.title:GetText()=='Vendor settings')
 local setting=f.settings.fields.restockBudget; setting:SetText('7')
@@ -943,7 +944,7 @@ assert(V:Settings().rules[1].keep==20)
 Click(f.cards.Bags.toggle); assert(FS:IsModuleEnabled('Bags'))
 V:OpenMerchant(); Drain(); assert(B.window:IsShown())
 FS:ShowConfig(); Click(f.cards.Vendor.toggle); assert(FS:IsModuleEnabled('Vendor'))
-Click(f.cards.Bags.card); assert(not f:IsShown() and FS.Beginner.moduleWindow:IsShown() and FS.Beginner.moduleWindow.owner=='Bags')
+Click(f.cards.Bags.card); assert(f:IsShown() and f.embeddedPage==FS.Beginner.moduleWindow and FS.Beginner.moduleWindow:IsShown() and FS.Beginner.moduleWindow.owner=='Bags')
 """
 
 checks['Beginner bag controls reveal actions only when relevant'] = r"""
@@ -981,7 +982,7 @@ assert(s.module=='Vendor' and s.mode:IsShown() and not s.advanced)
 n=0; for _,entry in ipairs(s.toggles) do if entry.control:IsShown() then n=n+1; assert(not entry.key:find('bags.',1,true) and not entry.key:find('glow.',1,true)) end end
 assert(n==4)
 FS:SetModuleEnabled('Vendor',true); V:ShowWindow(false); assert(not f:IsShown() and V.window:IsShown())
-Click(V.window.tabs.Settings); assert(not f:IsShown() and not V.window:IsShown() and s:IsShown() and s.module=='Vendor')
+Click(V.window.tabs.Settings); assert(f:IsShown() and f.embeddedPage==s and not V.window:IsShown() and s:IsShown() and s.module=='Vendor')
 B:ShowWindow(); assert(not f:IsShown() and not V.window:IsShown())
 Click(B.window.more); Click(FindButton(B.window.options,'Control Center')); assert(f:IsShown() and not B.window:IsShown())
 V:ShowWindow(false); Click(V.window.back); assert(f:IsShown() and not V.window:IsShown())
@@ -1329,7 +1330,7 @@ checks['HUD Settings cards navigate separately, scale, reset and move outside co
 ResetTest(); local FS=ForeverSuite; FS:ShowConfig(); local f=FS.window
 for _,name in ipairs({'UnitFrames','ActionBars','Nameplates'}) do
     local m=FS.modules[name]; assert(not f.cards[name].open); Click(f.cards[name].card)
-    assert(FS.Beginner.moduleWindow:IsShown()); FS:ConfigureModule(name); assert(m.settings:IsShown() and not f:IsShown())
+    assert(FS.Beginner.moduleWindow:IsShown()); FS:ConfigureModule(name); assert(m.settings:IsShown() and f:IsShown() and f.embeddedPage==m.settings)
 end
 assert(not FS.modules.UnitFrames.settings:IsShown() and not FS.modules.ActionBars.settings:IsShown())
 FS:ConfigureModule('UnitFrames'); local U=FS.modules.UnitFrames; Click(U.settings.scale); assert(FS.db.unitFrames.scale==1.1)
@@ -1530,9 +1531,9 @@ C_EquipmentSet=nil; GetNumTitles=nil; IsTitleKnown=nil; GetTitleName=nil; GetCur
 """
 checks['Modal Patch Log and Credits never overlap Control Center and close returns to it'] = r"""
 ResetTest(); local FS=ForeverSuite; FS:ShowConfig(); assert(FS.window:IsShown())
-FS.window.patchLog:Click(); assert(FS.aboutWindow:IsShown() and not FS.window:IsShown())
+FS.window.patchLog:Click(); assert(FS.aboutWindow:IsShown() and FS.window:IsShown() and FS.window.embeddedPage==FS.aboutWindow)
 FS.aboutWindow.close:Click(); assert(FS.window:IsShown() and not FS.aboutWindow:IsShown())
-FS.window.credits:Click(); assert(FS.aboutWindow:IsShown() and not FS.window:IsShown())
+FS.window.credits:Click(); assert(FS.aboutWindow:IsShown() and FS.window:IsShown() and FS.window.embeddedPage==FS.aboutWindow)
 FS:ShowConfig(); assert(FS.window:IsShown() and not FS.aboutWindow:IsShown())
 FS.modules.Gear:ShowWindow(); assert(FS.modules.Gear.window:IsShown() and not FS.window:IsShown())
 FS:ShowConfig(); assert(not FS.modules.Gear.window:IsShown())

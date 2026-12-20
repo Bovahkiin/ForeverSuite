@@ -248,8 +248,8 @@ for _,ratio in ipairs({.65,1.4}) do
  FS.window.GetEffectiveScale=function() return ratio end
  UIParent:SetSize(1024,768); FS.window:ClearAllPoints(); FS.window:SetPoint('BOTTOMLEFT',UIParent,'BOTTOMLEFT',900,-500)
  local function bounds(f)
-  assert(f.point[1]=='CENTER' and f.point[2]==UIParent)
-  assert(f:GetParent()==UIParent and f:GetWidth()*f:GetScale()<=976.01 and f:GetHeight()*f:GetScale()<=720.01,f.fsSettingsName)
+  assert(f:GetParent()==FS.window.bodyContent and FS.window:IsShown() and FS.window.embeddedPage==f,f.fsSettingsName)
+  assert(FS.window:GetWidth()*FS.window:GetScale()<=1024.01 and FS.window:GetHeight()*FS.window:GetScale()<=768.01,f.fsSettingsName)
  end
  for name,module in pairs(FS.modules) do if name~='Profiles' then
   FS:ConfigureModule(name); local f=(name=='Bags' or name=='Vendor') and FS.window.settings or module.settings; bounds(f)

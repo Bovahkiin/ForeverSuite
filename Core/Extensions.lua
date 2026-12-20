@@ -332,6 +332,7 @@ function E:Encode(value)
 end
 function E:Decode(text)
     local ok,value=pcall(function()
+        if type(text)=="string" then text=text:match('^%s*(.-)%s*$') end
         assert(type(text)=="string" and #text<=200000 and text:sub(1,4)=='FS1:',"Not a ForeverSuite export")
         local at,nodes=5,0
         local function amount(delimiter,maximum)
@@ -371,6 +372,10 @@ function P:Export()
         for key in pairs(FS.PersonalKeys) do
             if not private[key] and FS.db.extras[key]~=nil then data.extras[key]=copy(FS.db.extras[key]) end
         end
+    end
+    -- Strip retired/unrecognized SavedVariables sections so exports always pass validation.
+    for key,value in pairs(data) do
+        if FS.defaults[key]==nil or type(value)~=type(FS.defaults[key]) then data[key]=nil end
     end
     for _,section in pairs(data) do if type(section)=="table" then section.history=nil end end
     -- The account library is shared separately; UI profiles must not expose build names.
@@ -500,15 +505,68 @@ end
 function P:ReviewImport(code)
     local incoming,message=self:PreviewImport(code)
     if not incoming then return nil,message end
-    return self:ReviewSections(incoming,"This export matches your current settings.")
+    local review,reviewMsg=self:ReviewSections(incoming,"This export matches your current settings.")
+    return review,reviewMsg,incoming
 end
 function P:ReviewCommunityImport(code)
     local incoming,preset=self:PreviewCommunityImport(code)
     if not incoming then return nil,preset end
     local review,message=self:ReviewSections(incoming,"This preset matches your current settings.")
-    if not review then return nil,message end
+    if not review then return nil,message,incoming end
     review.preset=preset
-    return review,"Community preset: "..preset.name..(preset.author~="" and " by "..preset.author or "")..". Select the settings to copy."
+    return review,"Community preset: "..preset.name..(preset.author~="" and " by "..preset.author or "")..". Click Select all or Include section, then Apply.",incoming
+end
+function P:ReviewAnyImport(code)
+    local incoming=self:PreviewCommunityImport(code)
+    if incoming then return self:ReviewCommunityImport(code) end
+    return self:ReviewImport(code)
+end
+function P:OpenExportDialog(defaultName,onReturn)
+    if not self:Allowed() then return false end
+    local initial=type(defaultName)=='string' and defaultName:match('^%s*(.-)%s*$') or ''
+    if initial=='' then initial=FS.db.profiles.current end
+    E:Form('Export UI layout & settings',{
+        {label='Preset name (used when importing in Setup or Profiles)',value=initial,limit=32},
+        {label='Description (optional)',limit=256},
+        {label='Author (optional)',limit=64},
+        {label='Version (optional)',limit=32},
+    },function(presetName,description,author,version)
+        local code,message=self:ExportCommunity(presetName,description,author,version)
+        if not code then return false,message end
+        local saved,saveMessage=self:SaveCommunityPreset(code)
+        if not saved then FS:Print('Preset exported but not added to the local library: '..tostring(saveMessage)) end
+        local dialog=E:TextDialog('Export: '..presetName,code,true,nil,nil,onReturn,false,'Profiles')
+        if dialog then
+            dialog.status:SetText('Select all, then Ctrl+C to copy. Paste this string in Profiles -> Import or Setup -> Import community preset.')
+            dialog:Layout()
+        end
+        return true
+    end,'Export string',onReturn,'Profiles')
+    return true
+end
+function P:OpenImportDialog(defaultName,onReturn)
+    if not self:Allowed() then return false end
+    local fallback=type(defaultName)=='string' and defaultName:match('^%s*(.-)%s*$') or ''
+    if fallback=='' then fallback='Imported' end
+    local pastedCode
+    local dialog=E:TextDialog('Import UI layout & settings','',false,
+        function(code)
+            pastedCode=code
+            return self:ReviewAnyImport(code)
+        end,
+        function(review)
+            local profileName=(review.preset and review.preset.name) or fallback
+            if review.preset and pastedCode then
+                local saved,saveMessage=self:SaveCommunityPreset(pastedCode)
+                if not saved then FS:Print('Preset imported but not added to the local library: '..tostring(saveMessage)) end
+            end
+            return self:ImportSelected(profileName,review)
+        end,onReturn,true,'Profiles')
+    if dialog then
+        dialog.status:SetText('Paste a ForeverSuite layout & settings or community preset string, then click Preview.')
+        dialog:Layout()
+    end
+    return true
 end
 function P:ReviewSaved(name)
     if name==FS.db.profiles.current then return nil,"This profile is already active." end
@@ -552,7 +610,7 @@ function P:ReviewSections(incoming,unchanged)
     if #sections==0 then return nil,unchanged end
     table.sort(sections,function(a,b) return a.key<b.key end)
     return {incoming=incoming,sections=sections,selected={},profile=FS.db.profiles.current,personalLists=personalLists},
-        "Compared with your active profile. Select the sections to copy into the named profile."
+        "Compared with your active profile. Click Select all or Include section, then Apply."
 end
 
 function P:ImportSelected(name,review)

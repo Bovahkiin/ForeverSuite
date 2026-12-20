@@ -51,6 +51,44 @@ function FS:DisableAllModules()
     self:Print("All modules disabled. Settings are kept; enable individual cards or use Undo last setting.")
     return true
 end
+function FS:ClearEmbedded(keepConfig)
+    local f=self.window
+    if f and f.embeddedPage then
+        local page=f.embeddedPage
+        f.embeddedPage=nil; f.embeddedSection=nil
+        if self.settingsScreen==page then self.settingsScreen=nil end
+        page:Hide()
+    end
+    if f then f.activeSection=f.workspacePage or "tools" end
+    if keepConfig and f and f:IsShown() then
+        self:RefreshConfig()
+    end
+end
+function FS:ShowEmbedded(panel,section)
+    if not panel then return false end
+    if InCombatLockdown() and CharacterFrame and CharacterFrame:IsShown() then self:Print("Leave combat to switch windows."); return false end
+    local f=self:CreateConfigWindow()
+    if self.Layout then self.Layout:Register("ControlCenter",f,"Control Center") end
+    if self.Layout and self.Layout.active then self.Layout:Stop() end
+    if f.embeddedPage and f.embeddedPage~=panel then f.embeddedPage:Hide() end
+    f.embeddedPage=nil
+    self:CloseOtherWindows(f)
+    for _,module in self:EachModule() do if module.ToggleMovers then module:ToggleMovers(false) end end
+    f.embeddedPage=panel
+    f.embeddedSection=section or f.workspacePage or "modules"
+    f.activeSection=f.embeddedSection
+    panel.fsEmbeddedInConfig=true
+    if panel:GetParent()~=f.bodyContent then panel:SetParent(f.bodyContent) end
+    panel:SetScale(1)
+    if panel.SetBackdropColor then panel:SetBackdropColor(0,0,0,0) end
+    if panel.SetBackdropBorderColor then panel:SetBackdropBorderColor(0,0,0,0) end
+    panel:ClearAllPoints(); panel:SetPoint("TOPLEFT",0,-4)
+    panel:Show()
+    f.scrollOffset=0
+    f:Show()
+    self:LayoutConfigText()
+    return true
+end
 function FS:SetModuleFilter(query,mode)
     local f=self.window; if not f then return end
     query=type(query)=="string" and query:lower():match("^%s*(.-)%s*$") or f.moduleQuery or ""
@@ -58,6 +96,7 @@ function FS:SetModuleFilter(query,mode)
     if mode~="All" and mode~="Enabled" and mode~="Disabled" then mode="All" end
     f.moduleQuery=query; f.moduleFilter=mode
     f.cardPage=1
+    if query~="" and f.embeddedPage then self:ClearEmbedded(false) end
     self:RefreshConfig()
 end
 function FS:ClearModuleFilter()
@@ -67,6 +106,7 @@ function FS:ClearModuleFilter()
 end
 function FS:ShowWorkspacePage(page)
     local f=self:CreateConfigWindow()
+    self:ClearEmbedded(false)
     local sections={home="tools",allTools="tools",tools="tools",settings="settings",general="settings",modules="modules",profiles="profiles"}
     local section=sections[page] or "tools"
     f.sectionScrollOffsets=f.sectionScrollOffsets or {}
@@ -171,7 +211,14 @@ function FS:CreateConfigWindow()
         local scale = (f.GetEffectiveScale and UIParent.GetEffectiveScale) and (f:GetEffectiveScale() / UIParent:GetEffectiveScale()) or 1
         if x and y and ux and uy then FS.db.window.x, FS.db.window.y = x * scale - ux, y * scale - uy end
     end)
-    frame:SetScript("OnHide", function(f) f:StopMovingOrSizing() end)
+    frame:SetScript("OnHide", function(f)
+        f:StopMovingOrSizing()
+        if f.embeddedPage then
+            local page=f.embeddedPage; f.embeddedPage=nil; f.embeddedSection=nil
+            if self.settingsScreen==page then self.settingsScreen=nil end
+            page:Hide()
+        end
+    end)
     frame.close=button(frame,"X",32,function() frame:Hide() end,true); frame.close:SetPoint("TOPRIGHT",-8,-8)
     local logo = frame:CreateTexture(nil, "ARTWORK")
     frame.logo = logo
@@ -394,87 +441,94 @@ function FS:LayoutConfigText()
     for _,node in ipairs(f.bodyNodes) do node:Hide() end
     if f.workspaceHost then f.workspaceHost:Hide() end
     if f.profiles then f.profiles:Hide() end
+    if self.modules.Profiles and self.modules.Profiles.panel and (section~="profiles" or f.embeddedPage) then self.modules.Profiles.panel:Hide() end
     f.minimap.label:Hide(); f.welcome.label:Hide()
-    local workspaceBottom=self.Workspace:Layout(f,section)
     local contentBottom=18
-    if section=="tools" then
-        contentBottom=math.max(18,workspaceBottom+8)
-    elseif section=="settings" then
-        for _,node in ipairs({f.settingsHeading,f.general,f.minimap,f.minimap.label,f.welcome,f.welcome.label,f.help,
-            f.typography,f.appearance,f.tools,f.undo,f.addons,f.recovery,f.workbench,f.favorites,f.nextSteps,
-            f.included,f.modulesPage,f.characterOverview}) do node:Show() end
-        local y=18
-        f.settingsHeading:SetText("Settings"); y=y+place(f.settingsHeading,24,y,852,1)+12
-        y=y+place(f.general,24,y,852,1)+10
-        for _,b in ipairs({f.minimap,f.welcome}) do
-            b:Show(); b.label:Show(); b:ClearAllPoints(); b:SetPoint("TOPLEFT",20,-y)
-            b.label:SetWidth(800); b.label:SetHeight(size(b.label)+5)
-            y=y+math.max(30,size(b.label)+12)+10
-        end
-        y=y+place(f.help,24,y,852,3)+18
-        local rows={
-            {{f.typography,f.appearance,f.tools},{290,290,250}},
-            {{f.undo,f.addons,f.recovery},{290,290,250}},
-            {{f.workbench,f.favorites,f.nextSteps},{290,290,250}},
-            {{f.included,f.modulesPage,f.characterOverview},{290,290,250}},
-        }
-        local rowX={24,330,636}
-        for _,row in ipairs(rows) do
-            local height=0
-            for i,b in ipairs(row[1]) do
-                b:ClearAllPoints(); local h=fitButton(b,row[2][i],2)
-                b:SetPoint("TOPLEFT",rowX[i],-y); height=math.max(height,h)
+    if f.embeddedPage and f.embeddedPage:IsShown() then
+        local page=f.embeddedPage
+        page:SetScale(1); page:ClearAllPoints(); page:SetPoint("TOPLEFT",0,-4)
+        contentBottom=math.max(18,(page:GetHeight() or 400)+16)
+    else
+        local workspaceBottom=self.Workspace:Layout(f,section)
+        if section=="tools" then
+            contentBottom=math.max(18,workspaceBottom+8)
+        elseif section=="settings" then
+            for _,node in ipairs({f.settingsHeading,f.minimap,f.minimap.label,f.welcome,f.welcome.label,f.help,
+                f.typography,f.appearance,f.tools,f.undo,f.addons,f.recovery,f.favorites,f.nextSteps,
+                f.characterOverview}) do node:Show() end
+            local y=18
+            f.settingsHeading:SetText("General Settings"); y=y+place(f.settingsHeading,24,y,852,1)+12
+            for _,b in ipairs({f.minimap,f.welcome}) do
+                b:Show(); b.label:Show(); b:ClearAllPoints(); b:SetPoint("TOPLEFT",20,-y)
+                b.label:SetWidth(800); b.label:SetHeight(size(b.label)+5)
+                y=y+math.max(30,size(b.label)+12)+10
             end
-            y=y+height+10
+            y=y+place(f.help,24,y,852,3)+18
+            local rows={
+                {{f.typography,f.appearance,f.undo},{290,290,250}},
+                {{f.addons,f.recovery,f.tools},{290,290,250}},
+                {{f.favorites,f.nextSteps,f.characterOverview},{290,290,250}},
+            }
+            local rowX={24,330,636}
+            for _,row in ipairs(rows) do
+                local height=0
+                for i,b in ipairs(row[1]) do
+                    b:ClearAllPoints(); local h=fitButton(b,row[2][i],2)
+                    b:SetPoint("TOPLEFT",rowX[i],-y); height=math.max(height,h)
+                end
+                y=y+height+10
+            end
+            contentBottom=y+8
+        elseif section=="modules" then
+            f.modulesHeading:Show(); f.clearModuleSearch:Show(); f.moduleFilterButton:Show(); f.disableAll:Show()
+            local y=18
+            f.modulesHeading:SetText("Modules  |  "..tostring(f.filteredCount or 0))
+            y=y+place(f.modulesHeading,24,y,852,1)+10
+            local filterLabel=f.moduleFilterButton.fsLabel
+            local filterWidth=math.min(400,math.max(200,(filterLabel and size(filterLabel) or 14)*#"Disabled only"*.6+24))
+            fitButton(f.clearModuleSearch,132,1); fitButton(f.moduleFilterButton,filterWidth,1)
+            f.clearModuleSearch:ClearAllPoints(); f.clearModuleSearch:SetPoint("TOPLEFT",24,-y)
+            f.moduleFilterButton:ClearAllPoints(); f.moduleFilterButton:SetPoint("TOPLEFT",168,-y)
+            local controlsHeight=math.max(f.clearModuleSearch:GetHeight(),f.moduleFilterButton:GetHeight())
+            y=y+controlsHeight+12
+            local cardsTop=y; local cardHeight=80
+            for _,c in pairs(f.cards) do
+                local title=place(c.heading,68,12,345,2)
+                local description=place(c.detail,68,16+title,345,2)
+                local toggle=fitButton(c.toggle,math.min(220,math.max(116,(c.toggle.fsLabel and size(c.toggle.fsLabel) or 14)*8*.65+20)),1)
+                c.bodyEnd=16+title+description
+                cardHeight=math.max(cardHeight,c.bodyEnd+math.max(toggle,size(c.hint))+20)
+            end
+            for _,c in pairs(f.cards) do
+                c.card:SetSize(432,cardHeight); c.card:ClearAllPoints()
+                c.card:SetPoint("TOPLEFT",24+c.position%2*444,-cardsTop-math.floor(c.position/2)*(cardHeight+8))
+                c.hint:ClearAllPoints(); c.hint:SetPoint("BOTTOMLEFT",68,12)
+                -- Large text: hide the hint rather than let it run under the toggle button.
+                local room=432-68-14-c.toggle:GetWidth()-8
+                c.hint:SetWidth(room); c.hint:SetHeight(size(c.hint)+5)
+                c.hint:SetShown(size(c.hint)*#(c.hint:GetText() or "")*.6<=room)
+                c.toggle:SetShown(true); c.toggle:ClearAllPoints(); c.toggle:SetPoint("BOTTOMRIGHT",-14,10)
+                c.card:SetShown(c.page==1)
+            end
+            local cardRows=math.ceil((f.filteredCount or 0)/2)
+            if (f.filteredCount or 0)==0 then
+                place(f.emptyModules,24,cardsTop,852,3); f.emptyModules:Show()
+                y=cardsTop+f.emptyModules:GetHeight()+12
+            else
+                y=cardsTop+cardRows*(cardHeight+8)+8
+            end
+            f.disableAll:ClearAllPoints(); f.disableAll:SetPoint("TOPLEFT",24,-y)
+            local disableHeight=fitButton(f.disableAll,290,2); y=y+disableHeight+14
+            contentBottom=y
+        elseif section=="profiles" then
+            f.profilesHeading:Show(); f.profiles:Show()
+            f.profilesHeading:SetText("Profiles")
+            local y=18+place(f.profilesHeading,24,18,852,1)+12
+            self.modules.Profiles:LayoutBar(y)
+            local panelTop=y+f.profiles:GetHeight()+12
+            local panelHeight=self.modules.Profiles:LayoutPanel(panelTop)
+            contentBottom=panelHeight>0 and (panelTop+panelHeight+16) or (y+f.profiles:GetHeight()+20)
         end
-        contentBottom=y+8
-    elseif section=="modules" then
-        f.modulesHeading:Show(); f.clearModuleSearch:Show(); f.moduleFilterButton:Show(); f.disableAll:Show()
-        local y=18
-        f.modulesHeading:SetText("Modules  |  "..tostring(f.filteredCount or 0))
-        y=y+place(f.modulesHeading,24,y,852,1)+10
-        local filterLabel=f.moduleFilterButton.fsLabel
-        local filterWidth=math.min(400,math.max(200,(filterLabel and size(filterLabel) or 14)*#"Disabled only"*.6+24))
-        fitButton(f.clearModuleSearch,132,1); fitButton(f.moduleFilterButton,filterWidth,1)
-        f.clearModuleSearch:ClearAllPoints(); f.clearModuleSearch:SetPoint("TOPLEFT",24,-y)
-        f.moduleFilterButton:ClearAllPoints(); f.moduleFilterButton:SetPoint("TOPLEFT",168,-y)
-        local controlsHeight=math.max(f.clearModuleSearch:GetHeight(),f.moduleFilterButton:GetHeight())
-        y=y+controlsHeight+12
-        local cardsTop=y; local cardHeight=80
-        for _,c in pairs(f.cards) do
-            local title=place(c.heading,68,12,345,2)
-            local description=place(c.detail,68,16+title,345,2)
-            local toggle=fitButton(c.toggle,math.min(220,math.max(116,(c.toggle.fsLabel and size(c.toggle.fsLabel) or 14)*8*.65+20)),1)
-            c.bodyEnd=16+title+description
-            cardHeight=math.max(cardHeight,c.bodyEnd+math.max(toggle,size(c.hint))+20)
-        end
-        for _,c in pairs(f.cards) do
-            c.card:SetSize(432,cardHeight); c.card:ClearAllPoints()
-            c.card:SetPoint("TOPLEFT",24+c.position%2*444,-cardsTop-math.floor(c.position/2)*(cardHeight+8))
-            c.hint:ClearAllPoints(); c.hint:SetPoint("BOTTOMLEFT",68,12)
-            -- Large text: hide the hint rather than let it run under the toggle button.
-            local room=432-68-14-c.toggle:GetWidth()-8
-            c.hint:SetWidth(room); c.hint:SetHeight(size(c.hint)+5)
-            c.hint:SetShown(size(c.hint)*#(c.hint:GetText() or "")*.6<=room)
-            c.toggle:SetShown(true); c.toggle:ClearAllPoints(); c.toggle:SetPoint("BOTTOMRIGHT",-14,10)
-            c.card:SetShown(c.page==1)
-        end
-        local cardRows=math.ceil((f.filteredCount or 0)/2)
-        if (f.filteredCount or 0)==0 then
-            place(f.emptyModules,24,cardsTop,852,3); f.emptyModules:Show()
-            y=cardsTop+f.emptyModules:GetHeight()+12
-        else
-            y=cardsTop+cardRows*(cardHeight+8)+8
-        end
-        f.disableAll:ClearAllPoints(); f.disableAll:SetPoint("TOPLEFT",24,-y)
-        local disableHeight=fitButton(f.disableAll,290,2); y=y+disableHeight+14
-        contentBottom=y
-    elseif section=="profiles" then
-        f.profilesHeading:Show(); f.profiles:Show()
-        f.profilesHeading:SetText("Profiles")
-        local y=18+place(f.profilesHeading,24,18,852,1)+12
-        self.modules.Profiles:LayoutBar(y)
-        contentBottom=y+f.profiles:GetHeight()+20
     end
     local footer=28
     for _,b in ipairs({f.reset,f.reload,f.move}) do footer=math.max(footer,fitButton(b,160,1)); b:Show() end
@@ -526,6 +580,7 @@ function FS:OpenModule(name)
 end
 function FS:ShowConfig()
     if InCombatLockdown() and CharacterFrame and CharacterFrame:IsShown() then self:Print("Leave combat to switch windows."); return end
+    self:ClearEmbedded(false)
     self:CloseOtherWindows(self.window)
     if self.Layout and self.Layout.active then self.Layout:Stop() end
     local frame = self:CreateConfigWindow()
