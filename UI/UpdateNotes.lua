@@ -1,5 +1,12 @@
 local _,FS=...
 FS.patchNotes={
+    {version="1.0.28",lines={
+        "Replaced the 11 older themes with 4 bespoke RGBA themes (Celestial Titan default, Void Forge, Emerald Dream and Die-Hard Minimalist) plus Legacy fallback, with single-border 9-slice framing, centered window crests, custom minimap rings, an embedded Control Center Theme Picker and automatic migration for saved profiles.",
+        "Unified Player, Target/Enemy, Target of Target, Focus and Pet unit frames with class-colored health bars, name top-left, level top-right, total health and % bottom-left, Mana/Energy/Rage totals centered on the power bar, the custom ZZZ moon rested icon, and an in-combat crossed-swords badge on the player frame.",
+        "Upgraded the Experience Bar to a larger framed top-center bar showing XP %, accumulated/needed XP and rested XP inside the bar, session XP/hr and estimated time-to-level on hover, and automatic watched Reputation display at max level.",
+        "Overhauled Layout Preset previews, added a Mirror player / target button to Move Frames, added an optional themed Weapon Swing Timer in Combat settings, and prevented MinimapButtons from collecting ForeverSuite buttons.",
+        "Refreshed Talent Advisor to the 2026-12-20 Icy Veins catalog (76 builds) with automatic Gear Advisor stat weight sync, and expanded Gathering helper into an on-demand 100+ route preset database with resource-specific node icons, connecting World Map route loops and a toggleable Minimap route & nodes overlay.",
+    }},
     {version="1.0.27",lines={
         "Unified the Control Center: module settings, More options, Text & Fonts, Other addons, Search, Recovery, Character Overview, Patch Log and Credits now open inside the Control Center instead of separate popups, with duplicate titles cleaned up across the addon.",
         "Added inline Export and Import layout & settings inside Control Center Profiles with a live visual UI layout preview, Select all toggle and Type profile name input; exported strings also work in Setup's Import community preset.",

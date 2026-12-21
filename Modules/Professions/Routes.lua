@@ -56,7 +56,7 @@ local rankGuides={
 }
 
 function P:LoadProfessionCatalog()
-    if not FS.ProfessionCatalog and not self.professionCatalogAttempted and not InCombatLockdown() then
+    if (not FS.ProfessionCatalog or not FS.GatheringCatalog) and not self.professionCatalogAttempted and not InCombatLockdown() then
         self.professionCatalogAttempted=true
         T:Call(C_AddOns and C_AddOns.LoadAddOn or LoadAddOn,"ForeverSuite_ProfessionData")
     end

@@ -90,7 +90,16 @@ function A:Select(id)
     if not self:Allowed() then return false end
     for _,b in ipairs(self:Builds()) do if b.id==id then
         local valid,why=self:ValidatePlan(b); if not valid then self.message=why; return false end
-        self:Data().selected=id; self:Data().activeBundle=''; self.draft=nil; self.gearWeights=nil; self.message='Selected '..b.name..'.'; self:Refresh(); return true
+        self:Data().selected=id; self:Data().activeBundle=''; self.draft=nil; self.gearWeights=nil
+        local G=FS.modules.GearAdvisor
+        if G and FS:IsModuleEnabled('GearAdvisor') and G:Data().preset=='Auto' then
+            G:Data().talentBuild=true
+            G:SettingsChanged()
+            self.message='Selected '..b.name..'. Gear Advisor now uses this build\'s Icy Veins stat weights.'
+        else
+            self.message='Selected '..b.name..'.'
+        end
+        self:Refresh(); return true
     end end
     return false
 end
@@ -186,22 +195,72 @@ function A:NextPoint()
     end
     return nil,'Your current talents match the complete plan.'
 end
+local priorityStatPatterns={
+    {'weapon dps','Dps'},{'weapon damage','Dps'},
+    {'ranged attack power','RangedAttackPower'},{'attack power','AttackPower'},
+    {'spell power','SpellPower'},{'healing power','Healing'},{'healing','Healing'},
+    {'hit chance','HitRating'},{'hit rating','HitRating'},
+    {'expertise','ExpertiseRating'},{'weapon skill','ExpertiseRating'},
+    {'critical strike','CritRating'},{'crit','CritRating'},
+    {'haste','HasteRating'},{'mp5','ManaRegen'},{'mana','ManaRegen'},
+    {'spell pierce','SpellPenetration'},{'spell penetration','SpellPenetration'},
+    {'defense','DefenseRating'},{'dodge','DodgeRating'},{'parry','ParryRating'},{'armor','Armor'},
+    {'strength','Strength'},{'agility','Agility'},{'stamina','Stamina'},{'intellect','Intellect'},{'spirit','Spirit'},
+}
+local priorityRankValues={3.0,2.5,2.1,1.75,1.45,1.2,1.0,0.85}
+local priorityUnitScale={Dps=2.2,Armor=0.04,AttackPower=0.55,RangedAttackPower=0.55}
+local function priorityToStatKey(label)
+    if type(label)~='string' then return nil end
+    local low=label:lower()
+    for _,pair in ipairs(priorityStatPatterns) do
+        if low:find(pair[1],1,true) then return pair[2] end
+    end
+end
+function A:BuildPriorityWeights(plan)
+    local G=FS.modules.GearAdvisor
+    local base=copy(G.presets[plan.scale] or G.presets.Caster)
+    local priority=type(plan.priority)=='table' and plan.priority or nil
+    if not priority or #priority==0 then return base,false end
+    -- Keep secondary base stats damped below ranked guide priorities so Icy Veins priority order drives upgrades.
+    local weights={}
+    for stat,val in pairs(base) do weights[stat]=math.floor(val*40+0.5)/100 end
+    local matched=false
+    for rank,label in ipairs(priority) do
+        local key=priorityToStatKey(label)
+        if key then
+            matched=true
+            local raw=(priorityRankValues[rank] or math.max(0.5,0.85-(rank-#priorityRankValues)*0.1))*(priorityUnitScale[key] or 1)
+            local rounded=math.floor(raw*100+0.5)/100
+            if not weights[key] or rounded>weights[key] then weights[key]=rounded end
+            -- Melee Strength/Agility builds also benefit from AttackPower when not listed separately.
+            if (key=='Strength' or key=='Agility') and not weights.AttackPower then
+                weights.AttackPower=math.floor(rounded*0.5*100+0.5)/100
+            elseif key=='Agility' and plan.class=='HUNTER' and not weights.RangedAttackPower then
+                weights.RangedAttackPower=math.floor(rounded*0.5*100+0.5)/100
+            end
+        end
+    end
+    if not matched then return base,false end
+    return weights,true
+end
 function A:GearWeights()
     local p=self:Selected(); if not p then return end
-    if self.gearWeights and self.gearPlan==p then return self.gearWeights,p.name end
+    if self.gearWeights and self.gearPlan==p then return self.gearWeights,p.name,self.gearFromPriority end
     if not self:ValidatePlan(p) then return end
-    local G=FS.modules.GearAdvisor; local weights=copy(G.presets[p.scale] or G.presets.Caster)
-    -- Priority order alone cannot establish comparable numeric values across stats.
-    -- Keep the role's existing scale; explicit custom weights may be shared separately.
-    if type(p.weights)=='table' then weights=copy(p.weights) end
-    self.gearWeights=weights; self.gearPlan=p
-    return weights,p.name
+    local weights,fromPriority
+    if type(p.weights)=='table' then
+        weights,fromPriority=copy(p.weights),false
+    else
+        weights,fromPriority=self:BuildPriorityWeights(p)
+    end
+    self.gearWeights=weights; self.gearPlan=p; self.gearFromPriority=fromPriority
+    return weights,p.name,fromPriority
 end
 function A:LinkGear()
     if not self:Allowed() or not self:Selected() then return false end
     local G=FS.modules.GearAdvisor; local d=G:Data()
     if d.preset=='Custom' then return false,'Custom weights are preserved. Choose Auto in Gear Advisor before linking a talent plan.' end
-    d.preset='Auto'; d.talentBuild=true; G:SettingsChanged(); self.message='Gear Advisor now uses the selected plan\'s starter stat scale.'; return true
+    d.preset='Auto'; d.talentBuild=true; self.gearWeights=nil; G:SettingsChanged(); self.message='Gear Advisor now uses the selected plan\'s Icy Veins stat weights.'; return true
 end
 function A:GearNotes()
     local p=self:Selected(); local c=self:Catalog(); local out={}

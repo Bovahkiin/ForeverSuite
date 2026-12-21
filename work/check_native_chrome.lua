@@ -370,7 +370,7 @@ TEST.combat=false; button:Show(); FS:SetModuleEnabled('ActionBars',false); asser
 FS:SetModuleEnabled('ActionBars',true); assert(state.slot:IsShown() and button:GetAttribute('action')==action)
 
 -- TEST: Four bar appearances preserve secure actions and survive styling refreshes and profiles
-ResetTest(); local FS=ForeverSuite; local A=FS.modules.ActionBars; A:SettingsChanged()
+ResetTest(); local FS=ForeverSuite; FS.Themes:Set('Legacy'); local A=FS.modules.ActionBars; A:SettingsChanged()
 local b=MainActionBar.actionButtons[1]; local state=A.buttons[b]; local handler=b:GetScript('OnClick'); local action=b:GetAttribute('action'); local anchor={b:GetPoint()}
 for _,style in ipairs(A.styles) do
     FS.db.actionBars.style=style; A:SettingsChanged(); FS.Style:Bars(); Drain()
@@ -401,15 +401,15 @@ ResetTest(); local FS=ForeverSuite; local I=FS.Installer; assert(I:Show()); loca
 assert(f.description:GetText():find(FS.version,1,true) and f.description:GetText():find('DeluxiZ',1,true) and f.patch:IsShown())
 f.choices[3]:Click()
 f.patch:Click(); assert(FS.aboutWindow:IsShown() and not f:IsShown() and FS.aboutWindow.close:GetText()=='Back to setup')
-FS.aboutWindow.close:Click(); assert(f:IsShown() and I.step==2 and not FS.installerReturn and I.draft.theme=='Verdant Relic')
+FS.aboutWindow.close:Click(); assert(f:IsShown() and I.step==2 and not FS.installerReturn and I.draft.theme=='Emerald Dream')
 f.next:Click(); f.choices[4]:Click(); assert(I.draft.layout=='Keep current'); f.next:Click()
 assert(I.step==7); f.next:Click(); f.choices[2]:Click()
-assert(I.draft.preference=='PvE' and FS.db.appearance.theme=='Legacy' and not f.patch:IsShown())
+assert(I.draft.preference=='PvE' and FS.db.appearance.theme=='Celestial Titan' and not f.patch:IsShown())
 f.next:Click(); f.customize:Click(); f.choices[1]:Click(); assert(I.draft.scale==.8 and FS.db.actionBars.scale==1)
-f.next:Click(); assert(I.step==6 and I.draft.theme=='Verdant Relic')
+f.next:Click(); assert(I.step==6 and I.draft.theme=='Emerald Dream')
 FS.db.layout.frames.MainActionBar={x=77,y=123,scale=1}; local loot=FS:IsModuleEnabled('Loot')
 f.next:Click(); Drain()
-assert(FS.db.appearance.theme=='Verdant Relic' and FS.db.actionBars.style=='Minimal' and FS.db.actionBars.scale==1 and FS:IsModuleEnabled('Quests'))
+assert(FS.db.appearance.theme=='Emerald Dream' and FS.db.actionBars.style=='Minimal' and FS.db.actionBars.scale==1 and FS:IsModuleEnabled('Quests'))
 assert(FS.db.layout.frames.MainActionBar.x==77 and FS.db.layout.frames.MainActionBar.y==123 and FS.db.layout.frames.MainActionBar.scale==1)
 assert(FS:IsModuleEnabled('Loot')==loot and FS.db.setup.completed and not I:NeedsSetup() and not f:IsShown())
 FS.db.layout.frames.MainActionBar=nil
@@ -438,7 +438,7 @@ FS.aboutWindow:Hide(); FS.startupHandled=nil; FS.events.scripts.OnEvent(FS.event
 FS.aboutWindow.close:Click()
 
 -- TEST: Textured bar artwork matches the installer and restores icon geometry without touching secure buttons
-ResetTest(); local FS=ForeverSuite; local A=FS.modules.ActionBars
+ResetTest(); local FS=ForeverSuite; FS.Themes:Set('Legacy'); local A=FS.modules.ActionBars
 local b=CreateFrame('Button',nil,MainActionBar); b:SetSize(36,36); b:SetPoint('LEFT',MainActionBar,'LEFT',42,0)
 b.icon=b:CreateTexture(); b.icon:SetPoint('CENTER',b,'CENTER',2,3); b.icon:SetTexCoord(0,1,0,1)
 local handler=function() end; b:SetScript('OnClick',handler); b:SetAttribute('action',99)
@@ -516,7 +516,7 @@ end
 TEST.combat=false; control:Hide(); nativeRegion:Hide(); plate.layoutRect=nil; slot.layoutRect=nil
 
 -- TEST: Native action decorations exclude regions as well as child frames from layout
-ResetTest(); local FS=ForeverSuite; local A=FS.modules.ActionBars; A:SettingsChanged(); FS.Style:Bars()
+ResetTest(); local FS=ForeverSuite; FS.Themes:Set('Legacy'); local A=FS.modules.ActionBars; A:SettingsChanged(); FS.Style:Bars()
 for button,state in pairs(A.buttons) do
     assert(state.border.ignoreInLayout and state.border.styleTexture.ignoreInLayout)
     if state.slot then assert(state.slot.ignoreInLayout and state.slot.styleTexture.ignoreInLayout) end
@@ -560,9 +560,11 @@ FS.db.nameplates.enabled=false; messages={}; FS:PrintClientStatus()
 assert(not table.concat(messages,'\n'):find('Platynator and ForeverSuite Nameplates',1,true))
 FS.Print=print; C_AddOns=old; FS.db.nameplates.enabled=enabled
 
--- TEST: All eleven theme choices update panel button and waypoint previews without writing live profile choices
-ResetTest(); local FS=ForeverSuite; local I=FS.Installer; I:ShowThemes()
-assert(#FS.Themes.names==11 and #I.window.choices>=#FS.Themes.names and I.step==2)
+-- TEST: All four theme choices and Legacy fallback update previews without writing live profile choices
+ResetTest(); local FS=ForeverSuite; local I=FS.Installer
+assert(FS.db.appearance.theme=='Celestial Titan')
+assert(FS.Themes:Set('Legacy')); I:ShowThemes()
+assert(#FS.Themes.names==4 and #I.window.choices>=#FS.Themes.names+1 and I.step==2)
 assert(I.window.themeSample:IsShown())
 assert(FS.Themes:Refresh())
 local liveIcon=FS.window.cards.Bags.icon
@@ -578,19 +580,20 @@ for i,name in ipairs(FS.Themes.names) do
     assert(liveIcon.coords[3]==legacyY)
     assert(FS.db.appearance.theme=='Legacy' and not FS.db.setup.completed)
 end
+I.window.choices[5]:Click(); assert(I.draft.theme=='Legacy' and not I.window.themeSample.arrow:IsShown())
 I:Dismiss(); assert(FS.db.appearance.theme=='Legacy')
-assert(FS.Themes:Set('Azeroth Heritage'))
-assert(liveIcon.coords[3]==previewIcon.coords[3])
-assert(FS.Themes:Set('Legacy') and liveIcon.coords[3]==legacyY)
+assert(FS.Themes:Set('Die-Hard Minimalist'))
+assert(FS.Themes.crests[FS.window] and FS.Themes.crests[FS.window].texture:IsShown())
+assert(FS.Themes:Set('Legacy') and liveIcon.coords[3]==legacyY and not FS.Themes.crests[FS.window].texture:IsShown())
 
 -- TEST: Theme picker cancellation and applying preserve setup progress modules and native geometry
 ResetTest(); local FS=ForeverSuite; local I=FS.Installer
 local setup=FS.db.setup.completed; local modules=FS:IsModuleEnabled('Quests'); local point={MainActionBar:GetPoint()}; local scale=MainActionBar:GetScale()
-I:ShowThemes(); I.window.choices[6]:Click(); I.window.later:Click()
-assert(FS.db.appearance.theme=='Legacy' and FS.db.setup.completed==setup and FS:IsModuleEnabled('Quests')==modules)
-I:ShowThemes(); I.window.choices[11]:Click(); I.window.next:Click()
-assert(FS.db.appearance.theme=='Azeroth Heritage' and not I.window:IsShown())
-assert(FS.db.profiles.saved[FS.db.profiles.current].appearance.theme=='Azeroth Heritage')
+I:ShowThemes(); I.window.choices[2]:Click(); I.window.later:Click()
+assert(FS.db.appearance.theme=='Celestial Titan' and FS.db.setup.completed==setup and FS:IsModuleEnabled('Quests')==modules)
+I:ShowThemes(); I.window.choices[4]:Click(); I.window.next:Click()
+assert(FS.db.appearance.theme=='Die-Hard Minimalist' and not I.window:IsShown())
+assert(FS.db.profiles.saved[FS.db.profiles.current].appearance.theme=='Die-Hard Minimalist')
 assert(FS.db.setup.completed==setup and FS:IsModuleEnabled('Quests')==modules and MainActionBar:GetScale()==scale)
 local now={MainActionBar:GetPoint()}; for i,v in ipairs(point) do assert(now[i]==v) end
 
@@ -606,39 +609,42 @@ end
 assert(FS.Themes:Set('Legacy')); assert(state.slot.styleTexture:IsShown())
 for _,p in ipairs(FS.Themes.frames[state.slot].parts) do assert(not p:IsShown()) end
 
--- TEST: Profiles store independent themes and corrupt theme names fall back without resetting old layouts
+-- TEST: Profiles store independent themes, retired theme names migrate and corrupt names fall back cleanly
 ResetTest(); local FS=ForeverSuite; local P=FS.modules.Profiles
-assert(FS.Themes:Set('Astral Glass')); P:Save('Astral profile')
-assert(FS.Themes:Set('Royal Aether')); P:Save('Royal profile')
-P:Load('Astral profile'); assert(FS.db.appearance.theme=='Astral Glass')
+assert(FS.Themes:Set('Void Forge')); P:Save('Void profile')
+assert(FS.Themes:Set('Emerald Dream')); P:Save('Emerald profile')
+P:Load('Void profile'); assert(FS.db.appearance.theme=='Void Forge')
+for oldName,expected in pairs({['Celestial Forge']='Celestial Titan',['Obsidian Arcana']='Void Forge',['Verdant Relic']='Emerald Dream',['Titanium Signal']='Die-Hard Minimalist'}) do
+    FS.db.appearance.theme=oldName; FS.Themes:Normalize(); assert(FS.db.appearance.theme==expected)
+end
 FS.db.appearance.theme='missing'; FS.Themes:Normalize(); assert(FS.db.appearance.theme=='Legacy')
 assert(not FS.Themes:Set('missing'))
 
 -- TEST: Theme selection respects combat and vendor transactions and refresh defers until combat ends
 ResetTest(); local FS=ForeverSuite; local old=FS.db.appearance.theme
-TEST.combat=true; assert(not FS.Themes:Set('Runestone')); assert(not FS.Installer:ShowThemes())
+TEST.combat=true; assert(not FS.Themes:Set('Void Forge')); assert(not FS.Installer:ShowThemes())
 assert(not FS.Themes:Refresh() and FS.Themes.pending and FS.db.appearance.theme==old)
 TEST.combat=false; FS.Themes.events.scripts.OnEvent(FS.Themes.events,'PLAYER_REGEN_ENABLED'); assert(not FS.Themes.pending)
-FS.modules.Vendor.busy=true; assert(not FS.Themes:Set('Runestone') and FS.db.appearance.theme==old); FS.modules.Vendor.busy=false
+FS.modules.Vendor.busy=true; assert(not FS.Themes:Set('Void Forge') and FS.db.appearance.theme==old); FS.modules.Vendor.busy=false
 
 -- TEST: Nine-slice artwork keeps fixed corners and all decorative regions out of native resize measurements
 ResetTest(); local FS=ForeverSuite; local frame=CreateFrame('Frame',nil,UIParent); frame:SetSize(900,90)
-assert(FS.Themes:Set('Titanium Signal')); FS.Themes:Register(frame)
+assert(FS.Themes:Set('Die-Hard Minimalist')); FS.Themes:Register(frame)
 local state=FS.Themes.frames[frame]; assert(state.corner==18 and #state.parts==9)
 for _,region in ipairs(state.parts) do assert(region.ignoreInLayout and region.fsSuiteStyle) end
 frame:SetSize(90,30); FS.Themes:Size(frame,state); assert(state.corner==10)
 assert(state.parts[1]:GetWidth()==10 and state.parts[1].coords[2]==.18 and state.parts[9].coords[4]==1)
 
--- TEST: Light-theme text contrast restores original colors when switching to a dark theme
-ResetTest(); local FS=ForeverSuite; local label=CreateFrame('Frame'):CreateFontString(); local painted
-label.GetTextColor=function() return .8,.7,.6,1 end
+-- TEST: Dark themes preserve crisp label contrast without dimming text
+ResetTest(); local FS=ForeverSuite; local label=CreateFrame('Frame'):CreateFontString(); local painted={.8,.7,.6,1}
+label.GetTextColor=function() return unpack(painted) end
 label.SetTextColor=function(self,...) painted={...} end
-assert(FS.Themes:Set('Cartographer')); FS.Themes:Font(label); assert(painted[1]<.2 and painted[2]<.2)
-assert(FS.Themes:Set('Runestone')); assert(painted[1]==.8 and painted[2]==.7 and painted[3]==.6)
+assert(FS.Themes:Set('Emerald Dream')); FS.Themes:Font(label); assert(painted[1]==.8 and painted[2]==.7 and painted[3]==.6)
+assert(FS.Themes:Set('Die-Hard Minimalist')); FS.Themes:Font(label); assert(painted[1]==.8 and painted[2]==.7 and painted[3]==.6)
 
 -- TEST: Themed waypoint arrows keep smoothed direction and clear when facing is unavailable
-local FS,M,d=NavigationFixture(); FS.Themes:Set('Cartographer'); M:NavigationEvent('QUEST_ACCEPTED',11); M:RenderNavigation()
-local f=M.navigator; assert(f.themeArrow and f.themeArrow:IsShown() and f.themeArrowIndex==10)
+local FS,M,d=NavigationFixture(); FS.Themes:Set('Emerald Dream'); M:NavigationEvent('QUEST_ACCEPTED',11); M:RenderNavigation()
+local f=M.navigator; assert(f.themeArrow and f.themeArrow:IsShown() and f.themeArrowIndex==3)
 local rotation; f.themeArrow.SetRotation=function(self,value) rotation=value end
 M:AnimateNavigation(.016); assert(math.abs(rotation-(M.navAngle-math.pi/2))<.0001)
 d.facing=false; M:AnimateNavigation(.016); assert(not f.themeArrow:IsShown())
@@ -659,14 +665,14 @@ for i,name in ipairs(FS.Themes.names) do
  found[S.mapRim.fsAsset]=true
  assert(GetMinimapShape()=='ROUND' and f.mask=='custom-original-mask')
 end
-local count=0; for _ in pairs(found) do count=count+1 end; assert(count==11 and masks==0)
+local count=0; for _ in pairs(found) do count=count+1 end; assert(count==4 and masks==0)
 FS.db.map.minimapStyle='Dark Fantasy'; M:SettingsChanged()
 assert(S:IsSquareMinimap() and GetMinimapShape()=='SQUARE')
 assert(f.mask=='Interface\\Buttons\\WHITE8X8' and masks==1)
 assert(S.mapRim.fsAsset:find('Dark-Fantasy.png',1,true) and S.minimap.fsMinimapFantasyFill:IsShown())
-FS.db.appearance.theme='Ember Bastion'; S:Minimap()
+FS.db.appearance.theme='Celestial Titan'; S:Minimap()
 assert(S.mapRim.color[1]>S.mapRim.color[3] and S.minimap.fsMinimapFantasyEdge.color[1]>S.minimap.fsMinimapFantasyEdge.color[3])
-FS.db.appearance.theme='Glacial Prism'; S:Minimap()
+FS.db.appearance.theme='Die-Hard Minimalist'; S:Minimap()
 assert(S.mapRim.color[3]>S.mapRim.color[1] and S.minimap.fsMinimapFantasyEdge.color[3]>S.minimap.fsMinimapFantasyEdge.color[1])
 local before=#TEST.frames
 local texture=S.mapRim.SetTexture; local writes=0
@@ -891,11 +897,11 @@ local frame=CreateFrame('Frame',nil,UIParent,'BackdropTemplate'); FS.HUD:Skin(fr
 local flat=CreateFrame('Frame',nil,UIParent,'BackdropTemplate'); FS.HUD:Skin(flat,true)
 local alert=FS.HUD:Button(frame,'Alert',0,0,80,function() end)
 alert:SetBackdropBorderColor(1,.2,.2,1)
-assert(themes:Set('Ember Bastion'))
+assert(themes:Set('Celestial Titan'))
 local r,_,b=frame:GetBackdropBorderColor(); assert(r>b)
 r,_,b=flat:GetBackdropBorderColor(); assert(r>b)
 assert(alert.border[1]==1 and alert.border[3]==.2)
-assert(themes:Set('Glacial Prism'))
+assert(themes:Set('Die-Hard Minimalist'))
 r,_,b=frame:GetBackdropBorderColor(); assert(b>r)
 r,_,b=flat:GetBackdropBorderColor(); assert(b>r)
 assert(themes:Set('Legacy'))
@@ -913,7 +919,7 @@ local oldEnabled=FS.db.actionBars.enabled; FS.db.actionBars.enabled=true
 local xp,maximum,level=200,1000,12
 UnitXP=function() return xp end; UnitXPMax=function() return maximum end
 UnitLevel=function() return level end; GetXPExhaustion=function() return 100 end
-assert(FS.Themes:Set('Ember Bastion')); W:UpdateExperience()
+assert(FS.Themes:Set('Celestial Titan')); W:UpdateExperience()
 local f=W.experience
 assert(f:IsShown() and f.bar.value==200 and f.bar.barColor[1]>f.bar.barColor[3])
 assert(f.rested:IsShown() and f.rested.barColor[4]<f.bar.barColor[4])
@@ -924,7 +930,7 @@ assert(f.glow:GetAlpha()>alpha and f.marks[3]:GetAlpha()==.9 and f.gainPulse:IsP
 f.gainPulse.scripts.OnFinished(); assert(not f.gain:IsShown())
 xp,maximum=30,1200; W:UpdateExperience(13)
 assert(not f.gain:IsShown() and f.levelFlash:IsShown() and f.levelPulse:IsPlaying())
-assert(FS.Themes:Set('Glacial Prism') and f.bar.barColor[3]>f.bar.barColor[1])
+assert(FS.Themes:Set('Die-Hard Minimalist') and f.bar.barColor[3]>f.bar.barColor[1])
 f.levelPulse.scripts.OnFinished(); assert(not f.levelFlash:IsShown())
 W:UpdateExperience(); assert(not f.levelFlash:IsShown())
 level=13; W:UpdateExperience(); assert(not f.levelFlash:IsShown())

@@ -148,7 +148,7 @@ UpdateAddOnMemoryUsage,GetAddOnMemoryUsage,GetFramerate=refresh,memory,fps
 
 -- TEST: The wizard stages theme, frame layout, storage layout and play style
 ResetTest(); local FS=ForeverSuite; local I=FS.Installer
-FS.db.layout.frames.Clock={x=40,y=350,scale=1.2}; FS.db.appearance.theme='Royal Aether'
+FS.db.layout.frames.Clock={x=40,y=350,scale=1.2}; FS.db.appearance.theme='Emerald Dream'
 I:Show(); local f=I.window
 assert(I.step==2 and I:StepIndex()==1)
 f.choices[2]:Click(); f.next:Click()
@@ -165,13 +165,13 @@ assert(f.choices[1]:GetText():find('Waypoint:',1,true) and f.choices[2]:GetText(
 f.next:Click()
 assert(I.step==6 and I:StepIndex()==6 and f.next:GetText()=='Apply & finish')
 local summary=f.description:GetText()
-assert(summary:find('Theme: Dark',1,true) and summary:find('Layout: Standard',1,true)
+assert(summary:find('Theme: Void Forge',1,true) and summary:find('Layout: Standard',1,true)
     and summary:find('Bags & bank: Ledger',1,true) and summary:find('Profile: PvP',1,true))
-assert(FS.db.appearance.theme=='Royal Aether' and FS.db.layout.frames.Clock.x==40 and FS:IsModuleEnabled('Quests'))
+assert(FS.db.appearance.theme=='Emerald Dream' and FS.db.layout.frames.Clock.x==40 and FS:IsModuleEnabled('Quests'))
 f.previous:Click(); assert(I.step==8); f.previous:Click(); assert(I.step==4); f.previous:Click(); assert(I.step==7)
 f.previous:Click(); assert(I.step==5); f.previous:Click(); assert(I.step==2)
 f.recommended:Click(); assert(I.step==6 and I.draft.layout=='Layout 1' and I.draft.preference=='Casual')
-I:Dismiss(); assert(not FS.db.setup.completed and FS.db.appearance.theme=='Royal Aether')
+I:Dismiss(); assert(not FS.db.setup.completed and FS.db.appearance.theme=='Emerald Dream')
 assert(FS.db.bags.storageLayout=='Satchels')
 
 -- TEST: Finishing recommended setup applies profile and text then opens a dismissible four tip tour
@@ -202,8 +202,13 @@ end
 I.step=2; I:Refresh()
 for index,choice in ipairs(I.themeChoices) do
  I.window.choices[index]:Click()
- assert(FS.Themes.frames[I.window.layoutPreview].parts[1].texture==FS.Themes:Asset(FS.Themes:Index(choice[2]),'Panel'))
- assert(FS.db.appearance.theme=='Legacy')
+ local idx=FS.Themes:Index(choice[2])
+ if idx then
+  assert(FS.Themes.frames[I.window.layoutPreview].parts[1].texture==FS.Themes:Asset(idx,'Panel'))
+ else
+  assert(not FS.Themes.frames[I.window.layoutPreview].parts[1]:IsShown())
+ end
+ assert(FS.db.appearance.theme=='Celestial Titan')
 end
 I.step=3; I:Refresh(); I.window.choices[4]:Click(); assert(I.window.layoutPreview.parts['Unit:player'].frame.label.font[2]==13 and not I.window.themeSample:IsShown())
 I:Dismiss()
@@ -575,7 +580,7 @@ U:SettingsChanged()
 if U.groups and U.groups.party then U.groups.party:Show() end
 for i=1,4 do U.frames['party'..i]:Show() end
 IsResting=function() return true end; U:RefreshUnit('player')
-local pf=U.frames.player; assert(pf.rested and pf.rested.icon and pf.rested:IsShown())
+local pf=U.frames.player; assert(pf.rested and pf.rested.icon and pf.rested:IsShown() and pf.rested.icon.texture=='Interface\\AddOns\\ForeverSuite\\Assets\\ZZZicon.png')
 IsResting=function() return false end; U:RefreshUnit('player'); assert(not pf.rested:IsShown())
 local roles={party1='TANK',party2='HEALER',party3='DAMAGER',party4='NONE'}
 UnitGroupRolesAssigned=function(u) return roles[u] or 'NONE' end
@@ -871,3 +876,231 @@ I.window:Hide()
 FS:ConfigureModule('Profiles')
 assert(P.settings and P.settings:IsShown() and P.settings.export and P.settings.import and P.settings.nameHint)
 P.settings:Hide()
+
+-- TEST: Talent Advisor automatically applies Icy Veins build stat priorities to Gear Advisor without overwriting Custom scales
+ResetTest(); local FS=ForeverSuite; local A=FS.modules.TalentAdvisor; local G=FS.modules.GearAdvisor
+local oldClass=UnitClass
+UnitClass=function() return 'Warrior','WARRIOR' end
+A.catalog=nil; A.draft=nil; A.gearWeights=nil; A.gearPlan=nil
+local c=assert(A:Catalog())
+assert(c.version=='71427-116dcc74' and c.checked=='2026-12-20')
+local arms
+for _,b in ipairs(c.builds) do if b.name=='Arms PvE' then arms=b; break end end
+assert(arms and type(arms.priority)=='table' and #arms.priority>=4)
+G:Data().preset='Auto'; G:Data().talentBuild=false
+assert(A:Select(arms.id))
+assert(G:Data().talentBuild==true)
+local weights,label=G:Weights()
+assert(label:find('Arms PvE',1,true) and label:find('Icy Veins',1,true))
+assert(weights.Dps>weights.HitRating and weights.HitRating>weights.ExpertiseRating and weights.ExpertiseRating>weights.CritRating and weights.CritRating>weights.Strength)
+G:Data().view='Class guide'; G:Build()
+assert(G.rows[1].text:find('Arms PvE',1,true) and G.rows[2].text:find('Icy Veins stat priority',1,true))
+-- Custom scale stays protected when selecting another build
+G:Data().preset='Custom'; G:Data().weights={Strength=99}
+assert(A:Select(c.builds[1].id))
+local customWeights=G:Weights()
+assert(G:Data().preset=='Custom' and customWeights.Strength==99)
+UnitClass=oldClass; A.catalog=nil; A.gearWeights=nil
+
+-- TEST: Training a gathering profession prompts to load a gathering route and displays gathering nodes on the World Map
+ResetTest(); local FS=ForeverSuite; local P=FS.modules.Professions; local M=FS.modules.Map; local E=FS.Extensions
+local oldObs,oldMap,oldPos,oldFaction=E.ObservedProfessions,WorldMapFrame,M.Position,UnitFactionGroup
+local profs={}
+E.ObservedProfessions=function() return profs end
+UnitFactionGroup=function() return 'Alliance' end
+M.Position=function() return 1429,0.45,0.55 end
+-- Initial login snapshot must not pop up
+P.knownGathering=nil; P:SyncKnownGathering(false)
+assert(not P.gatheringPrompt or not P.gatheringPrompt:IsShown())
+-- Training Mining triggers the prompt
+profs={{name='Mining',skill=1,maximum=75}}
+P:SyncKnownGathering(true)
+local prompt=P.gatheringPrompt
+assert(prompt and prompt:IsShown() and prompt.heading:GetText():find('Mining',1,true))
+-- Load route & show nodes
+prompt.loadBtn:Click()
+assert(not prompt:IsShown() and M:Data().worldNodes=='Mining')
+assert(#E:Data().waypointQueue>=6 and E:Data().routes['Mining - Elwynn Forest'])
+-- Verify World Map renders gathering node pins for Mining on Elwynn Forest (1429)
+local world=CreateFrame('Frame','TestGatherWorldMap',UIParent); world:SetSize(800,600); world:Show()
+world.GetMapID=function() return 1429 end
+local canvas=CreateFrame('Frame',nil,world); canvas:SetSize(600,400); world.GetCanvas=function() return canvas end
+WorldMapFrame=world
+M:UpdatePins()
+assert(M.nodeFrames[1] and M.nodeFrames[1]:IsShown() and M.nodeFrames[1].node.profession=='Mining')
+assert(M.worldControls and M.worldControls.nodes:GetText()=='Nodes: Mining')
+-- Training Herbalism and clicking Show nodes on map updates nodes without replacing waypoint queue
+local queueCount=#E:Data().waypointQueue
+profs={{name='Mining',skill=1,maximum=75},{name='Herbalism',skill=1,maximum=75}}
+P:SyncKnownGathering(true)
+assert(prompt:IsShown() and prompt.heading:GetText():find('Herbalism',1,true))
+prompt.nodesBtn:Click()
+assert(not prompt:IsShown() and M:Data().worldNodes=='Herbalism' and #E:Data().waypointQueue==queueCount)
+assert(M.nodeFrames[1]:IsShown() and M.nodeFrames[1].node.profession=='Herbalism')
+world:Hide(); M.worldControls=nil; M:Data().worldNodes='Off'
+E.ObservedProfessions,WorldMapFrame,M.Position,UnitFactionGroup=oldObs,oldMap,oldPos,oldFaction
+
+-- TEST: Unit frames display health percentages and totals inside health bars and Mana/Energy/Rage totals inside power bars
+ResetTest(); local FS=ForeverSuite; local U=FS.modules.UnitFrames
+local oldPowerType,oldPower,oldPowerMax=UnitPowerType,UnitPower,UnitPowerMax
+local powerKind,powerCur,powerCap='MANA',8200,10000
+UnitPowerType=function() return 0,powerKind end
+UnitPower=function() return powerCur end
+UnitPowerMax=function() return powerCap end
+TEST.units.player.health,TEST.units.player.maxHealth=9400,10000
+TEST.units.target.exists,TEST.units.target.health,TEST.units.target.maxHealth=true,48200,48200
+TEST.units.pet={exists=true,name='Wolf',health=750,maxHealth=1000,power=60,maxPower=100,level=14}
+U:SettingsChanged()
+local pf,tf,petf=U.frames.player,U.frames.target,U.frames.pet
+assert(pf.value:GetParent()==pf.health and pf.value:GetText()=='9.4K | 94%' and pf.level.point[1]=='TOPRIGHT')
+assert(pf.powerValue:GetParent()==pf.power and pf.powerValue:GetText()=='8.2K / 10.0K')
+assert(tf.value:GetParent()==tf.health and tf.value:GetText()=='48.2K | 100%' and tf.level.point[1]=='TOPRIGHT' and not tf.portrait:IsShown())
+assert(tf.powerValue:GetParent()==tf.power and tf.powerValue:GetText()=='8.2K / 10.0K')
+assert(petf and not petf.portrait:IsShown() and petf.level.point[1]=='TOPRIGHT' and petf.value:GetText()=='750 | 75%')
+assert(math.abs(petf:GetScale()/pf:GetScale()-.75)<.0001)
+powerKind,powerCur,powerCap='ENERGY',85,100; U:RefreshUnit('player')
+assert(pf.powerValue:GetText()=='85 / 100')
+powerKind,powerCur,powerCap='RAGE',64,100; U:RefreshUnit('player')
+assert(pf.powerValue:GetText()=='64 / 100')
+TEST.units.pet=nil
+UnitPowerType,UnitPower,UnitPowerMax=oldPowerType,oldPower,oldPowerMax
+
+-- TEST: On-demand gathering database loads from ForeverSuite_ProfessionData and World Map Zone route loads zone presets
+ResetTest(); local FS=ForeverSuite; local P=FS.modules.Professions; local M=FS.modules.Map; local E=FS.Extensions
+local oldAddOns,oldWorld,oldObs=C_AddOns,WorldMapFrame,E.ObservedProfessions
+FS.ProfessionCatalog=nil; FS.GatheringCatalog=nil; P.professionCatalogAttempted=nil
+local loaded=0
+C_AddOns={LoadAddOn=function(name) assert(name=='ForeverSuite_ProfessionData'); LoadProfessionCatalogFixture(); loaded=loaded+1; return true end}
+E.ObservedProfessions=function() return {} end
+local routes,fromCatalog=P:LoadGatheringCatalog()
+assert(loaded==1 and fromCatalog and FS.GatheringCatalog and #routes.Mining>=25 and #routes.Herbalism>=25 and #routes.Skinning>=20 and #routes.Fishing>=18)
+local world=CreateFrame('Frame','TestZoneRouteMap',UIParent); world:SetSize(800,600); world:Show()
+world.GetMapID=function() return 1446 end
+local canvas=CreateFrame('Frame',nil,world); canvas:SetSize(600,400); world.GetCanvas=function() return canvas end
+WorldMapFrame=world
+M:UpdatePins()
+assert(M.worldControls and M.worldControls.zoneRoute and M.worldControls.zoneRoute:GetText()=='Zone route')
+M.worldControls.zoneRoute:Click()
+assert(M:Data().worldNodes=='Mining' and M:Data().worldRoute and E:Data().routes['Mining - Tanaris'] and #E:Data().waypointQueue>=5)
+assert(M.nodeFrames[1] and M.nodeFrames[1].icon and M.nodeFrames[1].icon:GetTexture():find('INV_Ore_Mithril',1,true))
+assert(M.routeLineHost and M.routeLineHost:IsShown() and #M.routeLines==#E:Data().waypointQueue and M.routeLines[1].line:IsShown())
+M:Data().worldNodes='Auto'
+M.worldControls.zoneRoute:Click()
+assert(M:Data().worldNodes=='Herbalism' and E:Data().routes['Herbalism - Tanaris'])
+assert(M.nodeFrames[1].icon:GetTexture():find('INV_Misc_Herb_19',1,true))
+assert(M.routeLineHost:IsShown() and #M.routeLines>=#E:Data().waypointQueue)
+-- Verify Minimap overlay draws clipped route lines & node icons and toggles cleanly via Minimap button
+local oldPos,oldVec,oldMini=M.Position,M.NavigationVector,C_Minimap
+M.Position=function() return 1446,0.45,0.35 end
+M.NavigationVector=function(_,pt) return (pt.x-0.45)*500,(0.35-pt.y)*500 end
+C_Minimap={GetViewRadius=function() return 200 end}
+Minimap:SetSize(140,140); Minimap:Show()
+M:Data().minimapRoute=true; M:UpdateMinimapOverlay()
+assert(M.worldControls.minimap and M.worldControls.minimap:GetText()=='Minimap: On')
+assert(M.minimapNodeFrames and M.minimapNodeFrames[1] and M.minimapNodeFrames[1]:IsShown())
+assert(M.minimapLineHost and M.minimapLineHost:IsShown() and M.minimapRouteLines[1] and M.minimapRouteLines[1].line:IsShown())
+M.worldControls.minimap:Click()
+assert(not M:Data().minimapRoute and M.worldControls.minimap:GetText()=='Minimap: Off')
+assert(not M.minimapNodeFrames[1]:IsShown() and not M.minimapLineHost:IsShown())
+M:Data().minimapRoute=true
+M.Position,M.NavigationVector,C_Minimap=oldPos,oldVec,oldMini
+world:Hide(); M.worldControls=nil; M:Data().worldNodes='Off'
+C_AddOns,WorldMapFrame,E.ObservedProfessions=oldAddOns,oldWorld,oldObs
+
+-- TEST: Experience Bar tracks XP/hr and ETA across level-ups and switches to watched Reputation at max level
+ResetTest(); local FS=ForeverSuite; local W=FS.WindowManager
+local oldXP,oldMax,oldLvl,oldTime,oldWatch=UnitXP,UnitXPMax,UnitLevel,GetTime,GetWatchedFactionInfo
+local curXP,curMax,curLvl,nowT=200,1000,10,1000
+UnitXP=function() return curXP end; UnitXPMax=function() return curMax end; UnitLevel=function() return curLvl end
+GetTime=function() return nowT end; GetWatchedFactionInfo=function() return nil end
+W.xpSession=nil; W:UpdateExperience()
+assert(W.experience:IsShown() and not W.experience.tooltipRate)
+nowT=1360; curXP=500; W:UpdateExperience()
+assert(W.experience.tooltipRate and W.experience.tooltipRate:find('+300 XP',1,true) and W.experience.tooltipRate:find('3,000 XP/hr',1,true))
+-- Level-up rollover adds remaining XP from previous level plus overflow cleanly
+nowT=1720; curLvl=11; curXP=200; curMax=2000; W:UpdateExperience(11)
+assert(W.experience.tooltipRate and W.experience.tooltipRate:find('+1,000 XP',1,true))
+-- Max level with watched reputation renders faction progress on the bar
+curXP,curMax=0,0
+GetWatchedFactionInfo=function() return 'Argent Dawn',6,9000,21000,15000 end
+W:UpdateExperience()
+assert(W.experience:IsShown() and W.experience.mode=='reputation')
+assert(W.experience.text:GetText()=='Argent Dawn — Honored  |  6,000 / 12,000 (50%)')
+-- Max level with no watched faction hides the bar
+GetWatchedFactionInfo=function() return nil end
+W:UpdateExperience()
+assert(not W.experience:IsShown())
+UnitXP,UnitXPMax,UnitLevel,GetTime,GetWatchedFactionInfo=oldXP,oldMax,oldLvl,oldTime,oldWatch
+
+-- TEST: Target-of-Target compact frame and Player in-combat crossed-swords badge update cleanly
+ResetTest(); local FS=ForeverSuite; local U=FS.modules.UnitFrames
+local oldCombat=UnitAffectingCombat
+local inCombat=false
+UnitAffectingCombat=function() return inCombat end
+TEST.units.target.exists=true
+TEST.units.targettarget={exists=true,name='Tanky',health=900,maxHealth=1000,power=50,maxPower=100,level=60}
+U:SettingsChanged()
+local pf,tf,tot=U.frames.player,U.frames.target,U.frames.targettarget
+assert(tot and tot:IsShown() and tot.name:GetText()=='Tanky' and tot.value:GetText()=='900 | 90%')
+assert(math.abs(tot:GetScale()/tf:GetScale()-.75)<.0001)
+assert(pf.combatBadge and not pf.combatBadge:IsShown())
+inCombat=true; U:RefreshUnit('player')
+assert(pf.combatBadge:IsShown() and (not pf.rested or not pf.rested:IsShown()))
+inCombat=false; U:RefreshUnit('player')
+assert(not pf.combatBadge:IsShown())
+TEST.units.targettarget=nil; UnitAffectingCombat=oldCombat
+
+-- TEST: Embedded Control Center Theme Picker applies themes live and Move Frames Mirror aligns Player and Target
+ResetTest(); local FS=ForeverSuite; local L=FS.Layout
+FS:ShowConfig()
+FS.window.appearance:Click()
+assert(FS.window:IsShown() and FS.window.embeddedPage==FS.themePicker and FS.themePicker:IsShown())
+assert(#FS.themePicker.cards==5)
+FS.themePicker.cards[2]:Click()
+assert(FS.db.appearance.theme=='Void Forge' and FS.themePicker.cards[2].status:GetText()=='Active theme')
+FS.themePicker.cards[1]:Click()
+assert(FS.db.appearance.theme=='Celestial Titan')
+FS:ClearEmbedded(true); FS.window:Hide()
+L:Start()
+L:Select('Unit:player')
+assert(L.overlay.mirror and L.overlay.mirror:IsEnabled())
+L.draft['Unit:player']={x=-320,y=280,scale=1.1}; L:ConstrainSaved('Unit:player'); L:Apply('Unit:player')
+assert(L:AlignSelected('mirror'))
+assert(math.abs(L.draft['Unit:target'].x-320)<1 and math.abs(L.draft['Unit:target'].y-280)<1 and math.abs(L.draft['Unit:target'].scale-1.1)<.01)
+L:Stop()
+
+-- TEST: Optional Weapon Swing Timer stays hidden by default, suppresses Blizzard swing timer, and tracks Main Hand and Ranged swings when enabled
+ResetTest(); local FS=ForeverSuite; local C=FS.modules.Combat
+local oldSpeed,oldRanged,oldTime,oldGetCVar,oldSetCVar,oldNativeSwing=UnitAttackSpeed,UnitRangedDamage,GetTime,GetCVar,SetCVar,SwingTimerFrame
+local nowS=500; local cvars={showSwingTimer='1',swingTimerEnabled='1'}
+GetTime=function() return nowS end
+UnitAttackSpeed=function() return 2.6 end
+UnitRangedDamage=function() return 3.0 end
+GetCVar=function(k) return cvars[k] end
+SetCVar=function(k,v) cvars[k]=tostring(v) end
+local nativeSwing=CreateFrame('Frame','SwingTimerFrame',UIParent); nativeSwing:SetAlpha(1); SwingTimerFrame=nativeSwing
+assert(not C.swingEvents.events or not C.swingEvents.events.COMBAT_LOG_EVENT_UNFILTERED or C:CombatLogAllowed())
+assert(not C:Data().swingTimer and not C:SwingEnabled())
+C:Data().swingTimer=true; C:SettingsChanged()
+assert(C:SwingEnabled() and C.swingFrame and not C.swingFrame:IsShown())
+assert(cvars.showSwingTimer=='0' and cvars.swingTimerEnabled=='0' and nativeSwing:GetAlpha()==0)
+assert(C:TriggerSwing('main') and C.swingFrame:IsShown() and C.swingFrame.mainBar.timer:GetText()=='2.6')
+assert(C:TriggerSwing('ranged') and C.swingFrame.rangedBar:IsShown() and C.swingFrame.rangedBar.timer:GetText()=='3.0')
+nowS=501.3; C:TickSwingTimer()
+assert(C.swingFrame.mainBar.timer:GetText()=='1.3' and C.swingFrame.rangedBar.timer:GetText()=='1.7')
+nowS=504.0; C:TickSwingTimer()
+assert(not C.swingFrame:IsShown() and not C.swingFrame:GetScript('OnUpdate'))
+C.swingEvents:GetScript('OnEvent')(C.swingEvents,'PLAYER_ENTER_COMBAT')
+assert(C.autoAttacking and C.swingFrame:IsShown())
+C.swingEvents:GetScript('OnEvent')(C.swingEvents,'PLAYER_LEAVE_COMBAT')
+assert(not C.autoAttacking)
+C.swingEvents:GetScript('OnEvent')(C.swingEvents,'START_AUTOREPEAT_SPELL')
+assert(C.autoRepeating and C.swingFrame:IsShown() and C.swingFrame.rangedBar:IsShown())
+nowS=507.1; C:TickSwingTimer()
+assert(C.swingFrame.rangedBar.timer:GetText()=='3.0')
+C.swingEvents:GetScript('OnEvent')(C.swingEvents,'STOP_AUTOREPEAT_SPELL')
+assert(not C.autoRepeating)
+C:Data().swingTimer=false; C:SettingsChanged()
+assert(cvars.showSwingTimer=='1' and cvars.swingTimerEnabled=='1' and nativeSwing:GetAlpha()==1)
+SwingTimerFrame=oldNativeSwing
+UnitAttackSpeed,UnitRangedDamage,GetTime,GetCVar,SetCVar=oldSpeed,oldRanged,oldTime,oldGetCVar,oldSetCVar

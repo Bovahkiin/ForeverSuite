@@ -16,7 +16,9 @@ end
 -- prevent the rest of the module from registering its supported events.
 function FS:RegisterClientEvent(frame,event)
     local reason
-    if C_EventUtils and type(C_EventUtils.IsEventValid)=="function" then
+    if event=="COMBAT_LOG_EVENT_UNFILTERED" and C_DamageMeter and C_DamageMeter.GetCombatSessionFromType then
+        reason="Restricted on clients with native damage meter"
+    elseif C_EventUtils and type(C_EventUtils.IsEventValid)=="function" then
         local ok,valid=pcall(C_EventUtils.IsEventValid,event)
         if ok and not valid then reason="Not exposed by this client" end
     end

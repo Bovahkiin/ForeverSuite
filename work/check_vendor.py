@@ -550,8 +550,15 @@ print('PASS: optional gear catalog compiles and all equipment source links resol
 profession_folder = root/'ForeverSuite_ProfessionData'
 profession_toc = (profession_folder/'ForeverSuite_ProfessionData.toc').read_text(encoding='utf-8')
 assert '## LoadOnDemand: 1' in profession_toc and '## Dependencies: ForeverSuite' in profession_toc
+assert 'Catalog.lua' in profession_toc and 'Gathering.lua' in profession_toc
 profession_file = profession_folder/'Catalog.lua'
-lua.globals().LoadProfessionCatalogFixture = compile_lua(profession_file.read_text(encoding='utf-8'), '@'+str(profession_file))
+gathering_file = profession_folder/'Gathering.lua'
+_load_prof_catalog = compile_lua(profession_file.read_text(encoding='utf-8'), '@'+str(profession_file))
+_load_gath_catalog = compile_lua(gathering_file.read_text(encoding='utf-8'), '@'+str(gathering_file))
+def _load_profession_addon():
+    _load_prof_catalog()
+    _load_gath_catalog()
+lua.globals().LoadProfessionCatalogFixture = _load_profession_addon
 
 checks = {
     'safe rules, protection priority and reserves across stacks': r'''
@@ -1653,18 +1660,18 @@ print('PASS: six bar artwork textures have transparent corners, bevels, cyan acc
 
 theme_assets=list(Path('Assets/Themes').glob('*.png'))
 theme_count=len(lua.globals().ForeverSuite.Themes.names)
-assert len(theme_assets)==theme_count*4
+assert theme_count==4 and len(theme_assets)==theme_count*5
 for i in range(1,theme_count+1):
-    for kind in ('Panel','Button','Arrow','Preview'):
+    for kind in ('Panel','Button','Arrow','Preview','Crest'):
         asset=Path('Assets/Themes')/f'{i:02d}-{kind}.png'
         assert asset.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n', 'Theme textures must be PNG'
-        size=1024 if kind=='Preview' else 256 if kind=='Arrow' else 512
+        expected=(256,64) if kind=='Crest' else (1024,1024) if kind=='Preview' else (256,256) if kind=='Arrow' else (512,512)
         with Image.open(asset) as im:
-            assert im.mode=='RGBA' and im.size==(size,size)
+            assert im.mode=='RGBA' and im.size==expected
             assert im.getchannel('A').getextrema()==(0,255)
             if kind=='Preview': assert im.getpixel((512,900))[3]==0
             else: assert im.getpixel((0,0))[3]==0
-print(f'PASS: all {theme_count} themes include valid panel, button, arrow and preview textures')
+print(f'PASS: all {theme_count} themes include valid panel, button, arrow, crest and preview textures')
 
 minimap_frames=sorted(Path('Assets/Minimap').glob('*.png'))
 assert len(minimap_frames)==theme_count+2
@@ -1677,6 +1684,12 @@ for asset in minimap_frames:
         assert im.getchannel('A').getextrema()==(0,255)
         frames.add(im.tobytes())
 assert len(frames)==len(minimap_frames)
-print('PASS: 13 distinct minimap frames use small PNG RGBA textures with transparent map centers')
+print(f'PASS: {len(minimap_frames)} distinct minimap frames use small PNG RGBA textures with transparent map centers')
+rested_icon=Path('Assets/ZZZicon.png')
+assert rested_icon.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
+with Image.open(rested_icon) as im:
+    assert im.mode=='RGBA' and im.size==(128,128)
+    assert all(im.getpixel(p)[3]==0 for p in [(0,0),(127,0),(0,127),(127,127)])
+print('PASS: rested icon uses a WoW-compatible 128x128 RGBA PNG with transparent corners')
 print(f'TIMING: artwork checks: {time.perf_counter() - _t_art:.2f}s')
 print(f'TIMING: TOTAL {time.perf_counter() - _t_start:.2f}s')

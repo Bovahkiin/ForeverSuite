@@ -241,7 +241,7 @@ local path,size=FS.modules.UnitFrames.frames.player.level:GetFont(); assert(path
 ResetTest(); F:Apply()
 
 -- TEST: Bag button borders use the selected art style as independent decorations
-ResetTest(); local FS=ForeverSuite; local A=FS.modules.ActionBars
+ResetTest(); local FS=ForeverSuite; FS.Themes:Set('Legacy'); local A=FS.modules.ActionBars
 local oldBar,oldButton=BagsBar,CharacterBag0Slot
 if not BagsBar then BagsBar=CreateFrame('Frame','TestBagsBar',UIParent); BagsBar:SetSize(200,40) end
 if not CharacterBag0Slot then CharacterBag0Slot=CreateFrame('Button',nil,BagsBar); CharacterBag0Slot.icon=CharacterBag0Slot:CreateTexture() end

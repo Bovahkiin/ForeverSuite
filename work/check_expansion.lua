@@ -547,8 +547,8 @@ StatusTrackingBarManager=CreateFrame('Frame',nil,UIParent); StatusTrackingBarMan
 local child=CreateFrame('Button',nil,StatusTrackingBarManager); child:EnableMouse(true)
 UnitXP=function() return 250 end; UnitXPMax=function() return 1000 end
 W:UpdateExperience(); assert(StatusTrackingBarManager:GetAlpha()==0 and not child:IsMouseEnabled())
-assert(W.experience:IsShown() and W.experience.bar.value==250 and W.experience.text:GetText()=='XP  25%')
-assert(W.experience.point[2]==(MainActionBar or MainMenuBar) and W.experience.point[5]==-6)
+assert(W.experience:IsShown() and W.experience.bar.value==250 and W.experience.text:GetText()=='XP 25%  |  250 / 1,000  (0 rested)')
+assert(W.experience.point[1]=='TOP' and W.experience.point[2]==UIParent and W.experience.point[5]==-10 and W.experience.bar:GetHeight()==16)
 TEST.combat=true; FS:SetModuleEnabled('ActionBars',false); assert(StatusTrackingBarManager:GetAlpha()==0)
 TEST.combat=false; FS.modules.ActionBars.events.scripts.OnEvent(FS.modules.ActionBars.events,'PLAYER_REGEN_ENABLED')
 assert(StatusTrackingBarManager:GetAlpha()==.7 and child:IsMouseEnabled() and not W.experience:IsShown())
@@ -801,12 +801,13 @@ assert(bar.barTexture==FS.HUD.texture and bar.value==65 and bar.barColor[2]==.7 
 FS:SetModuleEnabled('Combat',false); S:Refresh(); assert(bar.barTexture=='original' and session.Background:GetAlpha()==.6 and not S.plates[session]:IsShown())
 DamageMeter:Hide(); DamageMeter=nil; FS:SetModuleEnabled('Combat',true)
 
--- TEST: XP follows main bar, hides text until hover and bounds rested segment to the next level
+-- TEST: XP defaults to top center, displays XP/rested text and bounds rested segment to the next level
 ResetTest(); local FS=ForeverSuite; local W=FS.WindowManager
 UnitXP=function() return 250 end; UnitXPMax=function() return 1000 end; GetXPExhaustion=function() return 2000 end
-W:UpdateExperience(); local f=W.experience; assert(f.point[2]==(MainActionBar or MainMenuBar) and not f.text:IsShown())
-assert(f.rested:IsShown() and f.rested:GetWidth()==f:GetWidth()*.75 and f.rested.point[4]==f:GetWidth()*.25)
-f.scripts.OnEnter(f); assert(f.text:IsShown()); f.scripts.OnLeave(f); assert(not f.text:IsShown())
+W:UpdateExperience(); local f=W.experience; assert(f.point[1]=='TOP' and f.point[2]==UIParent and f.text:IsShown())
+assert(f.text:GetText()=='XP 25%  |  250 / 1,000  (2,000 rested)')
+assert(f.rested:IsShown() and f.rested:GetWidth()==f.bar:GetWidth()*.75 and f.rested.point[4]==f.bar:GetWidth()*.25)
+f.scripts.OnEnter(f); assert(f.text:IsShown()); f.scripts.OnLeave(f); assert(f.text:IsShown())
 GetXPExhaustion=function() return 0 end; W:UpdateExperience(); assert(not f.rested:IsShown())
 TEST.combat=true; FS.Style:Refresh(); TEST.combat=false
 UnitXP=nil; UnitXPMax=nil; GetXPExhaustion=nil
@@ -817,7 +818,7 @@ local old=Minimap; Minimap=CreateFrame('Frame',nil,UIParent); Minimap:SetSize(19
 MinimapCluster={BorderTop=CreateFrame('Frame',nil,UIParent),ZoneTextButton=CreateFrame('Button',nil,UIParent)}
 MinimapCompassTexture=Minimap:CreateTexture(nil,'OVERLAY'); MinimapCompassTexture:SetAlpha(.8)
 S.minimap=nil; S.mapRim=nil; S:Minimap()
-assert(S.mapRim.texture=='Interface\\AddOns\\ForeverSuite\\Assets\\Minimap\\00-Round.png' and S.mapRim.point[2]==Minimap)
+assert(S.mapRim.texture=='Interface\\AddOns\\ForeverSuite\\Assets\\Minimap\\01-Round.png' and S.mapRim.point[2]==Minimap)
 assert(MinimapCompassTexture:GetAlpha()==0 and MinimapCluster.BorderTop:GetAlpha()==0 and MinimapCluster.ZoneTextButton:GetAlpha()==0)
 FS:SetModuleEnabled('Map',false); S:Minimap(); assert(MinimapCompassTexture:GetAlpha()==.8 and MinimapCluster.BorderTop:GetAlpha()==1)
 S.minimap:Hide(); S.mapRim:Hide(); S.minimap=nil; S.mapRim=nil; Minimap=old; MinimapCluster=nil; MinimapCompassTexture=nil; FS:SetModuleEnabled('Map',true)
@@ -1168,7 +1169,7 @@ f:Hide(); ProfessionsFrame=old; FS:SetModuleEnabled('Professions',true)
 
 -- TEST: Automatic quest waypoints handle delayed log population and update objective and turn-in locations
 function NavigationFixture()
-    ResetTest(); local FS=ForeverSuite; local M=FS.modules.Map; M:NormalizeSettings()
+    ResetTest(); local FS=ForeverSuite; FS.Themes:Set('Legacy'); local M=FS.modules.Map; M:NormalizeSettings()
     local old={C_Map,C_QuestLog,GetPlayerFacing,CreateVector2D,UiMapPoint,C_SuperTrack}
     local data={ids={11,22},targets={[11]={12,.7,.5},[22]={12,.2,.5}},complete={},x=.5,y=.5,facing=0,writes=0}
     C_Map={GetBestMapForUnit=function() return 12 end,GetPlayerMapPosition=function() return {GetXY=function() return data.x,data.y end} end,GetMapWorldSize=function() return 1000,1000 end,
@@ -1258,7 +1259,7 @@ TEST.combat=false; M:NavigationEvent('PLAYER_REGEN_ENABLED'); assert(not M.relea
 d:restore()
 
 -- TEST: Waypoint settings validate migrate save in profiles and share stable Move Frames position and resize
-local FS,M,d=NavigationFixture(); assert(#M.options==22); FS:ConfigureModule('Map'); assert(M.settings.navColor and M.settings.navStyle and M.settings.trail and M.settings.worldControls and M.settings.minimapStyle)
+local FS,M,d=NavigationFixture(); assert(#M.options==24); FS:ConfigureModule('Map'); assert(M.settings.navColor and M.settings.navStyle and M.settings.trail and M.settings.worldControls and M.settings.minimapStyle and M.settings.minimapRoute)
 FS.db.map.navColor='invalid'; FS.db.map.arrival=10000; FS.db.map.navHideCombat='bad'; M:SettingsChanged()
 assert(FS.db.map.navColor=='Cyan' and FS.db.map.arrival==20 and FS.db.map.navHideCombat==false)
 M:NavigationEvent('QUEST_ACCEPTED',11); local f=M.navigator

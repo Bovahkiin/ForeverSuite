@@ -25,8 +25,14 @@ function A:StyleTray(plate,style,enabled)
     local theme=FS.Themes:Current()
     if theme then
         if plate.styleTexture then plate.styleTexture:Hide() end
+        local p=FS.Themes:Palette()
+        if plate.SetBackdrop then
+            plate:SetBackdrop({bgFile=H.texture,edgeFile=H.texture,edgeSize=1})
+            plate:SetBackdropColor(p.surface[1],p.surface[2],p.surface[3],.94)
+            plate:SetBackdropBorderColor(p.border[1],p.border[2],p.border[3],.92)
+        end
         FS.Themes:Register(plate,"Panel")
-        self:SetDecorationShown(plate,enabled and theme~=3 and theme~=5 and theme~=8 and theme~=10)
+        self:SetDecorationShown(plate,enabled)
         plate.gold:Hide(); plate.cyan:Hide(); return
     end
     local themed=FS.Themes.frames[plate]; if themed and themed.parts then for _,p in ipairs(themed.parts) do p:Hide() end end

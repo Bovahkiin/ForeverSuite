@@ -68,6 +68,7 @@ function B:CreateWindow()
     local accent = f:CreateTexture(nil, "ARTWORK"); f.fsStorageAccent=accent
     accent:SetHeight(2); accent:SetPoint("TOPLEFT", 1, -1); accent:SetPoint("TOPRIGHT", -1, -1)
     self:StorageSkin(f, "panel")
+    FS.Themes:Crest(f)
     self:StorageWatermark(f)
     f:SetScript("OnDragStart", function(frame) frame:StartMoving() end)
     f:SetScript("OnDragStop", function(frame)

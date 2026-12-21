@@ -3,7 +3,13 @@ local I={}; FS.Installer=I
 local H=FS.HUD
 local modules={"ActionBars","UnitFrames","Quests","Map","Chat","Nameplates","Buffs","Cooldowns","Combat"}
 local titles={ActionBars="Action bars",UnitFrames="Unit frames",Quests="Quest tracker",Map="Map & navigation",Chat="Chat",Nameplates="Nameplates",Buffs="Buffs",Cooldowns="Cooldowns",Combat="Combat tracking"}
-I.themeChoices={{"Classic","Azeroth Heritage"},{"Dark","Obsidian Arcana"},{"Emerald","Verdant Relic"},{"Crimson","Ember Bastion"},{"Sapphire","Celestial Forge"}}
+I.themeChoices={{"Celestial Titan","Celestial Titan"},{"Void Forge","Void Forge"},{"Emerald Dream","Emerald Dream"},{"Die-Hard Minimalist","Die-Hard Minimalist"},{"Legacy","Legacy"}}
+function I:ThemeOptions()
+    local list={}
+    for _,name in ipairs(FS.Themes.names) do list[#list+1]=name end
+    list[#list+1]="Legacy"
+    return list
+end
 I.layouts={"Minimal","Layout 1","Advanced","Keep current"}
 I.preferences={"Casual","PvE","PvP","Custom"}
 local preferenceModules={
@@ -39,7 +45,7 @@ end
 function I:Recommended()
     self:Draft()
     self.draft.layout = "Layout 1"
-    self.draft.theme = self.themeChoices[2][2]
+    self.draft.theme = self.themeChoices[1][2]
     self.draft.style = "Minimal"
     self.draft.scale = 1
     self.draft.preset = "Standard text"
@@ -50,7 +56,9 @@ function I:Recommended()
 end
 function I:NeedsSetup() return FS.db and not FS.db.setup.completed and not FS.db.setup.dismissed end
 function I:Draft()
-    self.draft={theme=FS.Themes:Index(FS.db.appearance.theme) and FS.db.appearance.theme or self.themeChoices[2][2],style=FS.db.actionBars.style,scale=math.min(1.2,math.max(.8,FS.db.actionBars.scale)),modules={}}
+    local active=FS.db.appearance.theme
+    local chosen=(active=="Legacy" or FS.Themes:Index(active)) and active or self.themeChoices[1][2]
+    self.draft={theme=chosen,style=FS.db.actionBars.style,scale=math.min(1.2,math.max(.8,FS.db.actionBars.scale)),modules={}}
     for _,name in ipairs(modules) do self.draft.modules[name]=FS:IsModuleEnabled(name) end
     local firstWelcome=FS.firstInstallation and not self.hasOpenedSetup
     self.draft.layout=self:NeedsSetup() and (firstWelcome or next(FS.db.layout.frames)==nil) and "Layout 1" or "Keep current"
@@ -78,7 +86,7 @@ function I:Apply()
     local A=FS.modules.ActionBars
     local valid=false; for _,style in ipairs(A.styles) do if style==d.style then valid=true end end
     if not valid or type(d.scale)~="number" or d.scale<.8 or d.scale>1.2 then return false end
-    if not FS.Themes:Index(d.theme) then return false end
+    if d.theme~="Legacy" and not FS.Themes:Index(d.theme) then return false end
     if not Bags.storageDescriptions[d.storage] then return false end
     local plan,reason=FS.LayoutPresets:Prepare(d.layout or "Keep current",d.nativeLayout)
     if not plan then FS:Print(reason); return false end
@@ -138,12 +146,12 @@ end
 function I:Create()
     if self.window then return end
     local f=CreateFrame("Frame","ForeverSuiteInstaller",UIParent,"BackdropTemplate"); self.window=f
-    H:Skin(f); f:SetBackdropColor(.018,.027,.038,1); f:SetSize(760,680); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
+    H:Skin(f); FS.Themes:Crest(f); f:SetBackdropColor(.018,.027,.038,1); f:SetSize(760,680); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
     local logo=f:CreateTexture(nil,"ARTWORK"); logo:SetTexture(FS.logo); logo:SetSize(310,78); logo:SetPoint("TOP",0,-12)
     f.title=H:Label(f,"",24,-100,712); f.description=H:Label(f,"",24,-140,712)
-    f.choices={}; for index=1,math.max(#FS.Themes.names,#I.preferences+#modules,#FS.LayoutPresets.names) do
+    f.choices={}; for index=1,math.max(#FS.Themes.names+1,#I.preferences+#modules,#FS.LayoutPresets.names) do
         local button=H:Button(f,"",0,0,344,function()
-            if self.step==2 then self.draft.theme=self.themeOnly and FS.Themes.names[index] or self.themeChoices[index][2]
+            if self.step==2 then self.draft.theme=self.themeOnly and self:ThemeOptions()[index] or self.themeChoices[index][2]
             elseif self.step==3 then
                 if index<=3 then self.draft.scale=({.8,1,1.2})[index]; self.draft.preset=nil
                 else
@@ -270,7 +278,8 @@ function I:Refresh()
     f.title:SetText(titlesByStep[self.step]); f.description:SetText(descriptions[self.step])
     local function at(frame,x,y) frame:ClearAllPoints(); frame:SetPoint("TOPLEFT",x,-y) end
     local y=100+H:TextHeight(f.title,712,2)+14; at(f.description,24,y); y=y+H:TextHeight(f.description,712,4)+20
-    local count=self.step==2 and (self.themeOnly and #FS.Themes.names or #self.themeChoices) or self.step==3 and 6
+    local themeOptions=self:ThemeOptions()
+    local count=self.step==2 and (self.themeOnly and #themeOptions or #self.themeChoices) or self.step==3 and 6
         or self.step==4 and (#self.preferences+(d.preference=="Custom" and #modules or 0))
         or self.step==5 and #self:LayoutChoices() or self.step==7 and #Bags.storageLayouts or self.step==8 and 2 or 0
     local rowHeight=36
@@ -279,7 +288,7 @@ function I:Refresh()
         if index<=count then
             local caption,selected
             if self.step==2 then
-                local name=self.themeOnly and FS.Themes.names[index] or self.themeChoices[index][2]
+                local name=self.themeOnly and themeOptions[index] or self.themeChoices[index][2]
                 caption=self:ThemeLabel(name); selected=d.theme==name
             elseif self.step==3 then caption=({"Compact bars preview (80%)","Standard bars preview (100%)","Large bars preview (120%)","Readable text (18)","Compact text (12)","Standard text (14)"})[index]; selected=index<=3 and not d.preset and d.scale==({.8,1,1.2})[index] or index==4 and d.preset=='Readable text' or index==5 and d.preset=='Compact screen' or index==6 and d.preset=='Standard text'
             elseif self.step==4 then
@@ -322,24 +331,26 @@ function I:Refresh()
         at(f.layoutHelp,24,y); y=y+H:TextHeight(f.layoutHelp,712,3)+12
     end
     at(f.previewTitle,24,y); y=y+H:TextHeight(f.previewTitle,712,1)+8; at(f.preview,24,y)
-    local theme=FS.Themes:Index(d.theme) or 1
-    f.design:Hide(); f.preview:SetShown(self.step==4);     f.layoutPreview:SetShown(self.step~=4 and self.step~=7 and self.step~=8)
+    local theme=FS.Themes:Index(d.theme)
+    local previewTheme=theme or false
+    local assetTheme=theme or 1
+    f.design:Hide(); f.preview:SetShown(self.step==4); f.layoutPreview:SetShown(self.step~=4 and self.step~=7 and self.step~=8)
     f.storagePreview:SetShown(self.step==7)
     if self.step==7 then
         at(f.storagePreview,24,y); Bags:PreviewStorage(f.storagePreview,d.storage,theme)
     elseif self.step~=4 then
         at(f.layoutPreview,24,y)
-        FS.LayoutPresets:Preview(f.layoutPreview,d.layout,theme,d.scale)
-        FS.Themes:Register(f.layoutPreview,"Panel",theme)
+        FS.LayoutPresets:Preview(f.layoutPreview,d.layout,previewTheme,d.scale)
+        FS.Themes:Register(f.layoutPreview,"Panel",previewTheme)
         for _, item in pairs(f.layoutPreview.parts) do
-            FS.Themes:Register(item.frame,"Panel",theme)
+            FS.Themes:Register(item.frame,"Panel",previewTheme)
             if item.frame.label then
-                local size=item.kind=="menu" and 22 or item.kind=="quests" and 18 or d.preset=='Readable text' and 13 or d.preset=='Compact screen' and 9 or 10
+                local size=item.kind=="quests" and 12 or d.preset=='Readable text' and 13 or d.preset=='Compact screen' and 9 or 10
                 item.frame.label:SetFont(FS.font,size,""); item.frame.label:SetHeight(size+5)
             end
         end
     end
-    at(f.design,24,y); f.design.image:SetTexture(FS.Themes:Asset(theme,"Preview"))
+    at(f.design,24,y); f.design.image:SetTexture(theme and FS.Themes:Asset(theme,"Preview") or nil)
     local preview=f.preview
     -- Welcome and text/size examples must work even when live modules are off.
     -- Only the module-choice page filters the illustration by the staged choices.
@@ -361,8 +372,8 @@ function I:Refresh()
     for index,tile in ipairs(preview.tiles) do
         tile:SetSize(size,size); at(tile,x+(index-1)*(size+gap),140); tile:SetShown(show("ActionBars"))
         FS.modules.ActionBars:StyleTile(tile,d.style,true)
-        FS.Themes:Register(tile,"Button",theme)
-        if tile.styleTexture then tile.styleTexture:Hide() end
+        FS.Themes:Register(tile,"Button",previewTheme)
+        if tile.styleTexture then tile.styleTexture:SetShown(theme==nil) end
         FS.modules.ActionBars:StyleIcon(tile.icon,tile,d.style,true)
     end
     preview.tray:ClearAllPoints(); preview.tray:SetPoint("TOPLEFT",x-5,-135); preview.tray:SetSize(width+10,size+10)
@@ -373,11 +384,12 @@ function I:Refresh()
     f.themeSample:SetShown(self.step==2)
     if self.step==2 then
         at(f.themeSample,24,y)
-        FS.Themes:Register(f.themeSample.button,"Button",theme)
-        FS.Themes:Font(f.themeSample.button.fsLabel,theme)
-        f.themeSample.arrow:SetTexture(FS.Themes:Asset(theme,"Arrow"))
+        FS.Themes:Register(f.themeSample.button,"Button",previewTheme)
+        FS.Themes:Font(f.themeSample.button.fsLabel,previewTheme)
+        f.themeSample.arrow:SetTexture(theme and FS.Themes:Asset(theme,"Arrow") or nil)
+        f.themeSample.arrow:SetShown(theme~=nil)
         for name, badge in pairs(f.themeSample.icons) do
-            FS:SetMenuIcon(badge, name, theme)
+            FS:SetMenuIcon(badge, name, theme or 0)
         end
         f.themeSample:SetHeight(math.max(44,H:FitButton(f.themeSample.button,2)+10))
         y=y+f.themeSample:GetHeight()+8

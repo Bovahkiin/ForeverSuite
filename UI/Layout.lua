@@ -68,7 +68,8 @@ function L:Apply(id)
     end)
     self.applying=false
     if not ok then error(err,0) end
-    if id=="Unit:player" then FS.modules.UnitFrames:ApplyPetDefault() end
+    if id=="Unit:player" then FS.modules.UnitFrames:ApplyPetDefault()
+    elseif id=="Unit:target" then FS.modules.UnitFrames:ApplyTargetTargetDefault() end
 end
 function L:ConstrainSaved(id)
     if self:IsExternallyManaged(id) then return end
@@ -85,6 +86,7 @@ end
 function L:ApplyAll()
     for id in pairs(self.targets) do self:Apply(id) end
     FS.modules.UnitFrames:ApplyPetDefault()
+    FS.modules.UnitFrames:ApplyTargetTargetDefault()
 end
 -- Only move our own menu, never the game's meter or protected action bars.
 function L:AvoidMeterOverlap()
@@ -122,7 +124,10 @@ function L:AvoidMeterOverlap()
 end
 function L:Collect()
     local U,A=FS.modules.UnitFrames,FS.modules.ActionBars
-    for _,unit in ipairs({"player","target","focus","pet"}) do self:Register("Unit:"..unit,U.frames[unit],unit=="player" and "Player" or unit=="target" and "Target" or unit=="pet" and "Pet" or "Focus") end
+    for _,unit in ipairs({"player","target","targettarget","focus","pet"}) do
+        local label=unit=="player" and "Player" or unit=="target" and "Target" or unit=="targettarget" and "Target of Target" or unit=="pet" and "Pet" or "Focus"
+        self:Register("Unit:"..unit,U.frames[unit],label)
+    end
     for kind,header in pairs(U.groups or {}) do self:Register("UnitGroup:"..kind,header,kind=="party" and "Party" or "Raid") end
     for _,name in ipairs({"MainActionBar","MainMenuBar","MultiBarBottomLeft","MultiBarBottomRight","MultiBarLeft","MultiBarRight","StanceBar","PetActionBar","BagsBar"}) do
         if not (name=="MainMenuBar" and MainActionBar) then self:Register(name,_G[name],name) end
@@ -138,6 +143,9 @@ function L:Collect()
     self:Register("GearButton",FS.modules.Gear.indicator,"Gear Button")
     self:Register("Vendor",FS.modules.Vendor.window,"Vendor & Junk")
     self:Register("JunkReview",FS.modules.Vendor.saleReview,"Junk Review")
+    if FS.modules.Combat and FS.modules.Combat.SwingEnabled and FS.modules.Combat:SwingEnabled() then
+        FS.modules.Combat:EnsureSwingFrame()
+    end
 end
 function L:UpdateGrid()
     local f=self.overlay; if not f then return end
@@ -195,8 +203,9 @@ function L:CreateGrid()
     f.center=H:Button(toolbar,"Center selected frame",12,-110,234,function() self:AlignSelected("center") end)
     f.below=H:Button(toolbar,"Below player frame",262,-110,234,function() self:AlignSelected("below") end)
     f.restore=H:Button(toolbar,"Restore this frame",512,-110,234,function() self:AlignSelected("restore") end)
-    f.sameHeight=H:Button(toolbar,"Align to same height",12,-150,352,function() self:AlignSelected("height") end)
-    f.leftEdges=H:Button(toolbar,"Align left edges",388,-150,352,function() self:AlignSelected("left") end)
+    f.sameHeight=H:Button(toolbar,"Align to same height",12,-150,234,function() self:AlignSelected("height") end)
+    f.leftEdges=H:Button(toolbar,"Align left edges",262,-150,234,function() self:AlignSelected("left") end)
+    f.mirror=H:Button(toolbar,"Mirror player / target",512,-150,234,function() self:AlignSelected("mirror") end)
     f:Hide(); UISpecialFrames[#UISpecialFrames+1]="ForeverSuiteMoveFrames"
     f:SetScript("OnHide",function() if self.active then self:Stop() end end)
 end
@@ -223,9 +232,10 @@ function L:UpdateToolbar()
     end
     y=y+height+8; height=0
     local canAlign=self.selected and self.reference and self.selected~=self.reference
-    for i,b in ipairs({f.sameHeight,f.leftEdges}) do
-        b:ClearAllPoints(); b:SetPoint("TOPLEFT",12+(i-1)*376,-y)
-        b:SetEnabled(not not canAlign)
+    local canMirror=self.selected=="Unit:player" or self.selected=="Unit:target"
+    for i,b in ipairs({f.sameHeight,f.leftEdges,f.mirror}) do
+        b:ClearAllPoints(); b:SetPoint("TOPLEFT",12+(i-1)*250,-y)
+        b:SetEnabled(b==f.mirror and canMirror or (not not canAlign))
         height=math.max(height,FS.HUD:FitButton(b,2))
     end
     f.toolbar:SetHeight(y+height+12)
@@ -260,7 +270,8 @@ function L:RestoreTarget(id)
     end)
     self.applying=false
     if not ok then error(err,0) end
-    if id=="Unit:pet" or id=="Unit:player" then FS.modules.UnitFrames:ApplyPetDefault() end
+    if id=="Unit:pet" or id=="Unit:player" then FS.modules.UnitFrames:ApplyPetDefault()
+    elseif id=="Unit:targettarget" or id=="Unit:target" then FS.modules.UnitFrames:ApplyTargetTargetDefault() end
 end
 function L:AlignSelected(action)
     if not self.active or not self.selected or not FS.modules.Profiles:Allowed() then return false end
@@ -268,6 +279,31 @@ function L:AlignSelected(action)
     if self:IsExternallyManaged(id) then return false end
     local target=self.targets[id]
     local f=target.frame
+    if action=="mirror" then
+        if id~="Unit:player" and id~="Unit:target" then return false end
+        local otherId=id=="Unit:player" and "Unit:target" or "Unit:player"
+        local other=self.targets[otherId]
+        if not other or self:IsExternallyManaged(otherId) then return false end
+        local saved=self.draft[id]
+        local centerX,centerY,scale
+        if saved and FS.Tools:Number(saved.x) and FS.Tools:Number(saved.y) then
+            centerX,centerY,scale=saved.x,saved.y,saved.scale or f:GetScale()
+        else
+            local x,y=f:GetCenter()
+            local ratio=f:GetEffectiveScale()/UIParent:GetEffectiveScale()
+            if not FS.Tools:Number(x) or not FS.Tools:Number(y) then return false end
+            centerX,centerY,scale=x*ratio-UIParent:GetWidth()/2,y*ratio,f:GetScale()
+        end
+        self.draft[otherId]={x=-centerX,y=centerY,scale=scale}
+        self:ConstrainSaved(otherId); self:Apply(otherId)
+        local otherHandle=self.handles[otherId]
+        if otherHandle then
+            otherHandle:ClearAllPoints(); otherHandle:SetPoint("CENTER",other.frame,"CENTER")
+            otherHandle.caption:SetText(other.title.."  "..math.floor(other.frame:GetScale()*100+.5).."%")
+        end
+        FS:Print("Mirrored "..other.title.." to match "..target.title..".")
+        return true
+    end
     if action=="restore" then
         self.draft[id]=nil
         self:RestoreTarget(id)

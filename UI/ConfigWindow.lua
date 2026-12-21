@@ -27,7 +27,8 @@ local function button(parent, value, width, action, navigate)
     f:SetSize(width, 28)
     FS.Themes:Register(f,"Button")
     f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    f:SetBackdropColor(0.08, 0.11, 0.15, 1); FS.Themes:Paint(f,"SetBackdropBorderColor",.16,.22,.29,1,.5)
+    local p=FS.Themes:Palette()
+    f:SetBackdropColor(p.button[1],p.button[2],p.button[3],1); FS.Themes:Paint(f,"SetBackdropBorderColor",.16,.22,.29,1,.5)
     local label = f:CreateFontString(nil, "OVERLAY", "ForeverSuiteFontSmall")
     f.fsLabel=label
     label:SetPoint("CENTER"); f:SetFontString(label); f:SetText(value)
@@ -130,7 +131,7 @@ function FS:FilterModuleCards()
 end
 function FS:PaintModuleCard(name)
     local card=self.window and self.window.cards[name]; if not card then return end
-    local c=self.moduleCardColors[name]; local enabled=self:IsModuleEnabled(name); local factor=self.Themes:Current()==10 and .23 or 1
+    local c=self.moduleCardColors[name]; local enabled=self:IsModuleEnabled(name); local factor=1
     if self.NativeWindows then self.NativeWindows:Surface(card.card,true) end
     card.heading:SetTextColor(c[1]*factor,c[2]*factor,c[3]*factor)
     local edge=card.hovered and 1 or .45
@@ -146,23 +147,24 @@ function FS:PaintModuleCard(name)
 end
 function FS:PaintControlCenter()
     local f=self.window; if not f then return end
-    local r,g,b=self.Themes:Accent(); local paper=self.Themes:Current()==10
+    local p=self.Themes:Palette()
+    local r,g,b=self.Themes:Accent()
     if self.NativeWindows then self.NativeWindows:Surface(f,true) end
-    if f.sidebarFill then f.sidebarFill:SetColorTexture(paper and .18 or .022,paper and .13 or .031,paper and .09 or .047,1) end
-    if f.sidebarRule then f.sidebarRule:SetColorTexture(r,g,b,.48) end
-    if f.sidebarHeading then f.sidebarHeading:SetTextColor(r,g,b,.8) end
+    if f.sidebarFill then f.sidebarFill:SetColorTexture(p.sidebar[1],p.sidebar[2],p.sidebar[3],.96) end
+    if f.sidebarRule then f.sidebarRule:SetColorTexture(p.border[1],p.border[2],p.border[3],.7) end
+    if f.sidebarHeading then f.sidebarHeading:SetTextColor(r,g,b,.88) end
     for _,entry in ipairs(tabs) do
         local tab=f.tabs and f.tabs[entry[1]]
         if tab then
             local section=entry[1]=="home" and "tools" or entry[1]; local selected=section==f.activeSection
-            local shade=selected and .12 or .045
-            tab:SetBackdropColor(paper and shade+.10 or shade,paper and shade+.07 or shade+.01,paper and shade+.04 or shade+.025,1)
+            local fill=selected and p.selected or p.button
+            tab:SetBackdropColor(fill[1],fill[2],fill[3],1)
             if selected then
-                self.Themes:Paint(tab,"SetBackdropBorderColor",r,g,b,.95)
+                self.Themes:Paint(tab,"SetBackdropBorderColor",r,g,b,.95,1)
                 tab.fsLabel:SetTextColor(r,g,b)
             else
-                self.Themes:Paint(tab,"SetBackdropBorderColor",.14,.20,.27,.7)
-                tab.fsLabel:SetTextColor(.76,.80,.86)
+                self.Themes:Paint(tab,"SetBackdropBorderColor",.14,.20,.27,.7,.5)
+                tab.fsLabel:SetTextColor(.78,.82,.88)
             end
         end
     end
@@ -171,14 +173,14 @@ function FS:PaintControlCenter()
         -- Gradients multiply the base texture color. Start from white rather
         -- than multiplying two dark fills into a black header.
         f.headerFill:SetColorTexture(1,1,1,1); f.headerFill:SetVertexColor(1,1,1,1)
-        f.headerFill:SetGradient("VERTICAL",CreateColor(paper and .53 or .12,paper and .43 or .15,paper and .29 or .20,1),CreateColor(paper and .68 or .14+r*.08,paper and .57 or .17+g*.08,paper and .39 or .22+b*.08,1))
-    else f.headerFill:SetColorTexture(paper and .53 or .14+r*.04,paper and .43 or .17+g*.04,paper and .29 or .22+b*.04,1) end
-    if f.brandWatermark then f.brandWatermark:SetAlpha(paper and .05 or .075) end
+        f.headerFill:SetGradient("VERTICAL",CreateColor(p.headerBot[1],p.headerBot[2],p.headerBot[3],.92),CreateColor(p.headerTop[1],p.headerTop[2],p.headerTop[3],.94))
+    else f.headerFill:SetColorTexture(p.headerTop[1],p.headerTop[2],p.headerTop[3],.94) end
+    if f.brandWatermark then f.brandWatermark:SetAlpha(.075) end
     if not f.headerRule then
         f.headerRule=f:CreateTexture(nil,"ARTWORK"); f.headerRule:SetHeight(1)
         f.headerRule:SetPoint("BOTTOMLEFT",f.headerFill,"BOTTOMLEFT",20,0); f.headerRule:SetPoint("BOTTOMRIGHT",f.headerFill,"BOTTOMRIGHT",-20,0)
     end
-    f.headerRule:SetColorTexture(r,g,b,.45)
+    f.headerRule:SetColorTexture(p.border[1],p.border[2],p.border[3],.65)
 end
 function FS:CreateConfigWindow()
     if self.window then return self.window end
@@ -194,6 +196,7 @@ function FS:CreateConfigWindow()
     frame:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
     frame:SetBackdropColor(0.035, 0.045, 0.065, 0.98); frame:SetBackdropBorderColor(0.16, 0.22, 0.29, 1)
     FS.Themes:Register(frame)
+    FS.Themes:Crest(frame)
     local sidebar=frame:CreateTexture(nil,"BACKGROUND",nil,1); frame.sidebarFill=sidebar
     sidebar:SetColorTexture(.022,.031,.047,1); sidebar:SetPoint("TOPLEFT",1,-1); sidebar:SetPoint("BOTTOMLEFT",1,1); sidebar:SetWidth(SIDEBAR_WIDTH-1)
     local sidebarRule=frame:CreateTexture(nil,"ARTWORK"); frame.sidebarRule=sidebarRule
@@ -350,7 +353,7 @@ function FS:CreateConfigWindow()
     frame.help=text(frame, self:Tr("CC_GENERAL_HELP"), 24, -682, 850)
     frame.typography=button(frame,self:Tr("CC_TEXT_AND_FONTS"),250,function() FS.Typography:Show() end,true); frame.typography:SetPoint("TOPLEFT",24,-740)
     frame.setup=button(frame,self:Tr("CC_SETUP"),SIDEBAR_WIDTH-32,function() FS.Installer:Show() end,true)
-    frame.appearance=button(frame,self:Tr("CC_APPEARANCE"),250,function() FS.Installer:ShowThemes() end,true)
+    frame.appearance=button(frame,self:Tr("CC_APPEARANCE"),250,function() self:ShowThemePicker() end,true)
     frame.tools=button(frame,self:Tr("CC_FIND_SETTING"),290,function() FS.Beginner:Search(frame.moduleQuery) end,true)
     frame.undo=button(frame,self:Tr("CC_UNDO"),290,function() FS.Extensions:Undo() end)
     frame.addons=button(frame,self:Tr("CC_OTHER_ADDONS"),250,function() FS.Compatibility:Show() end,true)
@@ -554,6 +557,83 @@ function FS:RefreshConfig()
     if frame.settings then self.modules.Bags:RefreshSettings(false,frame.settings) end
     self.modules.Gear:RefreshSettings()
     for _,name in ipairs({"UnitFrames","ActionBars","Nameplates"}) do self.modules[name]:RefreshSettings() end
+end
+function FS:ShowThemePicker()
+    local frame=self:CreateConfigWindow()
+    local H=self.HUD
+    local p=self.themePicker
+    local entries={
+        {name="Celestial Titan",index=1,desc="Arcane gold filigree on midnight sapphire panels with bright cyan-gold accents."},
+        {name="Void Forge",index=2,desc="Obsidian ironwork with amethyst runes and violet-crimson energy highlights."},
+        {name="Emerald Dream",index=3,desc="Enchanted forest bronze and deep jade panels with vibrant emerald accents."},
+        {name="Die-Hard Minimalist",index=4,desc="Razor-sharp flat carbon slate with clean hairline frames and silver-blue accents."},
+        {name="Legacy",index=nil,desc="Original clean slate ForeverSuite chrome without textured theme borders."},
+    }
+    if not p then
+        p=CreateFrame("Frame",nil,frame.bodyContent,"BackdropTemplate")
+        self.themePicker=p
+        p:SetSize(860,480)
+        p.back=H:Button(p,"Back to Settings",24,-14,170,function() self:ClearEmbedded(true) end)
+        p.setupBtn=H:Button(p,"Open Guided Setup",206,-14,190,function() self.Installer:ShowThemes() end)
+        p.heading=H:Label(p,"Themes",24,-56,420,"ForeverSuiteFontLarge")
+        p.hint=H:Label(p,"Choose an appearance theme. Changes apply immediately across all ForeverSuite windows, bars, minimap and unit frames.",24,-82,812)
+        p.cards={}
+        for i,entry in ipairs(entries) do
+            local col=(i-1)%2; local row=math.floor((i-1)/2)
+            local card=CreateFrame("Button",nil,p,"BackdropTemplate")
+            card:SetSize(400,104)
+            card:SetPoint("TOPLEFT",24+col*412,-124-row*116)
+            card:SetBackdrop({bgFile=WHITE,edgeFile=WHITE,edgeSize=1})
+            card:EnableMouse(true)
+            if card.SetMouseClickEnabled then card:SetMouseClickEnabled(true) end
+            card.swatches={}
+            for s=1,3 do
+                local sw=card:CreateTexture(nil,"ARTWORK")
+                sw:SetSize(22,12)
+                sw:SetPoint("TOPRIGHT",-14-(3-s)*26,-14)
+                card.swatches[s]=sw
+            end
+            card.title=H:Label(card,entry.name,16,-12,260,"ForeverSuiteFontLarge")
+            card.status=H:Label(card,"",16,-36,200)
+            card.desc=H:Label(card,entry.desc,16,-56,368)
+            card.themeName=entry.name
+            card.themeIndex=entry.index
+            FS.Widgets:ClickOnce(card,function()
+                self.Themes:Set(entry.name)
+                if self.modules.Profiles then self.modules.Profiles:PersistCurrent() end
+                self:RefreshThemePicker()
+                self:RefreshConfig()
+            end)
+            p.cards[i]=card
+        end
+        p:SetHeight(124+math.ceil(#entries/2)*116+14)
+    end
+    self:FontTree(p)
+    self:RefreshThemePicker()
+    self:ShowEmbedded(p,"settings")
+    return p
+end
+function FS:RefreshThemePicker()
+    local p=self.themePicker; if not p then return end
+    local current=self.db and self.db.appearance and self.db.appearance.theme or "Celestial Titan"
+    for _,card in ipairs(p.cards) do
+        local pal=self.Themes:Palette(card.themeIndex)
+        local active=card.themeName==current
+        card:SetBackdropColor(pal.surface[1],pal.surface[2],pal.surface[3],.96)
+        if active then
+            card:SetBackdropBorderColor(pal.accent[1],pal.accent[2],pal.accent[3],1)
+            card.status:SetText("Active theme")
+            card.status:SetTextColor(pal.accent[1],pal.accent[2],pal.accent[3],1)
+        else
+            card:SetBackdropBorderColor(pal.border[1],pal.border[2],pal.border[3],.85)
+            card.status:SetText("Click to apply")
+            card.status:SetTextColor(.65,.72,.80,1)
+        end
+        card.title:SetTextColor(pal.accent[1],pal.accent[2],pal.accent[3],1)
+        card.swatches[1]:SetColorTexture(pal.surface[1],pal.surface[2],pal.surface[3],1)
+        card.swatches[2]:SetColorTexture(pal.border[1],pal.border[2],pal.border[3],1)
+        card.swatches[3]:SetColorTexture(pal.accent[1],pal.accent[2],pal.accent[3],1)
+    end
 end
 function FS:ConfigureModule(name)
     local module=self.modules[name]

@@ -4,7 +4,7 @@
 ## IconTexture: Interface\AddOns\ForeverSuite\Assets\Icon-FS.png
 ## Author: DeluxiZ
 ## X-License: MIT
-## Version: 1.0.27
+## Version: 1.0.28
 ## SavedVariables: ForeverSuiteDB, ForeverSuiteStock, ForeverSuiteHub
 ## OptionalDeps: OpenMap, Auctionator, TradeSkillMaster, Masque, ElvUI
 
@@ -72,8 +72,10 @@ Modules/LootFeed/Feed.lua
 Modules/Buffs/Init.lua
 Modules/Cooldowns/Init.lua
 Modules/Combat/Init.lua
+Modules/Combat/SwingTimer.lua
 Modules/Professions/Init.lua
 Modules/Professions/Routes.lua
+Modules/Professions/Gathering.lua
 Modules/AuctionHouse/Init.lua
 Modules/AuctionHouse/Scan.lua
 Modules/AuctionHouse/Tooltips.lua

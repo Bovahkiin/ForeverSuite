@@ -17,6 +17,7 @@ COMPANION_FILES = {
     'ForeverSuite_GearData/DATA_SOURCES.md',
     'ForeverSuite_ProfessionData/ForeverSuite_ProfessionData.toc',
     'ForeverSuite_ProfessionData/Catalog.lua',
+    'ForeverSuite_ProfessionData/Gathering.lua',
     'ForeverSuite_ProfessionData/DATA_SOURCES.md',
 }
 

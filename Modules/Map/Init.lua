@@ -1,8 +1,8 @@
 local _,FS=...
 local T=FS.Tools
-local M=T:Module("Map","map","Map","Saved location pins, explored regions and dungeon or raid lockouts. Save a pin at your current location.",{coordinates=true,pins={},worldControls=true,worldPins=true,worldRoute=true,minimapStyle="Theme"},{"ZONE_CHANGED_NEW_AREA","MAP_EXPLORATION_UPDATED","UPDATE_INSTANCE_INFO","PLAYER_ENTERING_WORLD"})
+local M=T:Module("Map","map","Map","Saved location pins, explored regions and dungeon or raid lockouts. Save a pin at your current location.",{coordinates=true,pins={},worldControls=true,worldPins=true,worldRoute=true,worldNodes="Off",minimapRoute=true,minimapStyle="Theme"},{"ZONE_CHANGED_NEW_AREA","MAP_EXPLORATION_UPDATED","UPDATE_INSTANCE_INFO","PLAYER_ENTERING_WORLD"})
 M.options={{key="minimapStyle",label="Minimap style",values={"Theme","Dark Fantasy"},help="Theme follows your ForeverSuite theme. Dark Fantasy uses a square, Diablo-inspired iron frame."}}
-M.pinFrames={}; M.routeFrames={}
+M.pinFrames={}; M.routeFrames={}; M.routeLines={}; M.nodeFrames={}
 function M:GetOpenMapAPI()
     local api=OpenMapAPI
     if type(api)=="table" and api.major==1 and type(api.IsStitched)=="function" then return api end
@@ -141,9 +141,9 @@ function M:UpdateWorldControls(world)
         local H=FS.HUD
         f=CreateFrame("Frame",nil,world,"BackdropTemplate"); self.worldControls=f
         f.fsSuiteStyle=true; f.ignoreInLayout=true; f:SetClampedToScreen(true)
-        H:Skin(f); f:SetSize(432,36)
+        H:Skin(f); f:SetSize(832,36)
         f:SetFrameLevel(world:GetFrameLevel()+12)
-        f.zone=H:Button(f,"My zone",4,-3,100,function()
+        f.zone=H:Button(f,"My zone",4,-3,94,function()
             if InCombatLockdown() then return end
             local api=self:GetStitchedMap()
             if api then
@@ -156,17 +156,81 @@ function M:UpdateWorldControls(world)
             local id=T:Call(MapUtil and MapUtil.GetDisplayableMapForPlayer) or self:Position()
             if id then T:Call(world.SetMapID,world,id); self:UpdatePins() end
         end)
-        f.pins=H:Button(f,"",110,-3,100,function() self:ToggleWorldLayer("worldPins") end)
-        f.stops=H:Button(f,"",216,-3,106,function() self:ToggleWorldLayer("worldRoute") end)
-        f.routes=H:Button(f,"Routes",328,-3,100,function() FS.modules.Workbench:Choose("Route Library") end)
+        f.pins=H:Button(f,"",102,-3,96,function() self:ToggleWorldLayer("worldPins") end)
+        f.stops=H:Button(f,"",202,-3,104,function() self:ToggleWorldLayer("worldRoute") end)
+        f.nodes=H:Button(f,"",310,-3,174,function()
+            if InCombatLockdown() then return end
+            local order={"Off","Auto","Mining","Herbalism","Skinning","Fishing"}
+            local cur=self:Data().worldNodes or "Off"; local nextVal="Off"
+            for i,v in ipairs(order) do if v==cur then nextVal=order[i%#order+1]; break end end
+            self:Data().worldNodes=nextVal
+            self:UpdatePins()
+        end)
+        f.zoneRoute=H:Button(f,"Zone route",488,-3,112,function()
+            if InCombatLockdown() then return end
+            local prof=FS.modules.Professions
+            if not prof or not prof.ApplyZoneGatheringRoute then return end
+            local id=T:Call(world.GetMapID,world) or self:Position()
+            local filter=self:Data().worldNodes
+            prof:ApplyZoneGatheringRoute(id,filter)
+        end)
+        f.zoneRoute:SetScript("OnEnter",function(b)
+            GameTooltip:SetOwner(b,"ANCHOR_TOP")
+            GameTooltip:AddLine("Zone gathering route",1,0.85,0.4)
+            local prof=FS.modules.Professions
+            local id=T:Call(world.GetMapID,world) or self:Position()
+            local list=prof and prof.GatheringRoutesForMap and prof:GatheringRoutesForMap(id) or {}
+            if #list>0 then
+                for _,entry in ipairs(list) do
+                    local r=entry.route
+                    GameTooltip:AddLine(("%s: %s (%d–%d)"):format(entry.profession,r.node,r.min,r.max),0.9,0.95,1)
+                end
+                GameTooltip:AddLine("Click to load the best route for this zone (click again to cycle).",0.7,0.8,0.9,true)
+            else
+                GameTooltip:AddLine("No gathering route preset for this map.",0.8,0.8,0.8,true)
+            end
+            GameTooltip:Show()
+        end)
+        f.zoneRoute:SetScript("OnLeave",function() GameTooltip:Hide() end)
+        f.minimap=H:Button(f,"",604,-3,134,function() self:ToggleWorldLayer("minimapRoute") end)
+        f.minimap:SetScript("OnEnter",function(b)
+            GameTooltip:SetOwner(b,"ANCHOR_TOP")
+            GameTooltip:AddLine("Minimap route & nodes",1,0.85,0.4)
+            GameTooltip:AddLine("Toggle displaying gathering node icons and connecting route lines on the minimap.",0.9,0.95,1,true)
+            GameTooltip:Show()
+        end)
+        f.minimap:SetScript("OnLeave",function() GameTooltip:Hide() end)
+        f.routes=H:Button(f,"Routes",742,-3,86,function() FS.modules.Workbench:Choose("Route Library") end)
+        f.barButtons={
+            {btn=f.zone,minW=94},{btn=f.pins,minW=96},{btn=f.stops,minW=104},
+            {btn=f.nodes,minW=174},{btn=f.zoneRoute,minW=112},{btn=f.minimap,minW=134},{btn=f.routes,minW=86},
+        }
         world:HookScript("OnSizeChanged",function()
             if self.worldControls==f and f.viewport and world:IsShown() and not InCombatLockdown() then layoutWorldControls(f,f.viewport) end
         end)
     end
     local pins=db.worldPins and "Pins: On" or "Pins: Off"
     local stops=db.worldRoute and "Stops: On" or "Stops: Off"
+    local nodes="Nodes: "..tostring(db.worldNodes or "Off")
+    local mini=db.minimapRoute and "Minimap: On" or "Minimap: Off"
     if f.pins:GetText()~=pins then f.pins:SetText(pins) end
     if f.stops:GetText()~=stops then f.stops:SetText(stops) end
+    if f.nodes and f.nodes:GetText()~=nodes then f.nodes:SetText(nodes) end
+    if f.minimap and f.minimap:GetText()~=mini then f.minimap:SetText(mini) end
+    if f.barButtons then
+        local x=4
+        for _,item in ipairs(f.barButtons) do
+            local b=item.btn
+            local label=b.fsLabel or (b.GetFontString and b:GetFontString())
+            local tw=label and label.GetUnboundedStringWidth and T:Call(label.GetUnboundedStringWidth,label)
+            local w=math.max(item.minW,T:Number(tw) and math.ceil(tw+24) or item.minW)
+            b:SetWidth(w)
+            if label and label.SetWidth then label:SetWidth(w-10) end
+            b:ClearAllPoints(); b:SetPoint("TOPLEFT",f,"TOPLEFT",x,-3)
+            x=x+w+4
+        end
+        f:SetWidth(x)
+    end
     local viewport=T:Call(world.GetCanvasContainer,world) or world.ScrollContainer
     if not viewport or not viewport.GetWidth or (viewport.IsForbidden and viewport:IsForbidden()) then viewport=world end
     if f.viewport~=viewport then
@@ -196,6 +260,7 @@ local function positionMarker(frame,canvas,x,y,point,level)
     if not frame:IsShown() then frame:Show() end
 end
 function M:UpdatePins()
+    if self.UpdateMinimapOverlay then self:UpdateMinimapOverlay() end
     if InCombatLockdown() then return end
     self:ConnectOpenMap()
     local world=WorldMapFrame
@@ -235,30 +300,137 @@ function M:UpdatePins()
     end
     for i=count+1,#self.pinFrames do self.pinFrames[i]:Hide() end
     local queue=FS.Extensions and FS.Extensions:Data().waypointQueue
+    local stopPoints={}
+    local prof=FS.modules.Professions
+    local routeColor=prof and prof.gatheringColors and (prof.gatheringColors[self.activeGatheringProfession] or prof.gatheringColors[db.worldNodes]) or nil
     for i,p in ipairs(enabled and db.worldRoute and queue or {}) do
         local x,y=worldMarkerPosition(p,id,api)
         if x then
             stopCount=stopCount+1
+            local px,py=x*width,-y*height
+            stopPoints[stopCount]={px=px,py=py}
             local marker=self.routeFrames[stopCount]
             if not marker then
                 marker=CreateFrame("Frame",nil,canvas,"BackdropTemplate"); self.routeFrames[stopCount]=marker
-                FS.HUD:Skin(marker); marker:SetSize(24,22); marker:EnableMouse(false)
-                marker.number=FS.Widgets:Label(marker); marker.number:SetPoint("CENTER")
+                marker:SetBackdrop({bgFile=FS.HUD.texture,edgeFile=FS.HUD.texture,edgeSize=1})
+                marker:SetBackdropColor(0.04,0.06,0.09,0.92)
+                marker:SetBackdropBorderColor(0.20,0.78,0.90,0.95)
+                marker:SetSize(13,13); marker:EnableMouse(false)
+                marker.number=FS.Widgets:Label(marker); marker.number:SetPoint("CENTER",0,0)
+                marker.number:SetJustifyH("CENTER"); FS:ApplyFont(marker.number,9,"OUTLINE")
+                marker.number:SetTextColor(1,1,1,1)
             end
             local label=tostring(i)
             if marker.number:GetText()~=label then marker.number:SetText(label) end
-            positionMarker(marker,canvas,x*width,-y*height,"BOTTOMLEFT",level)
+            marker:SetSize(#label>1 and 16 or 13,13)
+            if routeColor and marker.SetBackdropBorderColor then marker:SetBackdropBorderColor(routeColor[1],routeColor[2],routeColor[3],0.95) end
+            local offset=routeColor and 6 or 0
+            positionMarker(marker,canvas,px+offset,py+offset,"BOTTOMLEFT",level+1)
         end
     end
     for i=stopCount+1,#self.routeFrames do self.routeFrames[i]:Hide() end
+    -- Draw connecting route lines between consecutive route stops (and close the loop for gathering routes).
+    local lineCount=0
+    if stopCount>=2 then
+        local host=self.routeLineHost
+        if not host or host:GetParent()~=canvas then
+            if host then host:Hide() end
+            host=CreateFrame("Frame",nil,canvas)
+            host:SetAllPoints(canvas); host:EnableMouse(false)
+            self.routeLineHost=host; self.routeLines={}
+        end
+        host:SetFrameLevel(math.max(1,level-1)); host:Show()
+        local closeLoop=stopCount>=3 and routeColor~=nil
+        local segments=closeLoop and stopCount or (stopCount-1)
+        local lr,lg,lb=0.20,0.82,0.94
+        if routeColor then lr,lg,lb=routeColor[1],routeColor[2],routeColor[3]
+        elseif FS.Themes then local pal=FS.Themes:Palette(); lr,lg,lb=pal.accent[1],pal.accent[2],pal.accent[3] end
+        for i=1,segments do
+            local a=stopPoints[i]
+            local b=stopPoints[(i%stopCount)+1]
+            lineCount=lineCount+1
+            local seg=self.routeLines[lineCount]
+            if not seg and host.CreateLine then
+                local shadow=host:CreateLine(nil,"BACKGROUND")
+                shadow:SetTexture(FS.HUD.texture); shadow:SetVertexColor(0,0,0,.72); shadow:SetThickness(4.5)
+                local line=host:CreateLine(nil,"ARTWORK")
+                line:SetTexture(FS.HUD.texture); line:SetThickness(2.4)
+                seg={shadow=shadow,line=line}
+                self.routeLines[lineCount]=seg
+            end
+            if seg then
+                seg.shadow:SetStartPoint("TOPLEFT",canvas,a.px,a.py)
+                seg.shadow:SetEndPoint("TOPLEFT",canvas,b.px,b.py)
+                seg.shadow:Show()
+                seg.line:SetVertexColor(lr,lg,lb,.92)
+                seg.line:SetStartPoint("TOPLEFT",canvas,a.px,a.py)
+                seg.line:SetEndPoint("TOPLEFT",canvas,b.px,b.py)
+                seg.line:Show()
+            end
+        end
+    elseif self.routeLineHost then
+        self.routeLineHost:Hide()
+    end
+    for i=lineCount+1,#self.routeLines do
+        self.routeLines[i].shadow:Hide(); self.routeLines[i].line:Hide()
+    end
+    local nodeCount=0
+    local nodes=enabled and db.worldNodes and db.worldNodes~="Off" and prof and prof.GatheringNodesForMap and prof:GatheringNodesForMap(id,db.worldNodes) or {}
+    for _,node in ipairs(nodes) do
+        local x,y=worldMarkerPosition(node,id,api)
+        if x then
+            nodeCount=nodeCount+1
+            local marker=self.nodeFrames[nodeCount]
+            if not marker then
+                marker=FS.HUD:Button(canvas,"",0,0,20,function() end)
+                marker.icon=marker:CreateTexture(nil,"ARTWORK")
+                marker.icon:SetPoint("TOPLEFT",marker,"TOPLEFT",2,-2)
+                marker.icon:SetPoint("BOTTOMRIGHT",marker,"BOTTOMRIGHT",-2,2)
+                marker.icon:SetTexCoord(0.08,0.92,0.08,0.92)
+                FS.Widgets:ClickOnce(marker,function(b)
+                    if InCombatLockdown() or not b.node then return end
+                    local n=b.node
+                    if IsShiftKeyDown and IsShiftKeyDown() then
+                        local E=FS.Extensions; local queue=E:Data().waypointQueue
+                        if E.gathering then FS:Print("Finish recording the run before adding stops.")
+                        elseif #queue<50 then queue[#queue+1]={map=n.map,x=n.x,y=n.y,name=n.name}; self:UpdatePins(); FS:Print("Added stop: "..n.name) end
+                    elseif self.SetNavigation then
+                        self:SetNavigation({map=n.map,x=n.x,y=n.y,name=n.name})
+                    end
+                end)
+                marker:SetScript("OnEnter",function(b)
+                    if not b.node then return end
+                    local n=b.node
+                    GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
+                    GameTooltip:AddLine(n.name,n.color[1],n.color[2],n.color[3])
+                    GameTooltip:AddLine(("%s (%d–%d) | %.1f, %.1f"):format(n.profession,n.min,n.max,n.x*100,n.y*100),1,1,1)
+                    GameTooltip:AddLine("Click to navigate. Shift-click to add to waypoint queue.",.7,.8,.9,true)
+                    GameTooltip:Show()
+                end)
+                marker:SetScript("OnLeave",function() GameTooltip:Hide() end)
+                marker:SetSize(20,20)
+                self.nodeFrames[nodeCount]=marker
+            end
+            marker.node=node
+            marker:SetText("")
+            if marker.icon then
+                marker.icon:SetTexture(node.icon or (prof and prof.gatheringIcons and prof.gatheringIcons[node.profession]) or "Interface\\Icons\\INV_Misc_Map_01")
+                marker.icon:Show()
+            end
+            if marker.SetBackdropBorderColor then marker:SetBackdropBorderColor(node.color[1],node.color[2],node.color[3],1) end
+            positionMarker(marker,canvas,x*width,-y*height,"CENTER",level)
+        end
+    end
+    for i=nodeCount+1,#self.nodeFrames do self.nodeFrames[i]:Hide(); self.nodeFrames[i].node=nil end
 end
 -- Coordinates are left to Blizzard's own display. The tick still refreshes pins and navigation.
 function M:Tick()
     self:UpdatePins()
     if self.UpdateNavigation then self:UpdateNavigation() end
+    if self.UpdateMinimapOverlay then self:UpdateMinimapOverlay() end
 end
 local base=M.SettingsChanged
-function M:SettingsChanged() base(self); self:UpdatePins(); if self.UpdateNavigation then self:UpdateNavigation() end; if FS.Style and not InCombatLockdown() then FS.Style:Minimap() end end
+function M:SettingsChanged() base(self); self:UpdatePins(); if self.UpdateNavigation then self:UpdateNavigation() end; if self.UpdateMinimapOverlay then self:UpdateMinimapOverlay() end; if FS.Style and not InCombatLockdown() then FS.Style:Minimap() end end
 M.actions={{label="Save location",run=function(self,text) self:SavePin(text) end},
     {label="Navigate to pin",run=function(self) self:Waypoint(self.selected) end},
     {label="Remove pin",run=function(self) if self.selected and self.selected.pin then table.remove(self:Data().pins,self.selected.pin); self.selected=nil; self:UpdatePins() end end},

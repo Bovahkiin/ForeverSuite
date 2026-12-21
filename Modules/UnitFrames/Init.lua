@@ -11,12 +11,12 @@ function U:NormalizeSettings()
 end
 -- The percentage needs a calculation the client may not allow in addon code. When the client
 -- provides UnitHealthPercent, it is drawn directly; otherwise the percentage stays empty.
-function U:ShowRestrictedPercent(unit,fontString)
+function U:ShowRestrictedPercent(unit,fontString,omitSign)
     local getter=_G.UnitHealthPercent
     if type(getter)~="function" then fontString:SetText(""); return end
     local curve=_G.CurveConstants and _G.CurveConstants.ScaleTo100
     local ok,percent=pcall(getter,unit,true,curve)
-    if ok and percent~=nil then self:ShowRestrictedText(fontString,"%.0f",percent) else fontString:SetText("") end
+    if ok and percent~=nil then self:ShowRestrictedText(fontString,omitSign and "%.0f" or "%.0f%%",percent) else fontString:SetText("") end
 end
 -- Restricted values cannot be read or calculated, but the game can still draw them directly.
 -- If the client refuses, the text stays empty.
@@ -27,78 +27,75 @@ end
 -- Target and focus use a compact layout: no portrait, a big percentage on the right of the
 -- health bar, and the absolute value small underneath. The health bar matches the player's.
 function U:ApplyCompactStyle(f)
-    f.compact=true; f.portrait:Hide(); f:SetSize(226,56)
-    if f.SetBackdropBorderColor then f:SetBackdropBorderColor(0,0,0,0) end
-    f.health:ClearAllPoints(); f.health:SetPoint("TOPLEFT",4,-4); f.health:SetSize(218,37)
-    f.power:ClearAllPoints(); f.power:SetPoint("TOPLEFT",4,-43); f.power:SetSize(218,10)
-    f.percent=H:Label(f.health,"",0,0,80); f.percent:ClearAllPoints(); f.percent:SetPoint("RIGHT",f.health,"RIGHT",-6,8)
-    f.percent:SetJustifyH("RIGHT"); if f.percent.SetWordWrap then f.percent:SetWordWrap(false) end; FS:ApplyFont(f.percent,14,"OUTLINE")
+    f.compact=true; f.portrait:Hide(); f:SetSize(236,64)
+    local p=FS.Themes and FS.Themes:Palette()
+    if p and f.SetBackdropBorderColor then f:SetBackdropBorderColor(p.border[1],p.border[2],p.border[3],.95) end
+    f.health:ClearAllPoints(); f.health:SetPoint("TOPLEFT",6,-6); f.health:SetSize(224,36)
+    f.power:ClearAllPoints(); f.power:SetPoint("TOPLEFT",6,-45); f.power:SetSize(224,13)
+    if not f.percent then f.percent=H:Label(f.health,"",0,0,80) end
+    f.percent:ClearAllPoints(); f.percent:SetPoint("TOPRIGHT",f.health,"TOPRIGHT",-6,-4)
+    f.percent:SetJustifyH("RIGHT"); if f.percent.SetWordWrap then f.percent:SetWordWrap(false) end; FS:ApplyFont(f.percent,13,"OUTLINE")
     f.value:ClearAllPoints(); f.value:SetPoint("BOTTOMRIGHT",f.health,"BOTTOMRIGHT",-6,4); f.value:SetJustifyH("RIGHT")
-    f.powerValue:ClearAllPoints(); f.powerValue:SetPoint("CENTER",f.power,"CENTER",0,0); FS:ApplyFont(f.powerValue,8,"OUTLINE")
+    f.powerValue:ClearAllPoints(); f.powerValue:SetPoint("CENTER",f.power,"CENTER",0,0); FS:ApplyFont(f.powerValue,10,"OUTLINE")
     -- The level sits under the name, on the left, so it never meets the percentage on the right.
     if f.level then f.level:ClearAllPoints(); f.level:SetPoint("BOTTOMLEFT",f.health,"BOTTOMLEFT",6,4); f.level:SetJustifyH("LEFT") end
 end
 -- Hides the thin decorative theme border pieces (corners and edge strips) on a unit frame.
 -- Thin 1-pixel lines, the bars, the background and the portrait image itself stay.
 function U:StripFrameBorder(f)
-    if not f or not f.GetRegions then return end
-    for _,r in ipairs({f:GetRegions()}) do
-        if r~=f.portrait and r.GetObjectType and r:GetObjectType()=="Texture" then
-            local w,h=r:GetWidth() or 0,r:GetHeight() or 0
-            local square=math.abs(w-h)<=2 and w>=40 and w<=50   -- the square ring around a portrait
-            if (math.max(w,h)>=17 and math.min(w,h)<=30) or square then r:Hide() end
-        end
-    end
-    -- The square frame around a portrait is a child frame, not a texture.
-    for _,c in ipairs({f:GetChildren()}) do
-        if c.GetObjectType and c:GetObjectType()=="Frame" then
-            local w,h=c:GetWidth() or 0,c:GetHeight() or 0
-            if math.abs(w-h)<=2 and w>=40 and w<=50 then c:Hide() end
-        end
-    end
+    if not f then return end
+    if f.fsPortraitRim then f.fsPortraitRim:SetShown(f.portrait and f.portrait:IsShown() or false) end
 end
 function U:CreateUnit(unit)
     local f = CreateFrame("Button", "ForeverSuiteUnit" .. unit, UIParent, "SecureUnitButtonTemplate,BackdropTemplate")
-    self.frames[unit] = f; H:Skin(f); f:SetSize(270, 58); f:SetClampedToScreen(true)
+    self.frames[unit] = f; H:Skin(f); f:SetSize(270, 66); f:SetClampedToScreen(true)
     f:SetAttribute("unit", unit); f:SetAttribute("type1", "target"); f:SetAttribute("type2", "togglemenu")
     f:SetAttribute("*type1", "target"); f:RegisterForClicks("AnyUp")
-    f.portrait = f:CreateTexture(nil, "ARTWORK"); f.portrait:SetSize(46, 46)
-    local right = unit == "target"; f.portrait:SetPoint(right and "TOPRIGHT" or "TOPLEFT", right and -4 or 4, -4)
-    if unit=="player" then f.portrait:Hide() end
-    local x = (right or unit=="player") and 4 or 54
-    local barW = unit=="player" and 262 or 212
-    f.health = CreateFrame("StatusBar", nil, f); f.health:SetSize(barW, 37); f.health:SetPoint("TOPLEFT", x, -4); f.health:SetStatusBarTexture(H.texture)
-    local bg = f.health:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.10, 0.12, 0.16, 1)
-    f.name = H:Label(f.health, "", 5, -5, 202); f.name:SetHeight(14)
-    if unit=="player" or unit=="target" or unit=="focus" or unit=="pet" then
-        f.level=H:Label(f.health,"",0,0,32); f.level:ClearAllPoints(); f.level:SetPoint("TOPRIGHT",f.health,"TOPRIGHT",-5,-5)
+    f.portrait = f:CreateTexture(nil, "ARTWORK"); f.portrait:SetSize(48, 48)
+    local right = unit == "target"; f.portrait:SetPoint(right and "TOPRIGHT" or "TOPLEFT", right and -6 or 6, -6)
+    local unified = unit=="player" or unit=="target" or unit=="focus" or unit=="pet" or unit=="targettarget"
+    if unified then f.portrait:Hide() end
+    local x = (right or unified) and 6 or 58
+    local barW = unified and 258 or 206
+    f.health = CreateFrame("StatusBar", nil, f); f.health:SetSize(barW, 38); f.health:SetPoint("TOPLEFT", x, -6); f.health:SetStatusBarTexture(H.texture)
+    local bg = f.health:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.06, 0.08, 0.11, 0.96)
+    local hFrame=CreateFrame("Frame",nil,f.health,"BackdropTemplate"); hFrame:SetPoint("TOPLEFT",-1,1); hFrame:SetPoint("BOTTOMRIGHT",1,-1); hFrame:SetBackdrop({edgeFile=H.texture,edgeSize=1}); hFrame:SetBackdropBorderColor(0,0,0,.75); hFrame:EnableMouse(false); f.healthBorder=hFrame
+    f.name = H:Label(f.health, "", 6, -4, 198); f.name:SetHeight(14)
+    if unified then
+        f.level=H:Label(f.health,"",0,0,32); f.level:ClearAllPoints(); f.level:SetPoint("TOPRIGHT",f.health,"TOPRIGHT",-6,-4)
         f.level:SetJustifyH("RIGHT"); f.level:SetTextColor(.98,.85,.45,1); FS:ApplyFont(f.level,12,"OUTLINE")
         if f.name.SetMaxLines then f.name:SetMaxLines(1); f.level:SetMaxLines(1) end
         self:LayoutLevel(f)
     end
     f.value = H:Label(f.health, "", 0, 0, 180); f.value:ClearAllPoints(); f.value:SetPoint("BOTTOMLEFT", f.health, "BOTTOMLEFT", 6, 4); f.value:SetJustifyH("LEFT"); if f.value.SetWordWrap then f.value:SetWordWrap(false) end
-    f.power = CreateFrame("StatusBar", nil, f); f.power:SetSize(barW, 12); f.power:SetPoint("TOPLEFT", x, -43); f.power:SetStatusBarTexture(H.texture)
-    f.powerBG = f.power:CreateTexture(nil, "BACKGROUND"); f.powerBG:SetAllPoints(); f.powerBG:SetColorTexture(0.1, 0.12, 0.16, 1)
-    f.powerValue=H:Label(f.power,"",0,0,212); f.powerValue:ClearAllPoints(); f.powerValue:SetPoint("CENTER", f.power, "CENTER", 0, 0); f.powerValue:SetJustifyH("CENTER"); if f.powerValue.SetWordWrap then f.powerValue:SetWordWrap(false) end; FS:ApplyFont(f.powerValue,9,"OUTLINE")
+    f.percent = H:Label(f.health, "", 0, 0, 72); f.percent:ClearAllPoints(); f.percent:SetPoint("BOTTOMRIGHT", f.health, "BOTTOMRIGHT", -6, 4); f.percent:SetJustifyH("RIGHT"); if f.percent.SetWordWrap then f.percent:SetWordWrap(false) end; FS:ApplyFont(f.percent, 12, "OUTLINE")
+    f.power = CreateFrame("StatusBar", nil, f); f.power:SetSize(barW, 14); f.power:SetPoint("TOPLEFT", x, -46); f.power:SetStatusBarTexture(H.texture)
+    f.powerBG = f.power:CreateTexture(nil, "BACKGROUND"); f.powerBG:SetAllPoints(); f.powerBG:SetColorTexture(0.06, 0.08, 0.11, 0.96)
+    local pFrame=CreateFrame("Frame",nil,f.power,"BackdropTemplate"); pFrame:SetPoint("TOPLEFT",-1,1); pFrame:SetPoint("BOTTOMRIGHT",1,-1); pFrame:SetBackdrop({edgeFile=H.texture,edgeSize=1}); pFrame:SetBackdropBorderColor(0,0,0,.75); pFrame:EnableMouse(false); f.powerBorder=pFrame
+    f.powerValue=H:Label(f.power,"",0,0,barW); f.powerValue:ClearAllPoints(); f.powerValue:SetPoint("CENTER", f.power, "CENTER", 0, 0); f.powerValue:SetJustifyH("CENTER"); if f.powerValue.SetWordWrap then f.powerValue:SetWordWrap(false) end; FS:ApplyFont(f.powerValue,10,"OUTLINE")
     f:SetScript("OnEnter", function(b) GameTooltip:SetOwner(b, "ANCHOR_TOP"); GameTooltip:SetUnit(unit); GameTooltip:Show() end)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
     if unit=="pet" then self:CreatePetHappiness(f) end
     -- Existence/visibility is controlled by secure code even when targets change in combat.
     if unit=="player" then
-        -- Theme-styled rested icon shown while resting in inns and cities.
-        local badge=CreateFrame("Frame",nil,f.health,"BackdropTemplate")
-        badge:SetSize(18,18); badge:SetPoint("TOPRIGHT",f.health,"TOPRIGHT",-38,-3)
-        badge:SetBackdrop({ bgFile=H.texture, edgeFile=H.texture, edgeSize=1 })
-        badge:SetBackdropColor(0.03,0.05,0.08,0.88)
-        badge.icon=badge:CreateTexture(nil,"ARTWORK")
-        badge.icon:SetPoint("TOPLEFT",2,-2); badge.icon:SetPoint("BOTTOMRIGHT",-2,2)
-        badge.icon:SetTexture("Interface\\CharacterFrame\\UI-StateIcon")
-        badge.icon:SetTexCoord(0.06,0.44,0.04,0.40)
-        if badge.icon.SetDesaturated then badge.icon:SetDesaturated(true) end
+        -- Custom rested icon shown while resting in inns and cities.
+        local badge=CreateFrame("Frame",nil,f.health)
+        badge:SetSize(26,26); badge:SetPoint("TOPRIGHT",f.health,"TOPRIGHT",-36,-2)
+        badge.icon=badge:CreateTexture(nil,"OVERLAY")
+        badge.icon:SetAllPoints()
+        badge.icon:SetTexture("Interface\\AddOns\\ForeverSuite\\Assets\\ZZZicon.png")
         badge:EnableMouse(false); badge:Hide()
         f.rested=badge
+        -- Crisp crossed-swords badge shown while the player is in combat.
+        local combat=CreateFrame("Frame",nil,f.health)
+        combat:SetSize(20,20); combat:SetPoint("TOPRIGHT",f.health,"TOPRIGHT",-38,-4)
+        combat.icon=combat:CreateTexture(nil,"OVERLAY")
+        combat.icon:SetAllPoints()
+        combat.icon:SetTexture("Interface\\CharacterFrame\\UI-StateIcon")
+        combat.icon:SetTexCoord(0.5,1,0,0.5)
+        combat:EnableMouse(false); combat:Hide()
+        f.combatBadge=combat
     end
-    if unit=="target" or unit=="focus" then self:ApplyCompactStyle(f) end
     self:StripFrameBorder(f)
     self:CreateCast(f); RegisterUnitWatch(f); return f
 end
@@ -117,15 +114,14 @@ local roleCoords={
 function U:RefreshUnit(unit)
     local f = self.frames[unit]; if not f or not UnitExists(unit) then return end
     if not f.fsBorderStripped then self:StripFrameBorder(f); f.fsBorderStripped = true end
+    if f.combatBadge then
+        local inCombat=(_G.UnitAffectingCombat and UnitAffectingCombat("player")) or InCombatLockdown()
+        f.combatBadge:SetShown(inCombat and true or false)
+    end
     if f.rested then
         local resting=_G.IsResting and IsResting() and true or false
-        f.rested:SetShown(resting)
-        if resting then
-            local ok,r,g,b=pcall(FS.Themes.Accent,FS.Themes)
-            if not (ok and type(r)=="number") then r,g,b=1,0.82,0.2 end
-            if f.rested.SetBackdropBorderColor then f.rested:SetBackdropBorderColor(r,g,b,0.9) end
-            if f.rested.icon and f.rested.icon.SetVertexColor then f.rested.icon:SetVertexColor(r,g,b,1) end
-        end
+        local combatShown=f.combatBadge and f.combatBadge:IsShown()
+        f.rested:SetShown(resting and not combatShown)
     end
     f.name:SetText(UnitName(unit))
     if f.level then
@@ -138,19 +134,23 @@ function U:RefreshUnit(unit)
     if H:Safe(current) and H:Safe(maximum) and type(current) == "number" and type(maximum) == "number" and maximum > 0 then
         local dead = UnitIsDeadOrGhost(unit)
         if f.compact then
-            f.percent:SetText(H:Safe(dead) and dead and "" or (math.floor(current / maximum * 100 + 0.5) .. ""))
+            local pct = math.floor(current / maximum * 100 + 0.5)
+            f.percent:SetText(H:Safe(dead) and dead and "" or (f.raid and tostring(pct) or (pct .. "%")))
             f.value:SetText(H:Safe(dead) and dead and "Dead" or H:Number(current))
         else
             f.value:SetText(H:Safe(dead) and dead and "Dead" or (H:Number(current) .. " | " .. math.floor(current / maximum * 100 + 0.5) .. "%"))
+            if f.percent then f.percent:SetText("") end
         end
     elseif not H:Safe(current) then
         self:ShowRestrictedText(f.value,"%s",current)
-        if f.compact then self:ShowRestrictedPercent(unit,f.percent) end
-    else f.value:SetText("") end
+        if f.percent then self:ShowRestrictedPercent(unit,f.percent,f.raid) end
+    else
+        f.value:SetText("")
+        if f.percent then f.percent:SetText("") end
+    end
     f.health:SetStatusBarColor(H:Color(unit))
     local _,classFile=FS.Tools:Call(UnitClass,unit)
-    local classColor=UnitIsPlayer(unit) and H:Safe(classFile) and type(classFile)=="string" and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
-    if classColor then f.name:SetTextColor(classColor.r,classColor.g,classColor.b) else f.name:SetTextColor(1,1,1) end
+    f.name:SetTextColor(1,1,1)
     if f.classIcon then
         if UnitIsPlayer(unit) and H:Safe(classFile) and type(classFile)=="string" then
             local coords=_G.CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[classFile]
@@ -183,7 +183,7 @@ function U:RefreshUnit(unit)
     f.power:SetMinMaxValues(0,powerMax); f.power:SetValue(power)
     if f.powerValue and f.powerValue:IsShown() then
         if H:Safe(power) and H:Safe(powerMax) and type(power)=="number" and type(powerMax)=="number" then
-            f.powerValue:SetText(H:Number(power).." / "..H:Number(powerMax))
+            f.powerValue:SetText(powerMax > 0 and (H:Number(power).." / "..H:Number(powerMax)) or "")
         elseif not H:Safe(power) or not H:Safe(powerMax) then self:ShowRestrictedText(f.powerValue,"%s / %s",power,powerMax)
         else f.powerValue:SetText("") end
     end
@@ -228,8 +228,8 @@ function U:Initialize()
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "ADDON_LOADED", "PLAYER_TARGET_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_UPDATE_RESTING", "UNIT_LEVEL", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "UNIT_NAME_UPDATE", "UNIT_PORTRAIT_UPDATE", "UNIT_FACTION", "UNIT_FLAGS", "UNIT_PET", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do FS:RegisterClientEvent(self.events,event) end
     for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_CHANNEL_STOP" }) do FS:RegisterClientEvent(self.events,event) end
     self.events:SetScript("OnEvent", function(_, event, unit)
-        if event == "PLAYER_REGEN_DISABLED" then self:ToggleMovers(false)
-        elseif event == "PLAYER_REGEN_ENABLED" then if self.pending then self:SettingsChanged() end
+        if event == "PLAYER_REGEN_DISABLED" then self:ToggleMovers(false); if self.active then self:RefreshUnit("player") end
+        elseif event == "PLAYER_REGEN_ENABLED" then if self.pending then self:SettingsChanged() elseif self.active then self:RefreshUnit("player") end
         elseif event == "PLAYER_ENTERING_WORLD" or (event == "ADDON_LOADED" and unit=="Blizzard_UnitFrame") then self:SettingsChanged()
         elseif self.active then
             if event=="PLAYER_TARGET_CHANGED" then self:RefreshUnit("target")

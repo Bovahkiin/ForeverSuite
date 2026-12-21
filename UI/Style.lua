@@ -10,7 +10,9 @@ function S:Plate(owner,kind)
         local bars=FS.modules.ActionBars
         local nativeBar=bars and (bars:IsNativeBar(owner.GetName and owner:GetName()) or owner==BagsBar or owner==MainMenuBarBagButtons)
         f=nativeBar and bars:CreateDecoration(owner) or CreateFrame("Frame",nil,owner,"BackdropTemplate"); f.fsSuiteStyle=true; f.ignoreInLayout=true; self.plates[owner]=f
-        f:ClearAllPoints(); f:SetPoint("TOPLEFT",owner,"TOPLEFT",-5,5); f:SetPoint("BOTTOMRIGHT",owner,"BOTTOMRIGHT",5,-5)
+        f:ClearAllPoints()
+        local pad=nativeBar and 7 or 5
+        f:SetPoint("TOPLEFT",owner,"TOPLEFT",-pad,pad); f:SetPoint("BOTTOMRIGHT",owner,"BOTTOMRIGHT",pad,-pad)
         f:SetFrameLevel(math.max(0,owner:GetFrameLevel()-1)); f:EnableMouse(false)
         local themes=FS.Themes
         if not nativeBar then
@@ -63,17 +65,23 @@ function S:Bars()
     end
 end
 function S:Units()
+    local p=FS.Themes:Palette()
     for _,f in pairs(FS.modules.UnitFrames.frames) do
         if not f.fsPortraitRim then
             local rim=CreateFrame("Frame",nil,f,"BackdropTemplate"); rim.ignoreInLayout=true; rim.fsThemeBorderOnly=true; rim.fsThemeTransparent=true; f.fsPortraitRim=rim; H:Skin(rim); rim:EnableMouse(false)
             rim:SetPoint("TOPLEFT",f.portrait,"TOPLEFT",-1,1); rim:SetPoint("BOTTOMRIGHT",f.portrait,"BOTTOMRIGHT",1,-1)
             rim:SetFrameLevel(f:GetFrameLevel()+1); rim:SetBackdropColor(0,0,0,0)
             FS.Themes:Paint(rim,"SetBackdropBorderColor",.95,.68,.24,.7,.85)
-            f.health.sheen=f.health:CreateTexture(nil,"OVERLAY"); f.health.sheen:SetColorTexture(1,1,1,.06)
-            f.health.sheen:SetPoint("TOPLEFT"); f.health.sheen:SetPoint("TOPRIGHT"); f.health.sheen:SetHeight(10)
+            f.health.sheen=f.health:CreateTexture(nil,"OVERLAY"); f.health.sheen:SetColorTexture(1,1,1,.08)
+            f.health.sheen:SetPoint("TOPLEFT"); f.health.sheen:SetPoint("TOPRIGHT"); f.health.sheen:SetHeight(11)
+            f.health.shade=f.health:CreateTexture(nil,"OVERLAY"); f.health.shade:SetColorTexture(0,0,0,.18)
+            f.health.shade:SetPoint("BOTTOMLEFT"); f.health.shade:SetPoint("BOTTOMRIGHT"); f.health.shade:SetHeight(12)
         end
-        f:SetBackdropColor(.018,.027,.038,.96); f:SetBackdropBorderColor(FS.Themes:Color(.12,.55,.65,.8,.6))
+        if f.fsPortraitRim then f.fsPortraitRim:SetShown(f.portrait and f.portrait:IsShown() or false) end
+        FS.Themes:Register(f,"Panel")
+        f:SetBackdropColor(p.surface[1],p.surface[2],p.surface[3],.96); f:SetBackdropBorderColor(p.border[1],p.border[2],p.border[3],.95)
         FS:ApplyFont(f.name,12,"OUTLINE"); FS:ApplyFont(f.value,12,"OUTLINE")
+        if f.percent then FS:ApplyFont(f.percent,f.raid and 10 or 12,"OUTLINE") end
         if f.level then FS:ApplyFont(f.level,12,"OUTLINE"); FS.modules.UnitFrames:LayoutLevel(f) end
         if f.rested and f.rested:IsShown() then
             local ok,r,g,b=pcall(FS.Themes.Accent,FS.Themes)
@@ -93,8 +101,10 @@ function S:Minimap()
         f.zone=H:Label(f,"",8,-5,100); f.zone:SetPoint("RIGHT",f,"RIGHT",-8,0); f.zone:SetHeight(16); f.zone:SetJustifyH("CENTER"); f.zone:SetFont(boldFont,12,"")
         FS.Typography.regions[f.zone].path=boldFont; FS:ApplyFont(f.zone,12,"")
         f.time=H:Label(f,"",0,-5,40); f.time:SetPoint("TOPRIGHT",-4,-5); f.time:SetJustifyH("RIGHT")
-        f:SetBackdropColor(.018,.027,.038,.92); f:SetBackdropBorderColor(.95,.68,.24,.6)
     end
+    local mp=FS.Themes:Palette()
+    self.minimap:SetBackdropColor(mp.surface[1],mp.surface[2],mp.surface[3],.92)
+    self.minimap:SetBackdropBorderColor(mp.border[1],mp.border[2],mp.border[3],.9)
     self:CoordinateDuplicates(false)
     self.minimap:SetShown(enabled)
     self.minimap.zone:SetText(FS.Tools:Call(GetMinimapZoneText) or FS.Tools:Call(GetSubZoneText) or "Map")
@@ -151,7 +161,8 @@ function S:Clock(hour,minute,enabled)
         self.clockRendered=false
         local f=CreateFrame("Frame","ForeverSuiteClock",UIParent,"BackdropTemplate"); self.clock=f; f.fsFontModule="QoL"
         H:Skin(f); f:SetSize(72,28); f:SetPoint("BOTTOM",UIParent,"BOTTOM",0,12)
-        f:SetBackdropColor(.018,.027,.038,.95); FS.Themes:Paint(f,"SetBackdropBorderColor",.12,.72,.86,.8,.65); f:EnableMouse(false)
+        local p=FS.Themes:Palette()
+        f:SetBackdropColor(p.surface[1],p.surface[2],p.surface[3],.95); FS.Themes:Paint(f,"SetBackdropBorderColor",.12,.72,.86,.8,.55); f:EnableMouse(false)
         f.text=FS.Widgets:Label(f); f.text:SetPoint("CENTER"); FS:ApplyFont(f.text,16,"OUTLINE"); f.text:SetTextColor(.95,.97,1,1)
         f.accent=f:CreateTexture(nil,"ARTWORK"); FS.Themes:Paint(f.accent,"SetColorTexture",.95,.68,.24,.85); f.accent:SetSize(16,2); f.accent:SetPoint("TOP",0,-1)
         FS.Layout:Register("Clock",f,"Clock")
@@ -186,43 +197,54 @@ end
 function S:Chat()
     local C=FS.modules.Chat; local enabled=FS:IsModuleEnabled("Chat"); local data=C:Data()
     local panels=enabled and data.styleWindow; local tabs=enabled and data.styleTabs; local inputs=enabled and data.styleInput
-    local color=C.colors[data.borderColor] or C:ThemeColor(); local flags=data.outline and "OUTLINE" or ""
-    local function paint(plate)
-        plate:SetBackdropColor(.018,.027,.038,data.backgroundOpacity)
-        plate:SetBackdropBorderColor(color[1],color[2],color[3],data.borderColor=="None" and 0 or .8)
+    local p=FS.Themes:Palette()
+    local themed=FS.Themes:Current()~=nil
+    local color=data.borderColor=="Theme" and p.border or (C.colors[data.borderColor] or C:ThemeColor())
+    local flags=data.outline and "OUTLINE" or ""
+    local function paint(plate,bgColor,alpha,borderColor)
+        local bg=bgColor or p.surface
+        local bd=borderColor or color
+        plate:SetBackdropColor(bg[1],bg[2],bg[3],alpha or data.backgroundOpacity)
+        plate:SetBackdropBorderColor(bd[1],bd[2],bd[3],data.borderColor=="None" and 0 or .92)
     end
     for i=1,(NUM_CHAT_WINDOWS or 10) do
         local f=_G["ChatFrame"..i]
         if f then
             local plate=self:Plate(f); plate:SetShown(panels)
-            if FS.NativeWindows then FS.NativeWindows:Surface(plate,panels) end
-            local right=self:ChatScrollBar(f,panels,color,data.backgroundOpacity)
+            if FS.NativeWindows then FS.NativeWindows:Surface(plate,panels,"Panel") end
+            local right=self:ChatScrollBar(f,panels,p.accent,data.backgroundOpacity)
             plate:ClearAllPoints(); plate:SetPoint("TOPLEFT",f,"TOPLEFT",-5,5); plate:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",right,-5)
-            paint(plate); plate.gold:SetShown(data.borderColor~="None"); plate.cyan:SetShown(data.borderColor~="None")
+            paint(plate,p.surface,math.max(data.backgroundOpacity,.82))
+            plate.gold:SetShown(not themed and data.borderColor~="None"); plate.cyan:SetShown(not themed and data.borderColor~="None")
             plate.gold:SetColorTexture(color[1],color[2],color[3],.8)
             plate.cyan:SetColorTexture(color[1],color[2],color[3],.65)
             self:NativeFonts(f,enabled,nil,data.fontSize,flags); C:FrameOptions(f,enabled)
             if f.Background and f.Background.GetAlpha then self:NativeRegion(f.Background,panels) end
             self:NativeFonts(_G["ChatFrame"..i.."Tab"],enabled,nil,data.fontSize,flags); self:NativeFonts(_G["ChatFrame"..i.."EditBox"],enabled,nil,data.fontSize,flags)
             local tab=_G["ChatFrame"..i.."Tab"]; if tab then
+                local selected=(SELECTED_CHAT_FRAME==f) or (i==1 and not SELECTED_CHAT_FRAME)
                 if enabled and FS.NativeWindows then
                     for _,region in ipairs({tab:GetRegions()}) do
                         if region.GetFont then
                             FS:ReleaseFont(region); local path,size,outline=region:GetFont()
                             region:SetFont(path,math.min(size or 12,12),outline)
+                            if region.SetTextColor then
+                                if selected then region:SetTextColor(.95,.98,1,1) else region:SetTextColor(.74,.80,.88,1) end
+                            end
                         end
                     end
                 end
                 local plate=self:Plate(tab); plate:ClearAllPoints(); plate:SetAllPoints(tab); plate.gold:Hide(); plate.cyan:Hide(); plate:SetShown(tabs)
-                if FS.NativeWindows then FS.NativeWindows:Surface(plate,tabs) end
-                paint(plate)
+                if FS.NativeWindows then FS.NativeWindows:Surface(plate,tabs,"Button") end
+                paint(plate,selected and p.selected or p.button,.96,selected and p.accent or color)
                 for _,r in ipairs({tab:GetRegions()}) do
                     if r.GetObjectType and r:GetObjectType()=="Texture" then self:NativeRegion(r,tabs) end
                 end
             end
             local edit=_G["ChatFrame"..i.."EditBox"]; if edit then
                 local plate=self:Plate(edit); plate:ClearAllPoints(); plate:SetAllPoints(edit); plate.gold:Hide(); plate.cyan:Hide(); plate:SetShown(inputs)
-                paint(plate)
+                if FS.NativeWindows then FS.NativeWindows:Surface(plate,inputs,"Button") end
+                paint(plate,p.slot,.96,p.border)
                 for _,r in ipairs({edit:GetRegions()}) do if r.GetObjectType and r:GetObjectType()=="Texture" then self:NativeRegion(r,inputs) end end
                 for _,key in ipairs({"Left","Middle","Right","FocusLeft","FocusMid","FocusRight"}) do
                     local r=edit[key] or _G["ChatFrame"..i.."EditBox"..key]; if r then self:NativeRegion(r,inputs) end

@@ -5,8 +5,8 @@ local function nativeReportsAvailable()
 end
 local events={"PLAYER_REGEN_DISABLED","DAMAGE_METER_COMBAT_SESSION_UPDATED","DAMAGE_METER_CURRENT_SESSION_UPDATED","DAMAGE_METER_RESET"}
 if not nativeReportsAvailable() then events[#events+1]="COMBAT_LOG_EVENT_UNFILTERED" end
-local C=T:Module("Combat","combat","Combat","Group damage, healing, deaths, interrupts and dispels. Forever uses the game's damage-meter data; readable reports update after combat.",{report=true,metric="DamageDone",session="Current",showRates=true,selfOnly=false,maxEntries=100},events)
-C.options={{key="report",label="Record combat"},{key="metric",label="Report metric",values={"DamageDone","HealingDone","Deaths","Interrupts","Dispels"}},{key="session",label="Report session",values={"Current","Overall"}},{key="showRates",label="Show amount per second"},{key="selfOnly",label="Only show my character"},{key="maxEntries",label="Maximum report rows",values={10,25,50,100}}}; C.people={}
+local C=T:Module("Combat","combat","Combat","Group damage, healing, deaths, interrupts and dispels. Forever uses the game's damage-meter data; readable reports update after combat.",{report=true,metric="DamageDone",session="Current",showRates=true,selfOnly=false,maxEntries=100,swingTimer=false,swingRanged=true},events)
+C.options={{key="report",label="Record combat"},{key="metric",label="Report metric",values={"DamageDone","HealingDone","Deaths","Interrupts","Dispels"}},{key="session",label="Report session",values={"Current","Overall"}},{key="showRates",label="Show amount per second"},{key="selfOnly",label="Only show my character"},{key="maxEntries",label="Maximum report rows",values={10,25,50,100}},{key="swingTimer",label="Show weapon swing timer",help="Displays themed Main Hand and Ranged swing progress bars. Reposition via Move Frames."},{key="swingRanged",label="Show ranged swing bar",help="Shows a Ranged Auto Shot / Shoot bar when a ranged weapon is equipped."}}; C.people={}
 local legacyMetrics={SWING_DAMAGE="damage",SPELL_DAMAGE="damage",RANGE_DAMAGE="damage",SPELL_PERIODIC_DAMAGE="damage",
     SPELL_HEAL="healing",SPELL_PERIODIC_HEAL="healing",SPELL_INTERRUPT="interrupts",SPELL_DISPEL="dispels",
     SPELL_STOLEN="dispels",UNIT_DIED="deaths"}
@@ -94,7 +94,7 @@ function C:Apply()
     if self:Data().report then T:Call(SetCVar,"damageMeterEnabled","1") elseif self.originalMeter then T:Call(SetCVar,"damageMeterEnabled",self.originalMeter) end
 end
 local changed=C.SettingsChanged
-function C:SettingsChanged() changed(self); if not InCombatLockdown() and not FS:IsModuleEnabled(self.name) and self.originalMeter then T:Call(SetCVar,"damageMeterEnabled",self.originalMeter) end end
+function C:SettingsChanged() changed(self); if not InCombatLockdown() and not FS:IsModuleEnabled(self.name) and self.originalMeter then T:Call(SetCVar,"damageMeterEnabled",self.originalMeter) end; if self.UpdateSwingTimer then self:UpdateSwingTimer() end end
 C.actions={{label="Reset",run=function(self)
     if InCombatLockdown() then return end
     if C_DamageMeter and C_DamageMeter.ResetAllCombatSessions then

@@ -95,14 +95,13 @@ end
 function N:Surface(plate,enabled,kind)
     if not plate then return end
     if kind then FS.Themes:Register(plate,kind) end
-    local r,g,b=FS.Themes:Accent(); local parchment=FS.Themes:Current()==10
-    if parchment then plate:SetBackdropColor(.72,.65,.51,1)
-    else plate:SetBackdropColor(.09+r*.025,.11+g*.025,.145+b*.025,1) end
-    plate:SetBackdropBorderColor(r*.5,g*.5,b*.5,.8)
+    local p=FS.Themes:Palette()
+    plate:SetBackdropColor(p.surface[1],p.surface[2],p.surface[3],1)
+    plate:SetBackdropBorderColor(p.border[1],p.border[2],p.border[3],.9)
     local theme=FS.Themes.frames[plate]
     -- A nine-slice is one surface. A different center opacity creates an
     -- artificial black rectangle inside its brighter edge strips.
-    local opacity=theme and theme.kind=="Button" and 1 or .65
+    local opacity=theme and theme.kind=="Button" and 1 or .92
     for _,part in ipairs(theme and theme.parts or {}) do part:SetAlpha(opacity) end
 end
 function N:Dropdown(frame,enabled,help)

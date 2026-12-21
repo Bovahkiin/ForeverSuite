@@ -24,7 +24,7 @@ function P:Plan(name,w,h)
     at("Unit:player",-.164,.357); at("Unit:target",.164,.357); at("Unit:pet",-.18,.294,.75)
     at("Unit:focus",.164,.42,.85); at("UnitGroup:party",-.39,.50,.85); at("UnitGroup:raid",-.28,.59,.8)
     at("Minimap",.417,.825); at("QuestTracker",.397,.45)
-    at("Clock",.417,.66,1.4); at("Waypoint",0,.82,1.1); at("ExperienceBar",0,.982,1.4)
+    at("Clock",.417,.66,1.4); at("Waypoint",0,.82,1.1); at("ExperienceBar",0,.968,1.15)
     at("GearButton",.285,.107); at("AddonButtons",.34,.89); at("MainMenu",.35,.018); at("BagsBar",.14,.019)
     at("DamageMeterSessionWindow1",-.405,.94); at("DamageMeter",-.405,.94)
     if name=="Compact" or name=="Minimal" then
@@ -171,174 +171,213 @@ local function previewTitle(frame,title,width,accent,size)
 end
 local function stylePreviewPart(frame,accent)
     FS.HUD:Skin(frame); frame:EnableMouse(false)
-    frame:SetBackdropColor(.018,.027,.04,.96)
-    frame:SetBackdropBorderColor(accent[1],accent[2],accent[3],.95)
-    frame.rail=frame:CreateTexture(nil,"OVERLAY")
-    frame.rail:SetColorTexture(accent[1],accent[2],accent[3],.9); frame.rail:SetWidth(2)
-    frame.rail:SetPoint("TOPLEFT",1,-15); frame.rail:SetPoint("BOTTOMLEFT",1,1)
+    local p=FS.Themes:Palette()
+    frame:SetBackdropColor(p.surface[1],p.surface[2],p.surface[3],.95)
+    frame:SetBackdropBorderColor(p.border[1],p.border[2],p.border[3],.9)
 end
-local function unitPreview(frame,title,accent,health,class)
-    previewTitle(frame,title,frame:GetWidth(),accent)
-    previewIcon(frame,7,20,30,"Interface\\Icons\\INV_Misc_QuestionMark")
-    previewText(frame,class or "Level 40 Mage",42,19,frame:GetWidth()-50,12,8,{.72,.8,.9,1})
-    previewBar(frame,42,35,frame:GetWidth()-50,9,health,{.16,.72,.37,1})
-    previewText(frame,"100%",frame:GetWidth()-43,33,36,12,7,{1,1,1,1},"RIGHT")
-    previewBar(frame,42,48,frame:GetWidth()-50,5,.72,{.16,.42,.9,1})
+local function unitPreview(frame,title,accent,health,class,isTarget)
+    local w=frame:GetWidth()
+    local hpH=38
+    local hpColor=isTarget and {.76,.18,.18,1} or {.18,.70,.36,1}
+    previewBar(frame,4,4,w-8,hpH,health,hpColor)
+    frame.label=previewText(frame,isTarget and "Target" or title,10,8,w-60,13,10,{1,1,1,1})
+    previewText(frame,"60",w-34,8,24,13,10,{.98,.85,.45,1},"RIGHT")
+    previewText(frame,isTarget and "48.2K | 100%" or "12.4K | 94%",10,24,w-20,12,9,{1,1,1,1})
+    local pwrY=4+hpH+3
+    previewBar(frame,4,pwrY,w-8,13,.82,{.16,.44,.88,1})
+    previewText(frame,"8.2K / 10.0K",6,pwrY+1,w-12,11,8,{1,1,1,1},"CENTER")
 end
 local function groupPreview(frame,title,accent,rows)
-    previewTitle(frame,title,frame:GetWidth(),accent)
-    local rowHeight=(frame:GetHeight()-16)/rows
+    previewTitle(frame,title,frame:GetWidth(),accent,9)
+    local rowHeight=(frame:GetHeight()-18)/rows
     for i=1,rows do
-        local top=15+(i-1)*rowHeight
-        previewText(frame,(i==1 and "Lerhick" or "Ally "..i),6,top+1,frame:GetWidth()-12,10,7,{.88,.92,.98,1})
-        previewBar(frame,6,top+11,frame:GetWidth()-12,5,(.7+i%3*.08),{.18,.7,.38,1})
+        local top=16+(i-1)*rowHeight
+        previewBar(frame,5,top,frame:GetWidth()-10,math.max(6,rowHeight-3),(.72+i%3*.09),{.18,.68,.38,1})
+        previewText(frame,("Ally "..i),9,top+1,frame:GetWidth()-18,10,7,{1,1,1,1})
     end
 end
 local function minimapPreview(frame,title,accent)
-    previewTitle(frame,title,frame:GetWidth(),accent)
-    local width,height=frame:GetWidth()-4,frame:GetHeight()-19
-    previewRect(frame,2,16,width,height,{.24,.29,.2,1},"BACKGROUND")
-    -- Terrain patches and roads create a map-like view even when the preview
-    -- runs without a map texture loaded by the game client.
-    for i=1,7 do
-        local patch=previewRect(frame,4+(i*37)%(math.max(8,width-34)),20+(i*29)%(math.max(8,height-30)),24+(i%3)*8,15+(i%2)*9,
-            i%2==0 and {.42,.38,.23,.55} or {.17,.34,.22,.62},"ARTWORK")
-        if patch.SetRotation then patch:SetRotation((i%3-1)*.35) end
-    end
-    for i=1,3 do
-        local road=previewRect(frame,8+i*26,24+i*17,math.max(12,width*.55),2,{.76,.64,.39,.78},"ARTWORK")
-        if road.SetRotation then road:SetRotation(i*.32) end
-    end
-    previewIcon(frame,width*.57, height*.48,14,"Interface\\Minimap\\MinimapArrow",{1,.88,.25,1})
-    previewIcon(frame,width*.28, height*.28,10,"Interface\\Buttons\\WHITE8X8",{.25,.78,1,1})
-    previewIcon(frame,width*.74, height*.72,9,"Interface\\Buttons\\WHITE8X8",{1,.36,.19,1})
+    local w,h=frame:GetWidth(),frame:GetHeight()
+    previewRect(frame,4,4,w-8,20,{.09,.11,.15,.95},"BACKGROUND")
+    frame.label=previewText(frame,"Minimap",8,7,w-16,14,10,{.92,.95,.99,1},"CENTER")
+    local mapSize=math.min(w-26,h-48)
+    local mx,my=(w-mapSize)/2,28
+    -- Soft terrain backdrop inside the round ring
+    local terrain=frame:CreateTexture(nil,"ARTWORK")
+    terrain:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+    terrain:SetColorTexture(.26,.28,.20,.92)
+    terrain:SetPoint("TOPLEFT",mx+10,-(my+10)); terrain:SetSize(mapSize-20,mapSize-20)
+    -- Subtle circular minimap ring using the active theme's real round minimap PNG
+    local ring=frame:CreateTexture(nil,"OVERLAY")
+    ring:SetPoint("TOPLEFT",mx-6,-(my-6)); ring:SetSize(mapSize+12,mapSize+12)
+    ring:SetTexture("Interface\\AddOns\\ForeverSuite\\Assets\\Minimap\\01-Round.png")
+    frame.minimapRing=ring
+    previewIcon(frame,mx+mapSize*.5-7,my+mapSize*.5-7,14,"Interface\\Minimap\\MinimapArrow",{1,.9,.35,1})
+    previewText(frame,"51.9, 30.5",8,h-17,w-16,13,9,{.86,.90,.96,1},"CENTER")
 end
 local function questPreview(frame,title,accent)
-    previewTitle(frame,title,frame:GetWidth(),accent,18)
-    previewText(frame,"[14] Ride to Orgrimmar",7,29,frame:GetWidth()-14,14,10,{1,.8,.12,1})
-    previewText(frame,"• Buy a wind rider from Devrak",12,49,frame:GetWidth()-19,14,9,{.9,.92,.96,1})
-    previewText(frame,"• Bring the message to Thrall",12,67,frame:GetWidth()-19,14,9,{.9,.92,.96,1})
-    previewText(frame,"[15] Beasts of Thunder Ridge",7,91,frame:GetWidth()-14,14,10,{1,.8,.12,1})
-    previewText(frame,"• 5/5 Rough Lizard Hide",12,111,frame:GetWidth()-19,14,9,{.28,.88,.48,1})
-    previewBar(frame,12,132,frame:GetWidth()-24,4,.78,{.18,.72,.38,1})
+    local w=frame:GetWidth()
+    previewRect(frame,4,4,w-8,22,{.09,.11,.15,.95},"BACKGROUND")
+    frame.label=previewText(frame,"Quest Objectives",10,7,w-58,15,11,{.95,.96,1,1})
+    previewRect(frame,w-46,6,38,18,{.14,.18,.24,1},"ARTWORK")
+    previewText(frame,"Log",w-46,9,38,12,9,{.88,.92,.98,1},"CENTER")
+    local cards={
+        {"Plainstrider Menace","7/7 Plainstrider Beak",1,{.25,.82,.45,1},"43y"},
+        {"Raptor Thieves","2/12 Raptor Head",.25,{.22,.72,.92,1},"84y"},
+        {"Disrupt the Attacks","0/8 Water Seeker",.12,{.22,.72,.92,1},"420y"},
+    }
+    for i,card in ipairs(cards) do
+        local cy=30+(i-1)*64
+        previewRect(frame,6,cy,w-12,58,{.07,.09,.13,.92},"BACKGROUND")
+        previewText(frame,card[1],12,cy+5,w-66,14,10,{.95,.96,1,1})
+        previewText(frame,"• "..card[2],14,cy+23,w-68,13,9,{.76,.82,.90,1})
+        previewBar(frame,12,cy+44,w-66,5,card[3],card[4])
+        previewRect(frame,w-50,cy+18,38,16,{.14,.18,.24,1},"ARTWORK")
+        previewText(frame,"Map",w-50,cy+20,38,12,8,{.88,.92,.98,1},"CENTER")
+        previewText(frame,card[5],w-52,cy+38,40,12,8,{.68,.76,.86,1},"RIGHT")
+    end
 end
 local function chatPreview(frame,title,accent)
-    previewTitle(frame,title,frame:GetWidth(),accent)
+    local w,h=frame:GetWidth(),frame:GetHeight()
+    previewRect(frame,6,4,64,16,{.14,.18,.24,1},"ARTWORK")
+    frame.label=previewText(frame,"General",10,6,56,12,9,{.95,.97,1,1},"CENTER")
+    previewRect(frame,74,4,76,16,{.08,.10,.14,.9},"ARTWORK")
+    previewText(frame,"Combat Log",78,6,68,12,9,{.65,.72,.80,1},"CENTER")
+    previewRect(frame,4,22,w-8,h-42,{.04,.05,.08,.9},"BACKGROUND")
     local lines={
-        {{"[Guild] ",.36,.74,.98},{"Ready for the run?",.95,.95,.98}},
-        {{"[Loot Totem] ",.95,.67,.25},{"yep, on my way",.9,.93,.98}},
-        {{"[Hersen Loos] ",.95,.48,.72},{"meet at the inn",.9,.93,.98}},
-        {{"[System] ",.98,.83,.18},{"You receive 2 Silver",.9,.93,.98}},
+        {"[Guild] Ally: Ready for the dungeon?",.36,.84,.48},
+        {"[General] Traveler: Group forming at the inn.",.92,.74,.58},
+        {"[Loot] You receive loot: [Arcane Crystal]",.96,.82,.26},
+        {"[ForeverSuite] Theme & layout active.",.32,.82,.96},
     }
     for i,line in ipairs(lines) do
-        local region=frame:CreateFontString(nil,"OVERLAY"); region:SetFont(FS.font,8,"OUTLINE")
-        region:SetPoint("TOPLEFT",7,-18-(i-1)*14); region:SetWidth(frame:GetWidth()-14); region:SetHeight(12)
-        region:SetJustifyH("LEFT"); region:SetTextColor(line[1][2],line[1][3],line[1][4],1)
-        region:SetText(line[1][1]..line[2][1])
+        previewText(frame,line[1],10,28+(i-1)*18,w-20,14,9,{line[2],line[3],line[4],1})
     end
-    previewRect(frame,5,frame:GetHeight()-12,frame:GetWidth()-10,7,{.03,.04,.06,1},"ARTWORK")
-    previewText(frame,"Type a message…",9,frame:GetHeight()-12,frame:GetWidth()-18,8,6,{.54,.63,.72,1})
+    previewRect(frame,6,h-16,w-12,12,{.06,.08,.11,1},"ARTWORK")
+    previewText(frame,"Type a message...",12,h-15,w-24,10,8,{.55,.63,.72,1})
 end
 local function meterPreview(frame,title,accent)
-    previewTitle(frame,"DAMAGE DONE",frame:GetWidth(),accent)
-    previewText(frame,"1. Loot Totem",8,19,frame:GetWidth()-16,13,9,{.94,.96,1,1})
-    previewText(frame,"31   (0.0)",frame:GetWidth()-92,19,82,13,8,{1,.83,.2,1},"RIGHT")
-    previewBar(frame,8,36,frame:GetWidth()-16,6,.78,accent)
-    previewText(frame,"2. Hersen Loos",8,48,frame:GetWidth()-16,13,8,{.87,.9,.96,1})
-    previewBar(frame,8,64,frame:GetWidth()-16,5,.46,{.42,.58,.82,1})
+    local w=frame:GetWidth()
+    previewRect(frame,4,4,w-8,20,{.09,.11,.15,.95},"BACKGROUND")
+    frame.label=previewText(frame,"Damage Done",10,7,w-20,14,10,{.95,.96,1,1})
+    previewBar(frame,6,28,w-12,18,.86,{.56,.78,.28,1})
+    previewText(frame,"1. Warrior",12,31,w-110,13,9,{1,1,1,1})
+    previewText(frame,"51,440 (21.8)",w-104,31,92,13,9,{1,.92,.55,1},"RIGHT")
+    previewBar(frame,6,50,w-12,16,.54,{.28,.62,.88,1})
+    previewText(frame,"2. Mage",12,52,w-110,12,9,{.92,.95,1,1})
+    previewText(frame,"32,180 (14.2)",w-104,52,92,12,9,{.88,.92,.98,1},"RIGHT")
 end
 local function actionBarPreview(frame,title,accent,menu)
-    previewTitle(frame,title,frame:GetWidth(),accent)
     local icons={"Ability_Warrior_BattleShout","Spell_Nature_Lightning","Ability_Shaman_Stormstrike","Ability_Rogue_Sprint",
         "Spell_Nature_HealingWaveGreater","Ability_Hunter_AimedShot","Spell_Fire_FlameBolt","Spell_Shadow_ShadowBolt",
-        "Spell_Holy_FlashHeal","Spell_Frost_FrostBolt","Ability_Druid_CatForm","INV_Misc_QuestionMark"}
-    local count=menu and 13 or 12; local gap=2; local top=menu and 5 or 14
-    local size=math.max(10,math.min(menu and 34 or 42,(frame:GetWidth()-(count+1)*gap)/count))
+        "Spell_Holy_FlashHeal","Spell_Frost_FrostBolt","Ability_Druid_CatForm","Spell_Nature_Swiftness"}
+    local count=12; local gap=3
+    local size=math.max(12,math.min(40,(frame:GetWidth()-(count+1)*gap)/count))
+    local top=math.max(4,(frame:GetHeight()-size)/2)
     for i=1,count do
         local x=gap+(i-1)*(size+gap)
         local slot=CreateFrame("Frame",nil,frame,"BackdropTemplate"); FS.HUD:Skin(slot); slot:EnableMouse(false)
-        slot:SetSize(size,size); slot:SetPoint("TOPLEFT",x,-top); slot:SetBackdropColor(.035,.045,.06,1)
-        slot:SetBackdropBorderColor(.5,.4,.24,.9)
+        slot:SetSize(size,size); slot:SetPoint("TOPLEFT",x,-top); slot:SetBackdropColor(.08,.10,.14,1)
+        slot:SetBackdropBorderColor(.28,.34,.42,.9)
         previewIcon(slot,2,2,size-4,"Interface\\Icons\\"..icons[(i-1)%#icons+1])
-        if not menu then previewText(slot,tostring(i%10),size-11,1,10,10,6,{1,1,1,1},"RIGHT") end
+        local key=i==10 and "0" or i==11 and "-" or i==12 and "=" or tostring(i)
+        previewText(slot,key,size-13,2,11,10,7,{1,1,1,1},"RIGHT")
     end
 end
 local function gameMenuPreview(frame,accent)
-    previewRect(frame,4,8,frame:GetWidth()-8,frame:GetHeight()-16,{.035,.045,.06,1},"BACKGROUND")
-    previewTitle(frame,"Game Menu Bar",frame:GetWidth(),accent,22)
-    frame.label:ClearAllPoints(); frame.label:SetPoint("CENTER")
-    frame.label:SetJustifyH("CENTER")
+    local names={"Character","Spells","Talents","Achievements","Quests","Social","Guild","Groups","Collections","Guide","Map","Menu"}
+    local count=#names; local gap=4
+    local size=math.max(16,math.min(28,(frame:GetWidth()-(count+1)*gap)/count))
+    local totalW=count*size+(count-1)*gap
+    local startX=math.max(4,(frame:GetWidth()-totalW)/2)
+    local top=math.max(4,(frame:GetHeight()-size)/2)
+    frame.menuIcons={}
+    for i,name in ipairs(names) do
+        local icon=frame:CreateTexture(nil,"ARTWORK")
+        icon:SetPoint("TOPLEFT",startX+(i-1)*(size+gap),-top); icon:SetSize(size,size)
+        FS:SetMenuIcon(icon,name)
+        frame.menuIcons[#frame.menuIcons+1]={texture=icon,name=name}
+    end
 end
 local function bagsPreview(frame,title,accent)
-    previewTitle(frame,title,frame:GetWidth(),accent)
-    local icons={"INV_Misc_Bag_10_Black","INV_Misc_Bag_08","INV_Misc_Bag_09","INV_Misc_Bag_10_Black","INV_Misc_Bag_08","INV_Misc_Bag_09"}
-    local size=math.min(36,(frame:GetWidth()-14)/#icons-3)
+    local icons={"INV_Misc_Bag_10_Black","INV_Misc_Bag_08","INV_Misc_Bag_09","INV_Misc_Bag_10_Black","INV_Misc_Bag_08"}
+    local gap=4; local size=math.min(30,(frame:GetWidth()-(#icons+1)*gap)/#icons)
+    local startX=math.max(4,(frame:GetWidth()-(#icons*size+(#icons-1)*gap))/2)
+    local top=math.max(4,(frame:GetHeight()-size)/2)
     for i,path in ipairs(icons) do
-        local x=5+(i-1)*(size+2)
-        previewRect(frame,x,16,size,size,{.035,.045,.06,1},"BACKGROUND")
-        previewIcon(frame,x+2,18,size-4,"Interface\\Icons\\"..path)
+        local x=startX+(i-1)*(size+gap)
+        previewRect(frame,x,top,size,size,{.08,.10,.14,1},"BACKGROUND")
+        previewIcon(frame,x+2,top+2,size-4,"Interface\\Icons\\"..path)
     end
 end
 local function xpPreview(frame,title,accent)
-    previewTitle(frame,title,frame:GetWidth(),accent)
-    previewBar(frame,4,18,frame:GetWidth()-8,8,.68,{.22,.72,.95,1})
-    previewText(frame,"Level 40  •  68%",4,28,frame:GetWidth()-8,11,7,{.95,.96,1,1},"CENTER")
+    local w,h=frame:GetWidth(),frame:GetHeight()
+    local barH=math.max(12,h-10); local top=math.floor((h-barH)/2)
+    previewRect(frame,4,top,w-8,barH,{.04,.06,.09,1},"BACKGROUND")
+    frame.xpRested=previewRect(frame,5,top+1,math.max(1,(w-10)*.86),barH-2,{.25,.55,.68,.45},"ARTWORK")
+    frame.xpFill=previewRect(frame,5,top+1,math.max(1,(w-10)*.68),barH-2,{accent[1],accent[2],accent[3],1},"ARTWORK")
+    for i=1,3 do
+        local mx=5+math.floor((w-10)*i/4)
+        previewRect(frame,mx,top+2,1,barH-4,{1,1,1,i<=2 and .85 or .35},"OVERLAY")
+    end
+    frame.label=previewText(frame,"XP 68%  |  136,400 / 200,000  (36,000 rested)",6,top+1,w-12,barH-2,9,{1,1,1,1},"CENTER")
 end
 local function waypointPreview(frame,title,accent,theme)
-    previewTitle(frame,title,frame:GetWidth(),accent)
-    previewIcon(frame,8,20,26,FS.Themes:Asset(theme or FS.Themes:Current() or 1,"Arrow"))
-    previewText(frame,"Quest destination",40,19,frame:GetWidth()-46,12,8,{.96,.97,1,1})
-    previewText(frame,"150 yd  •  NE",40,32,frame:GetWidth()-46,11,7,accent)
+    frame.waypointIcon=previewIcon(frame,8,10,28,FS.Themes:Asset(theme or FS.Themes:Current() or 1,"Arrow"))
+    frame.label=previewText(frame,"Quest destination",42,10,frame:GetWidth()-48,13,10,{.96,.97,1,1})
+    previewText(frame,"150 yd  •  NE",42,26,frame:GetWidth()-48,12,9,accent)
 end
 local function simplePreview(frame,title,accent,kind,theme)
-    previewTitle(frame,title,frame:GetWidth(),accent)
     if kind=="buffs" then
         for i=1,3 do
-            previewIcon(frame,6+(i-1)*31,17,25,"Interface\\Icons\\"..({"Spell_Nature_Regeneration","Spell_Holy_MindVision","Ability_Warrior_BattleShout"})[i])
-            previewText(frame,(60-i*12).."s",7+(i-1)*31,40,25,9,6,{1,.85,.2,1},"CENTER")
+            previewIcon(frame,8+(i-1)*34,12,28,"Interface\\Icons\\"..({"Spell_Nature_Regeneration","Spell_Holy_MindVision","Ability_Warrior_BattleShout"})[i])
+            previewText(frame,(60-i*12).."m",8+(i-1)*34,38,28,10,8,{1,.88,.35,1},"CENTER")
         end
     elseif kind=="clock" then
-        previewText(frame,"01:24",5,17,frame:GetWidth()-10,20,13,{1,.88,.55,1},"CENTER")
+        frame.label=previewText(frame,"23:50",4,8,frame:GetWidth()-8,18,13,{.95,.97,1,1},"CENTER")
     elseif kind=="gear" then
-        previewIcon(frame,6,17,26,"Interface\\Icons\\INV_Chest_Cloth_17")
-        previewText(frame,"Gear  98%",38,20,frame:GetWidth()-42,14,9,{.9,.94,.98,1})
+        frame.label=previewText(frame,"Gear: 88%",6,12,frame:GetWidth()-12,16,10,{.92,.95,.99,1},"CENTER")
     elseif kind=="addons" then
-        for i=1,4 do previewIcon(frame,6+(i-1)*30,18,22,"Interface\\Icons\\INV_Misc_Gear_01",{.58+i*.08,.78,.95,1}) end
+        for i,name in ipairs({"Map","Cooldowns","Grid"}) do
+            local ic=frame:CreateTexture(nil,"ARTWORK")
+            ic:SetPoint("TOPLEFT",12+(i-1)*38,-10); ic:SetSize(24,24)
+            FS:SetMenuIcon(ic,name)
+        end
     end
 end
 function P:CreatePreview(parent)
     local f=CreateFrame("Frame",nil,parent,"BackdropTemplate"); FS.HUD:Skin(f); f:SetSize(712,400); f:EnableMouse(false); f:SetClipsChildren(true); f.parts={}
     local items={
-        {"Player","Unit:player",282,68,"unitPlayer"},{"Target","Unit:target",282,68,"unitTarget"},
-        {"Pet","Unit:pet",220,58,"unitPet"},{"Focus","Unit:focus",220,58,"unitFocus"},
-        {"Party","UnitGroup:party",190,100,"party"},{"Raid","UnitGroup:raid",170,190,"raid"},
-        {"Map","Minimap",256,256,"minimap"},{"Quests","QuestTracker",300,240,"quests"},
-        {"Chat","ChatFrame1",410,210,"chat"},{"Meter","DamageMeterSessionWindow1",405,140,"meter"},
-        {"Main menu","MainMenu",570,42,"menu"},{"Bags","BagsBar",320,42,"bags"},
-        {"XP","ExperienceBar",790,30,"xp"},{"Buffs","BuffReminder",246,52,"buffs"},
-        {"Waypoint","Waypoint",250,50,"waypoint"},{"Action bar","MainActionBar",560,56,"actions"},
-        {"Bar 2","MultiBarBottomLeft",560,54,"actions2"},{"Bar 3","MultiBarBottomRight",560,54,"actions3"},
-        {"Clock","Clock",145,34,"clock"},{"Addons","AddonButtons",140,44,"addons"},
-        {"Gear","GearButton",150,42,"gear"},
+        {"Player","Unit:player",270,62,"unitPlayer"},{"Target","Unit:target",226,60,"unitTarget"},
+        {"Pet","Unit:pet",220,58,"unitPet"},{"Focus","Unit:focus",226,60,"unitFocus"},
+        {"Party","UnitGroup:party",176,108,"party"},{"Raid","UnitGroup:raid",170,180,"raid"},
+        {"Map","Minimap",220,248,"minimap"},{"Quests","QuestTracker",290,226,"quests"},
+        {"Chat","ChatFrame1",390,180,"chat"},{"Meter","DamageMeterSessionWindow1",340,104,"meter"},
+        {"Main menu","MainMenu",420,38,"menu"},{"Bags","BagsBar",210,38,"bags"},
+        {"XP","ExperienceBar",600,26,"xp"},{"Buffs","BuffReminder",130,52,"buffs"},
+        {"Waypoint","Waypoint",230,48,"waypoint"},{"Action bar","MainActionBar",520,48,"actions"},
+        {"Bar 2","MultiBarBottomLeft",520,48,"actions2"},{"Bar 3","MultiBarBottomRight",520,48,"actions3"},
+        {"Clock","Clock",92,32,"clock"},{"Addons","AddonButtons",128,44,"addons"},
+        {"Gear","GearButton",116,36,"gear"},
     }
     for _,item in ipairs(items) do
         local b=CreateFrame("Frame",nil,f,"BackdropTemplate"); b:SetSize(item[3],item[4]); stylePreviewPart(b,{.12,.72,.86})
         local visual=CreateFrame("Frame",nil,b); visual:SetSize(item[3],item[4]); visual:SetPoint("CENTER"); visual:EnableMouse(false); visual:SetClipsChildren(true)
         b.visual=visual
-        if item[5]=="unitPlayer" then unitPreview(visual,"Player",{.12,.72,.86},.86,"Level 40 Mage")
-        elseif item[5]=="unitTarget" then unitPreview(visual,"Target",{.92,.34,.3},.63,"Level 41 Ogre")
-        elseif item[5]=="unitPet" then unitPreview(visual,"Pet",{.4,.78,.48},.76,"Raven  •  Happy")
-        elseif item[5]=="unitFocus" then unitPreview(visual,"Focus",{.56,.63,.9},.71,"Enemy  •  Focus")
+        if item[5]=="unitPlayer" then unitPreview(visual,"Player",{.12,.72,.86},.94,"Level 60",false)
+        elseif item[5]=="unitTarget" then unitPreview(visual,"Target",{.92,.34,.3},1,"Level 60",true)
+        elseif item[5]=="unitPet" then unitPreview(visual,"Pet",{.4,.78,.48},.82,"Pet",false)
+        elseif item[5]=="unitFocus" then unitPreview(visual,"Focus",{.56,.63,.9},.76,"Focus",true)
         elseif item[5]=="party" then groupPreview(visual,"Party",{.12,.72,.86},4)
-        elseif item[5]=="raid" then groupPreview(visual,"Raid group",{.12,.72,.86},8)
+        elseif item[5]=="raid" then groupPreview(visual,"Raid",{.12,.72,.86},6)
         elseif item[5]=="minimap" then minimapPreview(visual,"Minimap",{.12,.72,.86})
         elseif item[5]=="quests" then questPreview(visual,"Quest Objectives",{.95,.72,.22})
-        elseif item[5]=="chat" then chatPreview(visual,"General  |  Combat Log",{.12,.72,.86})
-        elseif item[5]=="meter" then meterPreview(visual,"Meter",{.12,.72,.86})
+        elseif item[5]=="chat" then chatPreview(visual,"General",{.12,.72,.86})
+        elseif item[5]=="meter" then meterPreview(visual,"Damage Done",{.12,.72,.86})
         elseif item[5]=="menu" then gameMenuPreview(visual,{.85,.65,.3})
         elseif item[5]=="bags" then bagsPreview(visual,"",{.85,.65,.3})
         elseif item[5]=="xp" then xpPreview(visual,"Experience",{.12,.72,.86})
-        elseif item[5]=="buffs" then simplePreview(visual,"Buff reminders",{.15,.82,.57},"buffs")
+        elseif item[5]=="buffs" then simplePreview(visual,"Buffs",{.15,.82,.57},"buffs")
         elseif item[5]=="waypoint" then waypointPreview(visual,"Navigation",{.12,.72,.86})
         elseif item[5]=="actions" then actionBarPreview(visual,"",{.12,.72,.86},false)
         elseif item[5]=="actions2" then actionBarPreview(visual,"",{.3,.68,.94},false)
@@ -351,6 +390,30 @@ function P:CreatePreview(parent)
     end
     f.notice=FS.HUD:Label(f,"Choose a layout to preview how your ForeverSuite frames will be arranged.",40,-160,632)
     f.notice:SetJustifyH("CENTER"); f.notice:SetTextColor(.82,.88,.95,1); f:Hide(); return f
+end
+local function themePreviewPart(b,theme)
+    local p=FS.Themes:Palette(theme)
+    local a=p.accent
+    b:SetBackdropColor(p.surface[1],p.surface[2],p.surface[3],.95)
+    b:SetBackdropBorderColor(p.border[1],p.border[2],p.border[3],.92)
+    if b.visual then
+        if b.visual.minimapRing then
+            local idx=type(theme)=="number" and theme or (theme==false and 0 or (FS.Themes:Current() or 0))
+            b.visual.minimapRing:SetTexture(string.format("Interface\\AddOns\\ForeverSuite\\Assets\\Minimap\\%02d-Round.png",idx))
+        end
+        if b.visual.xpFill then
+            b.visual.xpFill:SetColorTexture(a[1],a[2],a[3],1)
+            if b.visual.xpRested then b.visual.xpRested:SetColorTexture(.26+a[1]*.45,.26+a[2]*.45,.26+a[3]*.45,.55) end
+        end
+        if b.visual.waypointIcon then
+            local idx=type(theme)=="number" and theme or (FS.Themes:Current() or 1)
+            b.visual.waypointIcon:SetTexture(FS.Themes:Asset(idx,"Arrow"))
+        end
+        if b.visual.menuIcons then
+            local idx=type(theme)=="number" and theme or (theme==false and 0 or (FS.Themes:Current() or 0))
+            for _,entry in ipairs(b.visual.menuIcons) do FS:SetMenuIcon(entry.texture,entry.name,idx) end
+        end
+    end
 end
 function P:CurrentPlan(width,height)
     local plan=self:Plan("Layout 1",width,height)
@@ -383,7 +446,9 @@ function P:Preview(frame,name,theme,barScale)
     local plan=name=="Keep current" and self:CurrentPlan(w,h) or self:Plan(name,w,h)
     local height=712*math.max(.40,math.min(.70,h/w)); frame:SetHeight(height)
     local inset=10; local areaWidth=frame:GetWidth()-inset*2; local areaHeight=height-inset*2
-    local accent={FS.Themes:Accent(theme)}
+    local pal=FS.Themes:Palette(theme)
+    frame:SetBackdropColor(pal.sidebar[1]*.75,pal.sidebar[2]*.75,pal.sidebar[3]*.75,.98)
+    frame:SetBackdropBorderColor(pal.border[1],pal.border[2],pal.border[3],.95)
     frame.notice:SetShown(not plan)
     for id,item in pairs(frame.parts) do
         local p=plan and (plan.frames[id] or plan.native[id]); local b=item.frame; b:SetShown(p~=nil)
@@ -400,9 +465,8 @@ function P:Preview(frame,name,theme,barScale)
             centerX=math.max(inset+boxWidth/2,math.min(frame:GetWidth()-inset-boxWidth/2,centerX))
             centerY=math.max(inset+boxHeight/2,math.min(height-inset-boxHeight/2,centerY))
             b:ClearAllPoints(); b:SetPoint("CENTER",frame,"BOTTOMLEFT",centerX,centerY)
-            if b.label then b.label:SetTextColor(.9,.93,.98,1) end
-            if b.rail then b.rail:SetColorTexture(accent[1],accent[2],accent[3],.9) end
-            b:SetBackdropBorderColor(accent[1],accent[2],accent[3],.95)
+            if b.label then b.label:SetTextColor(.92,.95,.99,1) end
+            themePreviewPart(b,theme)
         end
     end
 end
@@ -451,7 +515,9 @@ function P:PreviewSettings(frame,incoming,maxHeight)
     if FS.Tools:Number(maxHeight) and maxHeight>100 then height=math.min(height,maxHeight) end
     frame:SetHeight(height)
     local inset=10; local areaWidth=canvasWidth-inset*2; local areaHeight=height-inset*2
-    local accent={FS.Themes:Accent(theme)}
+    local pal=FS.Themes:Palette(theme)
+    frame:SetBackdropColor(pal.sidebar[1]*.75,pal.sidebar[2]*.75,pal.sidebar[3]*.75,.98)
+    frame:SetBackdropBorderColor(pal.border[1],pal.border[2],pal.border[3],.95)
     frame.notice:SetShown(false)
     for id,item in pairs(frame.parts) do
         local p=plan.frames[id] or plan.native[id]; local b=item.frame; b:SetShown(p~=nil)
@@ -469,9 +535,8 @@ function P:PreviewSettings(frame,incoming,maxHeight)
             centerX=math.max(inset+boxWidth/2,math.min(canvasWidth-inset-boxWidth/2,centerX))
             centerY=math.max(inset+boxHeight/2,math.min(height-inset-boxHeight/2,centerY))
             b:ClearAllPoints(); b:SetPoint("CENTER",frame,"BOTTOMLEFT",centerX,centerY)
-            if b.label then b.label:SetTextColor(.9,.93,.98,1) end
-            if b.rail then b.rail:SetColorTexture(accent[1],accent[2],accent[3],.9) end
-            b:SetBackdropBorderColor(accent[1],accent[2],accent[3],.95)
+            if b.label then b.label:SetTextColor(.92,.95,.99,1) end
+            themePreviewPart(b,theme)
         end
     end
     return true

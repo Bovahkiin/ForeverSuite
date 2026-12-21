@@ -184,7 +184,7 @@ host:Hide(); Drain(); FS.WindowManager.native[host]=nil
 
 -- TEST: Context surface repaint keeps the nine-slice continuous and uses a white base for header gradients
 local FS,C,host=ContextFixture(); local N,T=FS.NativeWindows,FS.Themes
-local oldTheme=FS.db.appearance.theme; assert(T:Set('Celestial Forge'))
+local oldTheme=FS.db.appearance.theme; assert(T:Set('Celestial Titan'))
 local plate=FS.Style:Plate(host); N:Surface(plate,true)
 local parts=T.frames[plate].parts; assert(#parts==9)
 for _,part in ipairs(parts) do assert(part:GetAlpha()==parts[1]:GetAlpha() and part:GetAlpha()>=.5) end

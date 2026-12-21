@@ -97,16 +97,17 @@ function B:StorageText(region)
     region.fsStorageText=true
 end
 local function colors(index)
-    local r, g, b = FS.Themes:Accent(index)
+    local p = FS.Themes:Palette(index)
+    local a = p.accent
     return {
-        accent = { .38 + r * .62, .38 + g * .62, .38 + b * .62, 1 },
-        border = { .19 + r * .28, .19 + g * .28, .2 + b * .28, 1 },
-        panel = { .045 + r * .06, .053 + g * .06, .069 + b * .07, 1 },
-        header = { .064 + r * .10, .075 + g * .10, .095 + b * .11, 1 },
-        section = { .061 + r * .08, .069 + g * .08, .085 + b * .08, 1 },
-        button = { .064 + r * .10, .071 + g * .10, .085 + b * .10, 1 },
-        slot = { .035 + r * .05, .037 + g * .05, .045 + b * .05, 1 },
-        selected = { .09 + r * .2, .095 + g * .2, .11 + b * .2, 1 },
+        accent = { a[1], a[2], a[3], 1 },
+        border = { p.border[1], p.border[2], p.border[3], 1 },
+        panel = { p.surface[1], p.surface[2], p.surface[3], .98 },
+        header = { p.headerTop[1], p.headerTop[2], p.headerTop[3], 1 },
+        section = { p.card[1], p.card[2], p.card[3], 1 },
+        button = { p.button[1], p.button[2], p.button[3], 1 },
+        slot = { p.slot[1], p.slot[2], p.slot[3], 1 },
+        selected = { p.selected[1], p.selected[2], p.selected[3], 1 },
     }
 end
 

@@ -1457,7 +1457,7 @@ FS:SetModuleFilter('waypoint','All'); FS:SetModuleFilter(nil,'Disabled'); FS:Cle
 assert(E:Encode(E:SettingsSnapshot())==snapshot and #E.undo==n)
 
 -- TEST: Dashboard card hover follows current palette and disabled icons remain distinguishable with labels
-ResetTest(); local FS=ForeverSuite; FS:ShowConfig(); FS:ClearModuleFilter(); local f=FS.window; f.cardPage=1; FS:RefreshConfig(); local c=f.cards.Gear
+ResetTest(); local FS=ForeverSuite; FS.Themes:Set('Legacy'); FS:ShowConfig(); FS:ClearModuleFilter(); local f=FS.window; f.cardPage=1; FS:RefreshConfig(); local c=f.cards.Gear
 FS:SetModuleEnabled('Gear',false); assert(c.icon.desaturated and c.toggle:GetText()==FS.Text.disabled)
 local old=FS.moduleCardColors.Gear; FS.moduleCardColors.Gear={.2,.8,.4}; c.card.scripts.OnEnter(c.card)
 assert(c.hover:IsShown() and c.card.border[1]==.2 and c.card.border[2]==.8)

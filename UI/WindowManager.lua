@@ -146,6 +146,43 @@ function W:HideNativeWindows(keep,contextHost)
         end
     end
 end
+local function formatNumber(n)
+    local s=tostring(math.floor(n or 0))
+    local out=s:reverse():gsub("(%d%d%d)","%1,"):reverse():gsub("^,","")
+    return out
+end
+local function formatDuration(seconds)
+    if not seconds or seconds<=0 then return nil end
+    if seconds<60 then return "< 1m" end
+    local mins=math.floor(seconds/60+.5)
+    if mins<60 then return mins.."m" end
+    local hrs=math.floor(mins/60)
+    return string.format("%dh %dm",hrs,mins%60)
+end
+local standingLabels={"Hated","Hostile","Unfriendly","Neutral","Friendly","Honored","Revered","Exalted"}
+local standingColors={
+    {0.80,0.16,0.16},{0.80,0.16,0.16},{0.88,0.44,0.14},{0.88,0.78,0.22},
+    {0.18,0.78,0.34},{0.18,0.78,0.34},{0.14,0.74,0.68},{0.20,0.76,0.94},
+}
+local function watchedReputation(T)
+    if C_Reputation and type(C_Reputation.GetWatchedFactionData)=="function" then
+        local data=T:Call(C_Reputation.GetWatchedFactionData)
+        if type(data)=="table" and type(data.name)=="string" and data.name~="" then
+            local bMin=T:Number(data.currentReactionThreshold) and data.currentReactionThreshold or 0
+            local bMax=T:Number(data.nextReactionThreshold) and data.nextReactionThreshold or 0
+            local val=T:Number(data.currentStanding) and data.currentStanding or bMin
+            if bMax>bMin then
+                return {name=data.name,standing=T:Number(data.reaction) and data.reaction or 4,min=bMin,max=bMax,value=val}
+            end
+        end
+    end
+    if type(GetWatchedFactionInfo)=="function" then
+        local name,standing,bMin,bMax,val=T:Call(GetWatchedFactionInfo)
+        if type(name)=="string" and name~="" and T:Number(bMin) and T:Number(bMax) and bMax>bMin then
+            return {name=name,standing=T:Number(standing) and standing or 4,min=bMin,max=bMax,value=T:Number(val) and val or bMin}
+        end
+    end
+end
 local function experiencePulse(parent,layer,duration)
     local texture=parent:CreateTexture(nil,layer)
     local group=texture:CreateAnimationGroup()
@@ -158,10 +195,18 @@ end
 function W:PaintExperience()
     local f=self.experience; if not f then return end
     local theme=FS.Themes
+    local p=theme:Palette()
     local r,g,b=theme:Color(.12,.72,.86,1)
-    f.bar:SetStatusBarColor(r,g,b,1)
-    f.bg:SetColorTexture(theme:Color(.05,.07,.1,.95,.14))
-    f.trim:SetColorTexture(r,g,b,.45)
+    if f.mode=="reputation" and f.repColor then
+        f.bar:SetStatusBarColor(f.repColor[1],f.repColor[2],f.repColor[3],1)
+    else
+        f.bar:SetStatusBarColor(r,g,b,1)
+    end
+    f.bg:SetColorTexture(p.slot[1],p.slot[2],p.slot[3],.96)
+    f.trim:SetColorTexture(r,g,b,.55)
+    if f.topTrim then f.topTrim:SetColorTexture(r,g,b,.45) end
+    if f.SetBackdropColor then f:SetBackdropColor(p.surface[1],p.surface[2],p.surface[3],.96) end
+    if f.SetBackdropBorderColor then f:SetBackdropBorderColor(p.border[1],p.border[2],p.border[3],.95) end
     if theme:Current() then f.rested:SetStatusBarColor(.26+r*.45,.26+g*.45,.26+b*.45,.55)
     else f.rested:SetStatusBarColor(.55,.35,.95,.6) end
     local lightR,lightG,lightB=.58+r*.42,.58+g*.42,.58+b*.42
@@ -180,8 +225,9 @@ end
 function W:AnimateExperience(f,xp,maximum,width,level)
     local progress=math.min(1,math.max(0,xp/maximum))
     local edge=progress*width
-    setExperienceSegment(f.glow,f.bar,math.max(0,edge-(12+progress*36)),edge,3+progress*5)
-    f.glow:SetAlpha(.35+progress*.65); f.glow:SetShown(edge>=1)
+    local barHeight=f.bar:GetHeight() or 14
+    setExperienceSegment(f.glow,f.bar,math.max(0,edge-(18+progress*48)),edge,math.min(barHeight,6+progress*8))
+    f.glow:SetAlpha(.4+progress*.6); f.glow:SetShown(edge>=1)
     for i,mark in ipairs(f.marks) do
         mark:ClearAllPoints(); mark:SetPoint("CENTER",f.bar,"LEFT",width*i/4,0)
         mark:SetAlpha(progress>=i/4 and .9 or .3)
@@ -192,12 +238,32 @@ function W:AnimateExperience(f,xp,maximum,width,level)
         f.gainPulse:Stop(); f.gain:Hide()
         f.levelPulse:Stop(); f.levelFlash:Show(); f.levelPulse:Play()
     elseif earned then
-        setExperienceSegment(f.gain,f.bar,f.lastXP/maximum*width,edge,7)
+        setExperienceSegment(f.gain,f.bar,f.lastXP/maximum*width,edge,barHeight)
         f.gainPulse:Stop(); f.gain:Show(); f.gainPulse:Play()
     end
     f.lastXP,f.lastMaximum=xp,maximum
     -- The level-up event can report the new level before UnitLevel catches up.
     if leveled or not f.lastLevel then f.lastLevel=level end
+end
+function W:TrackExperienceSession(xp,maximum,level)
+    local T=FS.Tools
+    local now=T:Call(GetTime) or 0
+    local s=self.xpSession
+    if not s or not T:Number(s.started) or now<s.started then
+        s={started=now,gained=0,lastXP=xp,lastMax=maximum,lastLevel=level}
+        self.xpSession=s
+        return s
+    end
+    local delta=0
+    if level and s.lastLevel and level>s.lastLevel then
+        delta=math.max(0,(s.lastMax or 0)-(s.lastXP or 0))+xp
+    elseif s.lastMax==maximum and s.lastXP and xp>s.lastXP then
+        delta=xp-s.lastXP
+    end
+    if delta>0 then s.gained=s.gained+delta end
+    s.lastXP,s.lastMax=xp,maximum
+    if level and (not s.lastLevel or level>s.lastLevel) then s.lastLevel=level end
+    return s
 end
 function W:UpdateExperience(levelUp)
     if not FS.db then return end
@@ -222,50 +288,103 @@ function W:UpdateExperience(levelUp)
         end
     end
     if not self.experience then
-        local f=CreateFrame("Frame","ForeverSuiteExperience",UIParent); self.experience=f; f.fsFontModule="QoL"
-        f:SetSize(500,20); f:SetPoint("BOTTOM",UIParent,"BOTTOM",FS.db.actionBars.x,FS.db.actionBars.y-22)
-        f.bar=CreateFrame("StatusBar",nil,f); f.bar:SetSize(500,7); f.bar:SetPoint("BOTTOM"); f.bar:SetStatusBarTexture(H.texture)
+        local f=CreateFrame("Frame","ForeverSuiteExperience",UIParent,"BackdropTemplate"); self.experience=f; f.fsFontModule="QoL"
+        H:Skin(f); f:SetClampedToScreen(true)
+        f:SetSize(600,26); f:SetPoint("TOP",UIParent,"TOP",0,-10)
+        f.bar=CreateFrame("StatusBar",nil,f); f.bar:SetSize(588,16); f.bar:SetPoint("CENTER"); f.bar:SetStatusBarTexture(H.texture)
         f.bg=f.bar:CreateTexture(nil,"BACKGROUND"); f.bg:SetAllPoints()
-        f.rested=CreateFrame("StatusBar",nil,f); f.rested:SetPoint("BOTTOM"); f.rested:SetSize(500,7); f.rested:SetStatusBarTexture(H.texture)
+        f.rested=CreateFrame("StatusBar",nil,f); f.rested:SetPoint("LEFT",f.bar,"LEFT",0,0); f.rested:SetSize(588,16); f.rested:SetStatusBarTexture(H.texture)
         f.rested:SetFrameLevel(f.bar:GetFrameLevel()+1); f.rested:EnableMouse(false)
         local fx=CreateFrame("Frame",nil,f); fx:SetAllPoints(f.bar); fx:SetFrameLevel(f.rested:GetFrameLevel()+1); fx:EnableMouse(false)
         f.trim=fx:CreateTexture(nil,"BORDER"); f.trim:SetPoint("BOTTOMLEFT"); f.trim:SetPoint("BOTTOMRIGHT"); f.trim:SetHeight(1)
+        f.topTrim=fx:CreateTexture(nil,"BORDER"); f.topTrim:SetPoint("TOPLEFT"); f.topTrim:SetPoint("TOPRIGHT"); f.topTrim:SetHeight(1)
         f.glow=fx:CreateTexture(nil,"ARTWORK"); f.glow:Hide()
         f.marks={}
-        for i=1,3 do local mark=fx:CreateTexture(nil,"OVERLAY"); mark:SetSize(1,5); f.marks[i]=mark end
+        for i=1,3 do local mark=fx:CreateTexture(nil,"OVERLAY"); mark:SetSize(1,12); f.marks[i]=mark end
         f.gain,f.gainPulse=experiencePulse(fx,"ARTWORK",.65)
         f.levelFlash,f.levelPulse=experiencePulse(fx,"OVERLAY",1.15)
-        f.levelFlash:SetPoint("TOPLEFT",fx,"TOPLEFT",0,2); f.levelFlash:SetPoint("BOTTOMRIGHT",fx,"BOTTOMRIGHT",0,-2)
+        f.levelFlash:SetPoint("TOPLEFT",fx,"TOPLEFT",0,3); f.levelFlash:SetPoint("BOTTOMRIGHT",fx,"BOTTOMRIGHT",0,-3)
         self:PaintExperience()
-        f.text=H:Label(f,"",0,-1,500); f.text:SetJustifyH("CENTER")
-        f.text:Hide()
-        f:EnableMouse(true); f:SetScript("OnEnter",function() f.text:Show()
-            GameTooltip:SetOwner(f,"ANCHOR_TOP"); GameTooltip:AddLine("Experience"); GameTooltip:AddLine(f.tooltip or "",1,1,1); GameTooltip:Show()
-        end); f:SetScript("OnLeave",function() f.text:Hide(); GameTooltip:Hide() end)
+        f.text=H:Label(fx,"",0,0,588); f.text:ClearAllPoints(); f.text:SetPoint("CENTER",f.bar,"CENTER",0,0); f.text:SetJustifyH("CENTER"); FS:ApplyFont(f.text,11,"OUTLINE")
+        f.text:SetTextColor(1,1,1,1)
+        f:EnableMouse(true); f:SetScript("OnEnter",function()
+            GameTooltip:SetOwner(f,"ANCHOR_BOTTOM")
+            GameTooltip:AddLine(f.tooltipTitle or "Experience")
+            GameTooltip:AddLine(f.tooltip or "",1,1,1)
+            if f.tooltipRate then GameTooltip:AddLine(f.tooltipRate,.72,.92,1) end
+            GameTooltip:Show()
+        end); f:SetScript("OnLeave",function() GameTooltip:Hide() end)
         FS.Layout:Register("ExperienceBar",f,"Experience")
     end
     local f=self.experience; local xp,maximum=T:Call(UnitXP,"player"),T:Call(UnitXPMax,"player")
     local valid=T:Number(xp) and T:Number(maximum) and maximum>0
-    f:SetShown(enabled and valid)
-    if enabled and valid then
-        local width=(MainActionBar or MainMenuBar) and (MainActionBar or MainMenuBar):GetWidth() or 500
-        if not T:Number(width) or width<=0 then width=500 end
-        f:SetWidth(width); f.bar:SetWidth(width); f.rested:SetWidth(width); f.text:SetWidth(width)
+    local rep=not valid and watchedReputation(T) or nil
+    local showBar=enabled and (valid or rep~=nil)
+    f:SetShown(showBar)
+    if showBar then
+        local barWidth=(MainActionBar or MainMenuBar) and (MainActionBar or MainMenuBar):GetWidth() or 600
+        if not T:Number(barWidth) or barWidth<=0 then barWidth=600 end
+        local width=math.max(580,barWidth)
+        local screenWidth=UIParent and UIParent.GetWidth and UIParent:GetWidth()
+        if T:Number(screenWidth) and screenWidth>160 then width=math.min(width,screenWidth-80) end
+        local innerWidth=math.max(120,width-12)
+        f:SetWidth(width); f.bar:SetWidth(innerWidth); f.rested:SetWidth(innerWidth); f.text:SetWidth(innerWidth)
         if not InCombatLockdown() and not FS.db.layout.frames.ExperienceBar then
             f:ClearAllPoints()
-            local bar=MainActionBar or MainMenuBar
-            if bar then f:SetPoint("TOP",bar,"BOTTOM",0,-6) else f:SetPoint("BOTTOM",UIParent,"BOTTOM",FS.db.actionBars.x,FS.db.actionBars.y-22) end
-            f:SetScale(bar and bar:GetEffectiveScale()/UIParent:GetEffectiveScale() or FS.db.actionBars.scale)
+            f:SetPoint("TOP",UIParent,"TOP",0,-10)
+            f:SetScale(1)
         end
-        f.bar:SetMinMaxValues(0,maximum); f.bar:SetValue(xp)
-        local rested=T:Call(GetXPExhaustion); rested=T:Number(rested) and math.max(0,rested) or 0
-        local segment=math.max(0,math.min(rested,maximum-xp))/maximum*width
-        f.rested:ClearAllPoints(); f.rested:SetPoint("LEFT",f.bar,"LEFT",xp/maximum*width,0); f.rested:SetWidth(math.max(1,segment))
-        f.rested:SetMinMaxValues(0,1); f.rested:SetValue(1); f.rested:SetShown(segment>0)
-        local level=T:Number(levelUp) and levelUp or T:Call(UnitLevel,"player")
-        self:AnimateExperience(f,xp,maximum,width,T:Number(level) and level or nil)
-        f.text:SetText("XP  "..math.floor(xp/maximum*100).."%"); f.tooltip=xp.." / "..maximum.." | "..(maximum-xp).." to next level"..(rested>0 and " | Rested: "..rested or "")
+        if valid then
+            local prevMode=f.mode
+            f.mode="xp"; f.repColor=nil
+            if prevMode=="reputation" then self:PaintExperience() end
+            f.bar:SetMinMaxValues(0,maximum); f.bar:SetValue(xp)
+            local rested=T:Call(GetXPExhaustion); rested=T:Number(rested) and math.max(0,rested) or 0
+            local segment=math.max(0,math.min(rested,maximum-xp))/maximum*innerWidth
+            f.rested:ClearAllPoints(); f.rested:SetPoint("LEFT",f.bar,"LEFT",xp/maximum*innerWidth,0); f.rested:SetWidth(math.max(1,segment))
+            f.rested:SetMinMaxValues(0,1); f.rested:SetValue(1); f.rested:SetShown(segment>0)
+            local level=T:Number(levelUp) and levelUp or T:Call(UnitLevel,"player")
+            local levelNum=T:Number(level) and level or nil
+            self:AnimateExperience(f,xp,maximum,innerWidth,levelNum)
+            local session=self:TrackExperienceSession(xp,maximum,levelNum)
+            local pct=math.floor(xp/maximum*100)
+            f.text:SetText(string.format("XP %d%%  |  %s / %s  (%s rested)",pct,formatNumber(xp),formatNumber(maximum),formatNumber(rested)))
+            f.tooltipTitle="Experience"
+            f.tooltip=formatNumber(xp).." / "..formatNumber(maximum).." | "..formatNumber(maximum-xp).." to next level"..(rested>0 and " | Rested: "..formatNumber(rested) or "")
+            if session and session.gained>0 then
+                local now=T:Call(GetTime) or session.started
+                local elapsed=math.max(1,now-session.started)
+                local xph=math.floor(session.gained/elapsed*3600+.5)
+                local eta=xph>0 and formatDuration(math.max(0,maximum-xp)/(xph/3600)) or nil
+                f.tooltipRate=string.format("Session: +%s XP | %s XP/hr%s",formatNumber(session.gained),formatNumber(xph),eta and (" | Est. to level: "..eta) or "")
+            else
+                f.tooltipRate=nil
+            end
+        elseif rep then
+            f.mode="reputation"
+            local idx=math.max(1,math.min(8,math.floor(rep.standing or 4)))
+            local standingName=standingLabels[idx] or "Neutral"
+            f.repColor=standingColors[idx] or standingColors[4]
+            self:PaintExperience()
+            local span=math.max(1,rep.max-rep.min)
+            local cur=math.max(0,math.min(span,rep.value-rep.min))
+            local pct=math.floor(cur/span*100)
+            f.bar:SetMinMaxValues(0,span); f.bar:SetValue(cur)
+            f.rested:Hide(); f.glow:Hide()
+            f.gainPulse:Stop(); f.gain:Hide(); f.levelPulse:Stop(); f.levelFlash:Hide()
+            local progress=cur/span
+            for i,mark in ipairs(f.marks) do
+                mark:ClearAllPoints(); mark:SetPoint("CENTER",f.bar,"LEFT",innerWidth*i/4,0)
+                mark:SetAlpha(progress>=i/4 and .9 or .3)
+            end
+            f.text:SetText(string.format("%s — %s  |  %s / %s (%d%%)",rep.name,standingName,formatNumber(cur),formatNumber(span),pct))
+            f.tooltipTitle="Reputation: "..rep.name
+            f.tooltip=string.format("%s | %s / %s (%d%%) | %s remaining",standingName,formatNumber(cur),formatNumber(span),pct,formatNumber(math.max(0,span-cur)))
+            f.tooltipRate=nil
+            f.lastXP,f.lastMaximum,f.lastLevel=nil,nil,nil
+        end
     else
+        f.mode=nil; f.repColor=nil; f.tooltipRate=nil
         f.lastXP,f.lastMaximum,f.lastLevel=nil,nil,nil
         f.gainPulse:Stop(); f.gain:Hide(); f.levelPulse:Stop(); f.levelFlash:Hide()
     end
@@ -274,7 +393,7 @@ function W:UpdateExperience(levelUp)
     end
 end
 W.events=CreateFrame("Frame")
-for _,event in ipairs({"ADDON_LOADED","PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","UPDATE_EXHAUSTION"}) do FS:RegisterClientEvent(W.events,event) end
+for _,event in ipairs({"ADDON_LOADED","PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","UPDATE_EXHAUSTION","UPDATE_FACTION"}) do FS:RegisterClientEvent(W.events,event) end
 W.events:SetScript("OnEvent",function(_,event,arg)
     if FS.initialized then W:Install(); W:UpdateExperience(event=="PLAYER_LEVEL_UP" and arg or nil) end
 end)

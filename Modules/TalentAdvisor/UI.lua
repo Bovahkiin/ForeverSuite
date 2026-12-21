@@ -189,12 +189,22 @@ function A:RenderAdvisor()
         action('Stat scale: '..(p and p.scale or 'Caster'),function() A:CycleDraftScale() end,p~=nil)
         action('Open game Talents',function() A:OpenGameTalents() end)
     elseif self.tab=='Gear' then
-        f.note:SetText('Gear Advisor can follow this plan. Scores are starter stat estimates; procs, set bonuses and caps need separate checks.')
+        f.note:SetText('Selecting a build automatically updates Gear Advisor (when Stat scale is Auto) using the Icy Veins stat priority.')
         if p then
-            add('Selected plan: '..p.name..'  |  Stat scale: '..p.scale)
-            if p.priority and #p.priority>0 then add('PvE stat reference: '..table.concat(p.priority,' / ')) end
+            add('Selected plan: '..p.name..'  |  Role scale: '..p.scale)
+            if p.priority and #p.priority>0 then add('Icy Veins stat priority: '..table.concat(p.priority,' > ')) end
+            local weights=self:GearWeights()
+            if type(weights)=='table' then
+                local ranked={}
+                for stat,val in pairs(weights) do if type(val)=='number' and val>0 then ranked[#ranked+1]={stat=stat,val=val} end end
+                table.sort(ranked,function(a,b) if a.val~=b.val then return a.val>b.val end; return a.stat<b.stat end)
+                local parts={}
+                for i=1,math.min(6,#ranked) do parts[#parts+1]=ranked[i].stat..' '..ranked[i].val end
+                if #parts>0 then add('Active weights: '..table.concat(parts,', ')) end
+            end
             local notes=self:GearNotes();for _,line in ipairs(notes) do add(line) end
-            add(FS.modules.GearAdvisor:Data().preset=='Custom' and 'Your Custom stat weights are preserved.' or 'Uses the build role\'s starter scale. Check the guide for stat caps and situational priorities.')
+            local gd=FS.modules.GearAdvisor:Data()
+            add(gd.preset=='Custom' and 'Your Custom stat weights are preserved.' or (gd.preset=='Auto' and gd.talentBuild and 'Gear Advisor and Gear Planner are actively using this build\'s Icy Veins stat weights.' or 'Click Link Gear Advisor to switch Gear Advisor back to Auto for this build.'))
         else add('Choose a talent build before linking gear advice.') end
         action('Link Gear Advisor',function() local ok,why=A:LinkGear();if not ok then A.message=why end end,p~=nil)
         action('Open Gear Advisor',function() FS.modules.GearAdvisor:ShowWindow() end)

@@ -478,11 +478,11 @@ FS.events.scripts.OnEvent(FS.events,'PLAYER_ENTERING_WORLD'); Drain()
 assert(not FS.aboutWindow:IsShown() and FS.db.setup.completed)
 
 -- TEST: A pending automatic welcome preserves a manually opened draft and patch log return
-local FS,I=StartupFixture(); FS:QueueStartup(); assert(I:Show()); I.step=2; I.draft.theme='Verdant Relic'; I:Refresh(); Drain()
-assert(I.step==2 and I.draft.theme=='Verdant Relic' and FS.startupHandled)
+local FS,I=StartupFixture(); FS:QueueStartup(); assert(I:Show()); I.step=2; I.draft.theme='Emerald Dream'; I:Refresh(); Drain()
+assert(I.step==2 and I.draft.theme=='Emerald Dream' and FS.startupHandled)
 FS.startupHandled=nil; FS:QueueStartup(); I.step=2; I:Refresh(); I.window.patch:Click(); Drain()
 assert(FS.aboutWindow:IsShown() and FS.installerReturn and not I.window:IsShown())
-FS.aboutWindow.close:Click(); assert(I.window:IsShown() and I.step==2 and I.draft.theme=='Verdant Relic')
+FS.aboutWindow.close:Click(); assert(I.window:IsShown() and I.step==2 and I.draft.theme=='Emerald Dream')
 I.window:Hide()
 
 -- TEST: Move Frames Save persists current profile and establishes a new cancel checkpoint
@@ -673,7 +673,7 @@ ResetTest(); local FS=ForeverSuite; local I=FS.Installer; I:Show(); FS.db.typogr
 for _,step in ipairs({2,4,6,3,5,7,8}) do I.step=step; I:Refresh(); local f=I.window; assert(f:GetHeight()*f:GetScale()<=UIParent:GetHeight()-47) end
 I.step=5; I:Refresh()
 local f=I.window; assert(f.nativeLayout:IsShown() and -f.next.point[3]+f.next:GetHeight()<f:GetHeight())
-local allowed={Player=true,Target=true,Pet=true,Focus=true,Party=true,['Raid group']=true,Minimap=true,['Quest Objectives']=true,['General  |  Combat Log']=true,Meter=true,['Game Menu Bar']=true,Experience=true,['Buff reminders']=true,Navigation=true,['DAMAGE DONE']=true}
+local allowed={Player=true,Target=true,Pet=true,Focus=true,Party=true,Raid=true,['Raid group']=true,Minimap=true,['Quest Objectives']=true,General=true,['General  |  Combat Log']=true,Meter=true,['Damage Done']=true,['Game Menu Bar']=true,Experience=true,['XP 68%  |  136,400 / 200,000  (36,000 rested)']=true,['Buff reminders']=true,Navigation=true,['Quest destination']=true,['DAMAGE DONE']=true,['23:50']=true,['Gear: 88%']=true}
 for _,part in pairs(f.layoutPreview.parts) do local label=part.frame.label; local value=label and label:GetText() or ''; assert(value=='' or allowed[value],value) end
 FS.db.typography.global.size=0; FS.Typography:Apply(); f:Hide()
 
@@ -682,7 +682,7 @@ ResetTest(); local FS=ForeverSuite; local frame=CreateFrame('Frame',nil,UIParent
 frame.GetWidth=function() error('Secret skin width must not be read') end
 frame.GetHeight=function() error('Secret skin height must not be read') end
 FS.HUD:Skin(frame,true); assert(frame.fsThemeBorderOnly and FS.Themes.frames[frame])
-FS.db.appearance.theme='Celestial Forge'; assert(FS.Themes:Refresh() and frame.fsFlatSkin)
+FS.db.appearance.theme='Celestial Titan'; assert(FS.Themes:Refresh() and frame.fsFlatSkin)
 FS.db.appearance.theme='Legacy'; assert(FS.Themes:Refresh())
 
 -- TEST: Automatic menu avoidance on a first install does not suppress the recommended starter layout
@@ -736,14 +736,14 @@ assert(FS.Themes:Set('Legacy')); for _,part in ipairs(FS.Themes.frames[frame].pa
 
 -- TEST: Guided setup finish applies the chosen theme to live UI and active profile with explicit dashboard feedback
 ResetTest(); local FS=ForeverSuite; FS:ShowConfig(); local I=FS.Installer; local f=FS.window
-I:Show(); I.step=2; I:Refresh(); I.window.choices[3]:Click(); assert(FS.db.appearance.theme=='Legacy')
+I:Show(); I.step=2; I:Refresh(); I.window.choices[3]:Click(); assert(FS.db.appearance.theme=='Celestial Titan')
 I.draft.layout='Keep current'; I.step=6; I:Refresh(); I.window.next:Click()
-assert(not I.window:IsShown() and FS.db.appearance.theme=='Verdant Relic' and f.appearance:GetText()=='Theme: Verdant Relic')
-assert(FS.Themes.frames[f].parts[1].texture==FS.Themes:Asset(4,'Panel'))
-assert(FS.db.profiles.saved[FS.db.profiles.current].appearance.theme=='Verdant Relic')
+assert(not I.window:IsShown() and FS.db.appearance.theme=='Emerald Dream' and f.appearance:GetText()=='Theme: Emerald Dream')
+assert(FS.Themes.frames[f].parts[1].texture==FS.Themes:Asset(3,'Panel'))
+assert(FS.db.profiles.saved[FS.db.profiles.current].appearance.theme=='Emerald Dream')
 
 -- TEST: Theme-only apply updates live artwork and profile while cancellation keeps the previous choice
-ResetTest(); local FS=ForeverSuite; local I=FS.Installer; I:ShowThemes(); I.window.choices[8]:Click(); I.window.next:Click()
-assert(FS.db.appearance.theme=='Astral Glass' and FS.db.profiles.saved[FS.db.profiles.current].appearance.theme=='Astral Glass')
-I:ShowThemes(); I.window.choices[10]:Click(); I.window.later:Click(); assert(FS.db.appearance.theme=='Astral Glass')
+ResetTest(); local FS=ForeverSuite; local I=FS.Installer; I:ShowThemes(); I.window.choices[2]:Click(); I.window.next:Click()
+assert(FS.db.appearance.theme=='Void Forge' and FS.db.profiles.saved[FS.db.profiles.current].appearance.theme=='Void Forge')
+I:ShowThemes(); I.window.choices[4]:Click(); I.window.later:Click(); assert(FS.db.appearance.theme=='Void Forge')
 assert(FS.Themes:Set('Legacy'))

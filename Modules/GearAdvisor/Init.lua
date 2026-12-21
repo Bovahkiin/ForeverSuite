@@ -14,7 +14,8 @@ G.stats={{'Strength','ITEM_MOD_STRENGTH_SHORT'},{'Agility','ITEM_MOD_AGILITY_SHO
     {'CritRating','ITEM_MOD_CRIT_RATING_SHORT'},{'HitRating','ITEM_MOD_HIT_RATING_SHORT'},
     {'HasteRating','ITEM_MOD_HASTE_RATING_SHORT'},{'DodgeRating','ITEM_MOD_DODGE_RATING_SHORT'},
     {'ParryRating','ITEM_MOD_PARRY_RATING_SHORT'},{'DefenseRating','ITEM_MOD_DEFENSE_SKILL_RATING_SHORT'},
-    {'ManaRegen','ITEM_MOD_MANA_REGENERATION_SHORT'},{'Dps','ITEM_MOD_DAMAGE_PER_SECOND_SHORT'}}
+    {'ManaRegen','ITEM_MOD_MANA_REGENERATION_SHORT'},{'Dps','ITEM_MOD_DAMAGE_PER_SECOND_SHORT'},
+    {'ExpertiseRating','ITEM_MOD_EXPERTISE_RATING_SHORT'},{'SpellPenetration','ITEM_MOD_SPELL_PENETRATION_SHORT'}}
 G.presets={Strength={Strength=2,Agility=.6,Stamina=.2,AttackPower=1,CritRating=.8,HitRating=1,HasteRating=.7,Dps=5},
     Agility={Agility=2,Strength=.3,Stamina=.2,AttackPower=1,RangedAttackPower=1,CritRating=.8,HitRating=1,HasteRating=.7,Dps=5},
     Caster={Intellect=1,Spirit=.2,Stamina=.15,SpellPower=2,CritRating=.7,HitRating=1,HasteRating=.8},
@@ -55,8 +56,8 @@ function G:Weights()
     if name=='Auto' then
         local advisor=FS.modules.TalentAdvisor
         if self:Data().talentBuild and advisor and FS:IsModuleEnabled('TalentAdvisor') then
-            local weights,label=advisor:GearWeights()
-            if weights then return weights,label..' (planned build starter estimate)' end
+            local weights,label,fromPriority=advisor:GearWeights()
+            if weights then return weights,label..(fromPriority and ' (Icy Veins build weights)' or ' (planned build starter estimate)') end
         end
         local guide,label,class=self:ClassGuide()
         name=guide and guide[1] or 'Strength'
@@ -268,12 +269,25 @@ function G:Build()
     self.rows={}; local weights,scale=self:Weights()
     if self:Data().view=='Class guide' then
         local guide,label=self:ClassGuide()
-        self.rows={{text=label..': '..(guide and guide[2] or 'Select a role in settings to match your build.')},
-            {text='Automatic class advice is on by default. Choose My build in settings if you play a different role.'},
-            {text='A + percentage compares only the stats in this guide with your equipped item. It is not a damage simulation.'},
-            {text='Check required level, class and armor/weapon proficiency before equipping.'},
-            {text='Procs, sockets, set bonuses and unusual WoW Forever effects are not included.'},
-            {text='You can use this basic guide without editing any stat weights.'}}
+        local advisor=FS.modules.TalentAdvisor
+        local plan=self:Data().preset=='Auto' and self:Data().talentBuild and advisor and FS:IsModuleEnabled('TalentAdvisor') and advisor:Selected() or nil
+        if plan then
+            self.rows={{text='Selected build: '..plan.name..(plan.author and plan.author~='' and (' by '..plan.author) or '')}}
+            if type(plan.priority)=='table' and #plan.priority>0 then
+                self.rows[#self.rows+1]={text='Icy Veins stat priority: '..table.concat(plan.priority,' > ')}
+            end
+            for _,note in ipairs(advisor:GearNotes()) do self.rows[#self.rows+1]={text=note} end
+            if plan.source and plan.source~='' then self.rows[#self.rows+1]={text='Guide source: '..plan.source} end
+            self.rows[#self.rows+1]={text='Item tooltips and Gear Planner use this build\'s Icy Veins priority weights while Stat scale is Auto.'}
+            self.rows[#self.rows+1]={text='Procs, sockets, set bonuses, caps and unusual WoW Forever effects still need a separate check.'}
+        else
+            self.rows={{text=label..': '..(guide and guide[2] or 'Select a role in settings to match your build.')},
+                {text='Automatic class advice is on by default. Choose My build in settings if you play a different role.'},
+                {text='A + percentage compares only the stats in this guide with your equipped item. It is not a damage simulation.'},
+                {text='Check required level, class and armor/weapon proficiency before equipping.'},
+                {text='Procs, sockets, set bonuses and unusual WoW Forever effects are not included.'},
+                {text='You can use this basic guide without editing any stat weights.'}}
+        end
         self.status=scale; return
     end
     if self:Data().view=='Weights' then

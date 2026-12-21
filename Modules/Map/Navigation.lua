@@ -10,7 +10,9 @@ for _,option in ipairs({{key="navigation",label="Enable waypoint navigation"},{k
 M.settingsHint="Automatic quest navigation needs a location from the client. Manual saved pins take priority."
 for _,option in ipairs({{key="trail",label="Minimap ant trail"},{key="trailColor",label="Trail color",values={"Cyan","Gold","Blue","Green","Purple","White"}},{key="trailSize",label="Trail dot size",values={2,3,4,5}},{key="trailSpacing",label="Trail dot spacing",values={6,10,14,18}},{key="trailOpacity",label="Trail opacity",values={.4,.6,.8,1}}}) do M.options[#M.options+1]=option end
 for _,option in ipairs({{key="worldControls",label="Show world map controls"},
-    {key="worldPins",label="Show saved pins on the world map"},{key="worldRoute",label="Show queued stops on the world map"}}) do
+    {key="worldPins",label="Show saved pins on the world map"},{key="worldRoute",label="Show queued stops on the world map"},
+    {key="worldNodes",label="World map gathering nodes",values={"Off","Auto","Mining","Herbalism","Skinning","Fishing"},help="Show gathering node markers on the World Map for your chosen profession or Auto for all known gathering professions."},
+    {key="minimapRoute",label="Show route & nodes on minimap",help="Displays gathering node icons and connecting route lines on the minimap."}}) do
     M.options[#M.options+1]=option
 end
 local function valid(p)
@@ -154,6 +156,167 @@ function M:UpdateTrail(elapsed)
     local count=self:RenderTrail(elapsed)
     for i=count+1,self.visibleTrailDots or 0 do self.trailDots[i]:Hide() end
     self.visibleTrailDots=count
+end
+local zoomRadii={233,200,166,133,100,66}
+local function minimapRadius()
+    local r=T:Call(C_Minimap and C_Minimap.GetViewRadius)
+    if T:Number(r) and r>0 then return r end
+    local z=Minimap and Minimap.GetZoom and T:Call(Minimap.GetZoom)
+    if T:Number(z) then return zoomRadii[math.max(1,math.min(#zoomRadii,math.floor(z)+1))] end
+    return 150
+end
+local function clipSegmentToCircle(ax,ay,bx,by,r)
+    local dx,dy=bx-ax,by-ay
+    local a=dx*dx+dy*dy
+    if a<1 then return end
+    local b=2*(ax*dx+ay*dy)
+    local c=ax*ax+ay*ay-r*r
+    local disc=b*b-4*a*c
+    if disc<=0 then return end
+    local sq=math.sqrt(disc)
+    local t1=(-b-sq)/(2*a)
+    local t2=(-b+sq)/(2*a)
+    local ts,te=math.max(0,t1),math.min(1,t2)
+    if te<=ts then return end
+    return ax+ts*dx,ay+ts*dy,ax+te*dx,ay+te*dy
+end
+function M:ProjectMinimapPoint(pt,radius,halfW,halfH,rotate,cosF,sinF)
+    local east,north=self:NavigationVector(pt)
+    if not T:Number(east) or not T:Number(north) then return end
+    if rotate then east,north=east*cosF+north*sinF,north*cosF-east*sinF end
+    return (east/radius)*halfW,(north/radius)*halfH
+end
+function M:HideMinimapOverlay()
+    for i=1,#(self.minimapNodeFrames or {}) do self.minimapNodeFrames[i]:Hide() end
+    for i=1,#(self.minimapRouteLines or {}) do
+        self.minimapRouteLines[i].shadow:Hide(); self.minimapRouteLines[i].line:Hide()
+    end
+    if self.minimapLineHost then self.minimapLineHost:Hide() end
+end
+function M:UpdateMinimapOverlay()
+    if not FS.db then return end
+    local db=self:Data()
+    local enabled=FS:IsModuleEnabled(self.name) and db.minimapRoute==true and Minimap and Minimap:IsShown()
+    local queue=FS.Extensions and FS.Extensions:Data().waypointQueue or {}
+    local hasNodes=db.worldNodes and db.worldNodes~="Off"
+    local hasStops=db.worldRoute and #queue>=2
+    if not enabled or (not hasNodes and not hasStops) then
+        self:HideMinimapOverlay()
+        if self.minimapTicker then self.minimapTicker:Hide() end
+        return
+    end
+    if not self.minimapTicker then
+        local ticker=CreateFrame("Frame")
+        self.minimapTicker=ticker
+        local acc=0
+        ticker:SetScript("OnUpdate",function(_,elapsed)
+            acc=acc+(elapsed or 0)
+            if acc<.1 then return end
+            acc=0
+            self:UpdateMinimapOverlay()
+        end)
+    end
+    self.minimapTicker:Show()
+    local mapID=self:Position()
+    if not mapID then self:HideMinimapOverlay(); return end
+    local radius=minimapRadius()
+    local mw,mh=Minimap:GetWidth(),Minimap:GetHeight()
+    if not T:Number(mw) or not T:Number(mh) or mw<=0 or mh<=0 then self:HideMinimapOverlay(); return end
+    local halfW,halfH=mw/2,mh/2
+    local clipR=math.min(halfW,halfH)*0.88
+    local rotate=T:Call(GetCVar,"rotateMinimap")=="1"
+    local cosF,sinF=1,0
+    if rotate then
+        local facing=T:Call(GetPlayerFacing)
+        if not T:Number(facing) then self:HideMinimapOverlay(); return end
+        cosF,sinF=math.cos(facing),math.sin(facing)
+    end
+    local prof=FS.modules.Professions
+    local routeColor=prof and prof.gatheringColors and (prof.gatheringColors[self.activeGatheringProfession] or prof.gatheringColors[db.worldNodes]) or nil
+    -- Minimap route lines (clipped cleanly to the minimap circle).
+    local lineCount=0
+    self.minimapRouteLines=self.minimapRouteLines or {}
+    if hasStops then
+        local pts={}
+        for _,stop in ipairs(queue) do
+            if stop.map==mapID then
+                local mx,my=self:ProjectMinimapPoint(stop,radius,halfW,halfH,rotate,cosF,sinF)
+                if mx then pts[#pts+1]={x=mx,y=my} end
+            end
+        end
+        if #pts>=2 then
+            local host=self.minimapLineHost
+            if not host or host:GetParent()~=Minimap then
+                if host then host:Hide() end
+                host=CreateFrame("Frame",nil,Minimap)
+                host.fsSuiteStyle=true; host:SetAllPoints(Minimap); host:EnableMouse(false)
+                self.minimapLineHost=host; self.minimapRouteLines={}
+            end
+            host:SetFrameLevel(Minimap:GetFrameLevel()+2); host:Show()
+            local closeLoop=#pts>=3 and routeColor~=nil
+            local segs=closeLoop and #pts or (#pts-1)
+            local lr,lg,lb=0.20,0.82,0.94
+            if routeColor then lr,lg,lb=routeColor[1],routeColor[2],routeColor[3]
+            elseif FS.Themes then local pal=FS.Themes:Palette(); lr,lg,lb=pal.accent[1],pal.accent[2],pal.accent[3] end
+            for i=1,segs do
+                local a=pts[i]; local b=pts[(i%#pts)+1]
+                local x1,y1,x2,y2=clipSegmentToCircle(a.x,a.y,b.x,b.y,clipR)
+                if x1 then
+                    lineCount=lineCount+1
+                    local seg=self.minimapRouteLines[lineCount]
+                    if not seg and host.CreateLine then
+                        local shadow=host:CreateLine(nil,"BACKGROUND")
+                        shadow:SetTexture(H.texture); shadow:SetVertexColor(0,0,0,.72); shadow:SetThickness(3.6)
+                        local line=host:CreateLine(nil,"ARTWORK")
+                        line:SetTexture(H.texture); line:SetThickness(2.0)
+                        seg={shadow=shadow,line=line}
+                        self.minimapRouteLines[lineCount]=seg
+                    end
+                    if seg then
+                        seg.shadow:SetStartPoint("CENTER",Minimap,x1,y1); seg.shadow:SetEndPoint("CENTER",Minimap,x2,y2); seg.shadow:Show()
+                        seg.line:SetVertexColor(lr,lg,lb,.9); seg.line:SetStartPoint("CENTER",Minimap,x1,y1); seg.line:SetEndPoint("CENTER",Minimap,x2,y2); seg.line:Show()
+                    end
+                end
+            end
+        elseif self.minimapLineHost then
+            self.minimapLineHost:Hide()
+        end
+    elseif self.minimapLineHost then
+        self.minimapLineHost:Hide()
+    end
+    for i=lineCount+1,#self.minimapRouteLines do
+        self.minimapRouteLines[i].shadow:Hide(); self.minimapRouteLines[i].line:Hide()
+    end
+    -- Minimap gathering node icons (only nodes inside the minimap circle).
+    local nodeCount=0
+    self.minimapNodeFrames=self.minimapNodeFrames or {}
+    local nodes=hasNodes and prof and prof.GatheringNodesForMap and prof:GatheringNodesForMap(mapID,db.worldNodes) or {}
+    local clipSq=clipR*clipR
+    for _,node in ipairs(nodes) do
+        local mx,my=self:ProjectMinimapPoint(node,radius,halfW,halfH,rotate,cosF,sinF)
+        if mx and (mx*mx+my*my)<=clipSq then
+            nodeCount=nodeCount+1
+            local pin=self.minimapNodeFrames[nodeCount]
+            if not pin then
+                pin=CreateFrame("Frame",nil,Minimap,"BackdropTemplate")
+                pin.fsSuiteStyle=true; pin:SetSize(14,14); pin:EnableMouse(false)
+                pin:SetBackdrop({bgFile=H.texture,edgeFile=H.texture,edgeSize=1})
+                pin:SetBackdropColor(0.04,0.06,0.08,0.92)
+                pin.icon=pin:CreateTexture(nil,"ARTWORK")
+                pin.icon:SetPoint("TOPLEFT",pin,"TOPLEFT",1,-1)
+                pin.icon:SetPoint("BOTTOMRIGHT",pin,"BOTTOMRIGHT",-1,1)
+                pin.icon:SetTexCoord(0.08,0.92,0.08,0.92)
+                self.minimapNodeFrames[nodeCount]=pin
+            end
+            if pin:GetParent()~=Minimap then pin:SetParent(Minimap) end
+            pin:SetFrameLevel(Minimap:GetFrameLevel()+5)
+            pin.icon:SetTexture(node.icon or (prof and prof.gatheringIcons and prof.gatheringIcons[node.profession]) or "Interface\\Icons\\INV_Misc_Map_01")
+            pin:SetBackdropBorderColor(node.color[1],node.color[2],node.color[3],1)
+            pin:ClearAllPoints(); pin:SetPoint("CENTER",Minimap,"CENTER",mx,my)
+            pin:Show()
+        end
+    end
+    for i=nodeCount+1,#self.minimapNodeFrames do self.minimapNodeFrames[i]:Hide() end
 end
 function M:RenderTrail(elapsed)
     local db=self:Data(); local v=self.navVector

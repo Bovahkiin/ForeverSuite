@@ -50,7 +50,6 @@ function S:MinimapPanel(panel,dark)
     else panel:SetBackdropBorderColor(FS.Themes:Color(.12,.8,.94,.8,.65)) end
     if panel.text then
         if dark then panel.text:SetTextColor(headerInk(.91,.85,.73))
-        elseif FS.Themes:Current()==10 then panel.text:SetTextColor(.16,.12,.08,1)
         else panel.text:SetTextColor(.9,.94,1,1) end
     end
 end
@@ -123,8 +122,7 @@ function S:MinimapHeaderControls(enabled)
                     local plate=FS.NativeWindows.controls[button].plate; plate:SetFrameLevel(button:GetFrameLevel()-1); self:MinimapPanel(plate,dark)
                     state.icon:SetFrameLevel(button:GetFrameLevel()+1); state.icon:Show()
                     local r,g,b=headerInk(.84,.73,.52)
-                    if not dark and FS.Themes:Current()==10 then r,g,b=.24,.15,.08
-                    elseif not dark and not FS.Themes:Current() then r,g,b=FS.Themes:Accent() end
+                    if not dark and not FS.Themes:Current() then r,g,b=FS.Themes:Accent() end
                     for _,ink in ipairs(state.icon.ink) do ink:SetColorTexture(r,g,b,1) end
                     if state.icon.texture then state.icon.texture:SetVertexColor(r,g,b,1) end
                     if kind=="addons" and button.Text then FS.NativeWindows:Geometry(button.Text,true,function(text)
@@ -169,8 +167,9 @@ end
 function S:PositionMinimapRim()
     local r=self.mapRim; if not r or not Minimap then return end
     local width,height=Minimap:GetWidth(),Minimap:GetHeight()
-    local x=T:Number(width) and width*.03 or 6
-    local y=T:Number(height) and height*.03 or 6
+    local ratio=self:IsSquareMinimap() and .03 or (FS.Themes:Current() and .11 or .03)
+    local x=T:Number(width) and width*ratio or 6
+    local y=T:Number(height) and height*ratio or 6
     if r.fsOwner==Minimap and r.fsInsetX==x and r.fsInsetY==y then return end
     r.fsOwner=Minimap; r.fsInsetX=x; r.fsInsetY=y
     r:ClearAllPoints()
@@ -232,7 +231,6 @@ function S:ApplyMinimapFrame(enabled)
     self:MinimapHeaderControls(enabled)
     if self.minimap and self.minimap.zone then
         if square then self.minimap.zone:SetTextColor(headerInk(.91,.85,.73))
-        elseif FS.Themes:Current()==10 then self.minimap.zone:SetTextColor(.16,.12,.08,1)
         else self.minimap.zone:SetTextColor(.9,.94,1,1) end
     end
 end

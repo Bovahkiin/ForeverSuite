@@ -25,7 +25,7 @@ end
 
 local function addonTexture(button)
     local function source(region)
-        if not safeFrame(region) then return end
+        if not safeFrame(region) or region.fsSuiteStyle then return end
         local texture=T:Text(T:Call(region.GetTexture,region))
         local addon=texture:lower():match("^interface[\\/]addons[\\/]([^\\/]+)[\\/]")
         if addon and not addon:match("^blizzard_") then return addon..":"..texture:lower() end
@@ -47,6 +47,7 @@ end
 
 function M:Candidate(button,registered)
     if not safeFrame(button) or button==self.button or button==self.tray or T:Call(button.IsProtected,button) then return end
+    if button~=FS.minimapButton and (button.fsSuiteStyle or button.fsLabel or (FS.Themes and FS.Themes.frames[button])) then return end
     local kind=T:Call(button.GetObjectType,button)
     if kind~="Button" and kind~="CheckButton" then return end
     local name=T:Text(T:Call(button.GetName,button))

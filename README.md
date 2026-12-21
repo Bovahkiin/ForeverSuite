@@ -154,7 +154,7 @@ Gear Planner combines the built-in equipment catalog with equipped items,
 recorded drops and your wishlist. Its recommendations use your Gear Advisor
 weights. Check item requirements and special effects when comparing equipment.
 
-**Talent Advisor** provides 75 guide build variants for all nine classes, based on
+**Talent Advisor** provides 76 guide build variants for all nine classes, based on
 [Icy Veins' WoW Forever guides](https://www.icy-veins.com/wow-forever/).
 Open **Talent Advisor** directly from the game's **Talents** screen, from All
 Tools or with `/fs talents`. Choose a build, compare learned talents, plan legal points or save your own

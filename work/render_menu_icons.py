@@ -21,17 +21,10 @@ ICONS = (
 # retain their established meanings on every theme.
 THEMES = (
     ("Legacy", "square", "9aa4b3", "539bcc", "263442", "e8d5ad"),
-    ("Celestial Forge", "octagon", "d9a44e", "40cde5", "173b4d", "f5e1b0"),
-    ("Titanium Signal", "corner", "acbcca", "2cacf2", "213746", "e0eff7"),
-    ("Obsidian Arcana", "octagon", "a879cf", "ac56f6", "292037", "ecd5f5"),
-    ("Verdant Relic", "leaf", "aa8b43", "75ba50", "273d28", "eee3b5"),
-    ("Glacial Prism", "hex", "a9e7f7", "40c5ee", "1f4660", "e4f8fa"),
-    ("Royal Aether", "arch", "e1b46d", "9d66e4", "35214a", "fff0cc"),
-    ("Runestone", "tall", "c0a27d", "61a08c", "403632", "e8d6b5"),
-    ("Astral Glass", "circle", "92c8ef", "329bde", "192c4a", "e0f3fa"),
-    ("Ember Bastion", "shield", "db8756", "ff803b", "4b2622", "ffd5ac"),
-    ("Cartographer", "paper", "93683c", "387e92", "755438", "f5deb3"),
-    ("Azeroth Heritage", "crest", "d0a15a", "438baf", "322625", "eed7a5"),
+    ("Celestial Titan", "octagon", "d9a44e", "40cde5", "173b4d", "f5e1b0"),
+    ("Void Forge", "octagon", "8e849c", "c068ff", "1e1628", "ecd5f5"),
+    ("Emerald Dream", "leaf", "8eb88a", "48e88a", "153020", "e8f7e4"),
+    ("Die-Hard Minimalist", "corner", "607082", "22d3ee", "182029", "e8f5fa"),
 )
 COLS, ROWS, PIXELS = 9, 6, 80
 
