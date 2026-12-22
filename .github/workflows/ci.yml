@@ -35,11 +35,45 @@ jobs:
         run: |
           python work/build_github_release.py --check
           python work/check_release_pipeline.py
-      - name: Run addon checks
-        run: python -u work/check_vendor.py
       - name: Check removed features are gone
         run: python3 work/check_removed_features.py --strict
       - name: Install Lua 5.1 for the talent data check
         run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
       - name: Check talent catalogs and guide builds
         run: lua5.1 work/validate_talents.lua
+
+  tests:
+    name: Addon tests (half ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [A, B]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: python -m pip install -r work/requirements-ci.txt
+      - name: Run addon tests
+        run: python -u work/check_vendor.py --shard ${{ matrix.shard }}
+
+  lint:
+    name: Luacheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install luacheck
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua-check
+      - name: Run luacheck
+        run: luacheck .

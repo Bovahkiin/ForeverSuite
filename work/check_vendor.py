@@ -1577,6 +1577,21 @@ for _cf in _check_files:
     _blocks.append((Path(_cf).stem, _start))
 
 _items = list(checks.items())
+# --shard A|B runs half of the files in its own Lua state, for parallel CI jobs.
+# Files share fixtures, so every file stays with the files it depends on and both
+# halves start with the inline checks. Without --shard every block runs, as before.
+_shards = {'A': ['check_expansion', 'check_trail', 'check_native_chrome',
+                 'check_extensions', 'check_111']}
+_shards['B'] = [Path(f).stem for f in _check_files if Path(f).stem not in _shards['A']]
+if '--shard' in sys.argv:
+    _wanted = {'inline checks', *_shards[sys.argv[sys.argv.index('--shard') + 1]]}
+    _ends = [start for _, start in _blocks[1:]] + [len(_items)]
+    _picked, _new_blocks = [], []
+    for (_label, _start), _end in zip(_blocks, _ends):
+        if _label in _wanted:
+            _new_blocks.append((_label, len(_picked)))
+            _picked += _items[_start:_end]
+    _items, _blocks = _picked, _new_blocks
 _bounds = [start for _, start in _blocks] + [len(_items)]
 for _bi, (_label, _start) in enumerate(_blocks):
     _tb = time.perf_counter()
@@ -1589,7 +1604,7 @@ for _bi, (_label, _start) in enumerate(_blocks):
             raise
     print(f'TIMING: {_label}: {time.perf_counter() - _tb:.2f}s ({_bounds[_bi + 1] - _start} checks)')
 lua.execute('Drain()')
-print(f'PASS: {len(checks)} scenario groups')
+print(f'PASS: {len(_items)} scenario groups')
 
 _t_art = time.perf_counter()
 from PIL import Image

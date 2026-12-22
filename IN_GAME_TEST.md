@@ -1,3 +1,17 @@
+# 1.0.28 release checks
+
+Enable Lua errors first (`/console scriptErrors 1`). Back up `WTF` before step 1.
+
+- [ ] **Theme migration.** With SavedVariables from 1.0.27 on a retired theme, log in. A new theme is selected, nothing is reset, and `/reload` keeps the choice.
+- [ ] **Themes.** Switch through Celestial Titan, Void Forge, Emerald Dream, Die-Hard Minimalist and Legacy from the Control Center. Borders, crests, minimap ring and menu icons update at once, with no green or missing textures.
+- [ ] **Unit frames.** Check Player, Target, Target of Target, Focus and Pet: names, level, health, power, rested icon and combat badge.
+- [ ] **Combat safety.** In combat, change target and focus, summon a pet, join or leave a group, and open the Control Center. No `ADDON_ACTION_BLOCKED`.
+- [ ] **Experience bar.** Gain XP, level up and hover for XP/hr. At max level the watched reputation shows.
+- [ ] **Swing timer.** Off by default. Enable it and test melee, a ranged weapon, weapon swapping and Move Frames. Both bars hide after combat.
+- [ ] **Gathering.** Load a route, draw **Zone route**, toggle **Nodes** and **Minimap**, rotate the minimap and change zone.
+- [ ] **Layout.** Use **Mirror player / target**, apply a Layout Preset and compare the preview with the HUD.
+- [ ] **Talent Advisor.** Select a build and confirm Gear Advisor and tooltips follow it, while a Custom scale is kept.
+
 # 1.0.27 release checks
 
 1. Open **Talent Advisor** (`/fs talents`), select a guide build (e.g. Arms PvE), then open **Gear Advisor** and **Gear Planner**. Confirm Gear Advisor automatically follows the selected build's Icy Veins stat priority weights (and respects Custom scales when manually set).
