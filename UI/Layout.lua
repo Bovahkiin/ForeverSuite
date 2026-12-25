@@ -24,10 +24,12 @@ function L:Register(id,frame,title)
     if FS.modules.ActionBars and FS.modules.ActionBars:IsNativeBar(id) then return end
     if not frame or (self.targets[id] and self.targets[id].frame==frame) then return end
     self.targets[id]={frame=frame,title=title or id,points=FS.HUD:SavePoints(frame),scale=frame:GetScale()}
+    if self:IsFitted(id) then self.fit=nil; self:QueueFit() end
     self.hookedFrames=self.hookedFrames or setmetatable({},{__mode="k"})
     if not self.hookedFrames[frame] then
         self.hookedFrames[frame]=id
         frame:HookScript("OnShow",function() self:QueueApply(self.hookedFrames[frame]) end)
+        self:WatchSize(id,frame)
         hooksecurefunc(frame,"SetPoint",function() if not self.applying then self:QueueApply(self.hookedFrames[frame]) end end)
         if id=="Minimap" then hooksecurefunc(frame,"SetScale",function() if not self.applying then self:QueueApply(self.hookedFrames[frame]) end end) end
     else
@@ -39,7 +41,7 @@ function L:Apply(id)
     if self.applying or InCombatLockdown() or not FS.db then return end
     if self:IsExternallyManaged(id) then return end
     if FS.modules.ActionBars and FS.modules.ActionBars:IsNativeBar(id) then return end
-    local target=self.targets[id]; local saved=self:Placements()[id]
+    local target=self.targets[id]; local saved=self:ScreenPosition(id)
     if not target or not saved then return end
     if (id=="MainMenu" or id=="BagsBar" or id:find("Bar")) and not FS:IsModuleEnabled("ActionBars") then return end
     local f=target.frame
@@ -51,7 +53,7 @@ function L:Apply(id)
     local parent=f:GetParent() or UIParent
     local ratio=parent:GetEffectiveScale()*scale/UIParent:GetEffectiveScale()
     local halfWidth=math.min(UIParent:GetWidth()/2,f:GetWidth()*ratio/2)
-    local halfHeight=math.min(UIParent:GetHeight()/2,f:GetHeight()*ratio/2)
+    local halfHeight=math.min(UIParent:GetHeight()/2,(id=="SwingTimer" and 66 or f:GetHeight())*ratio/2)
     -- The client can report a temporary smaller viewport during startup.
     -- Constrain the visual only; restoring must never rewrite saved positions.
     local centerX=math.max(-UIParent:GetWidth()/2+halfWidth,math.min(UIParent:GetWidth()/2-halfWidth,saved.x))
@@ -73,6 +75,7 @@ function L:Apply(id)
 end
 function L:ConstrainSaved(id)
     if self:IsExternallyManaged(id) then return end
+    if not self.draft and self:IsFitted(id) then return end
     local target=self.targets[id]; local saved=self:Placements()[id]
     if not target or not saved then return end
     local f=target.frame; local parent=f:GetParent() or UIParent
@@ -84,6 +87,7 @@ function L:ConstrainSaved(id)
     saved.y=math.max(halfHeight,math.min(UIParent:GetHeight()-halfHeight,saved.y))
 end
 function L:ApplyAll()
+    self.fit,self.fitSource=nil,nil
     for id in pairs(self.targets) do self:Apply(id) end
     FS.modules.UnitFrames:ApplyPetDefault()
     FS.modules.UnitFrames:ApplyTargetTargetDefault()
@@ -91,6 +95,7 @@ end
 -- Only move our own menu, never the game's meter or protected action bars.
 function L:AvoidMeterOverlap()
     if self.active or self.applying or InCombatLockdown() or not FS.db or not FS:IsModuleEnabled("ActionBars") or not FS.db.actionBars.menu then return end
+    if self:IsFitted("MainMenu") and self:IsFitted("DamageMeter:1") then return end
     local menu=FS.modules.ActionBars.menuRoot
     if not menu or not menu:IsShown() then return end
     local function bounds(f)
@@ -118,7 +123,9 @@ function L:AvoidMeterOverlap()
         end
     end
     if changed then
-        FS.db.layout.frames.MainMenu={x=x+w/2-UIParent:GetWidth()/2,y=y+h/2,scale=menu:GetScale()}
+        local position={x=x+w/2-UIParent:GetWidth()/2,y=y+h/2,scale=menu:GetScale()}
+        FS.db.layout.frames.MainMenu=self:ReferencePosition("MainMenu",position)
+        self.fit=nil
         self:Apply("MainMenu")
     end
 end
@@ -206,6 +213,8 @@ function L:CreateGrid()
     f.sameHeight=H:Button(toolbar,"Align to same height",12,-150,234,function() self:AlignSelected("height") end)
     f.leftEdges=H:Button(toolbar,"Align left edges",262,-150,234,function() self:AlignSelected("left") end)
     f.mirror=H:Button(toolbar,"Mirror player / target",512,-150,234,function() self:AlignSelected("mirror") end)
+    self:CreateStudioControls()
+    self:CreatePairControls(f)
     f:Hide(); UISpecialFrames[#UISpecialFrames+1]="ForeverSuiteMoveFrames"
     f:SetScript("OnHide",function() if self.active then self:Stop() end end)
 end
@@ -220,7 +229,17 @@ function L:UpdateToolbar()
     y=y+height+10
     if f.actionBars then
         f.actionBars:ClearAllPoints(); f.actionBars:SetPoint("TOPLEFT",12,-y)
-        y=y+FS.HUD:FitButton(f.actionBars,2)+10
+        height=FS.HUD:FitButton(f.actionBars,2)
+        for i,b in ipairs(f.modes) do
+            b:ClearAllPoints(); b:SetPoint("TOPLEFT",242+(i-1)*128,-y)
+            height=math.max(height,FS.HUD:FitButton(b,2))
+        end
+        y=y+height+10
+        if self.studioMode then
+            f.warning:ClearAllPoints(); f.warning:SetPoint("TOPLEFT",12,-y)
+            local _,size=f.warning:GetFont()
+            f.warning:SetHeight((size or 14)+8); y=y+(size or 14)+14
+        end
     end
     f.selection:ClearAllPoints(); f.selection:SetPoint("TOPLEFT",12,-y)
     y=y+FS.HUD:TextHeight(f.selection,736,2)+10
@@ -238,8 +257,9 @@ function L:UpdateToolbar()
         b:SetEnabled(b==f.mirror and canMirror or (not not canAlign))
         height=math.max(height,FS.HUD:FitButton(b,2))
     end
-    f.toolbar:SetHeight(y+height+12)
+    f.toolbar:SetHeight(self:PairControls(y+height+8,canAlign))
     f.toolbar:SetScale(math.min(1,(UIParent:GetWidth()-24)/760,(UIParent:GetHeight()-40)/f.toolbar:GetHeight()))
+    self:UpdateStudio()
 end
 function L:Select(id,asReference)
     if not self.active or not self.targets[id] or self:IsExternallyManaged(id) then return end
@@ -294,18 +314,20 @@ function L:AlignSelected(action)
             if not FS.Tools:Number(x) or not FS.Tools:Number(y) then return false end
             centerX,centerY,scale=x*ratio-UIParent:GetWidth()/2,y*ratio,f:GetScale()
         end
+        self.draftLinks[otherId]=nil
         self.draft[otherId]={x=-centerX,y=centerY,scale=scale}
-        self:ConstrainSaved(otherId); self:Apply(otherId)
+        self:ConstrainSaved(otherId); self:Apply(otherId); self:FollowLinks()
         local otherHandle=self.handles[otherId]
         if otherHandle then
             otherHandle:ClearAllPoints(); otherHandle:SetPoint("CENTER",other.frame,"CENTER")
             otherHandle.caption:SetText(other.title.."  "..math.floor(other.frame:GetScale()*100+.5).."%")
         end
         FS:Print("Mirrored "..other.title.." to match "..target.title..".")
+        self:UpdateStudio()
         return true
     end
     if action=="restore" then
-        self.draft[id]=nil
+        self:Detach(id); self.draft[id]=nil
         self:RestoreTarget(id)
     else
         local usesReference=action=="height" or action=="left"
@@ -333,17 +355,24 @@ function L:AlignSelected(action)
                 placement.y=py*anchorRatio-anchor.frame:GetHeight()*anchorRatio/2-f:GetHeight()*ratio/2-10
             end
         end
+        self.draftLinks[id]=nil
         self.draft[id]=placement
         self:ConstrainSaved(id); self:Apply(id)
     end
+    self:FollowLinks()
     local handle=self.handles[id]
     handle:ClearAllPoints(); handle:SetPoint("CENTER",f,"CENTER")
     handle.caption:SetText(target.title.."  "..math.floor(f:GetScale()*100+.5).."%")
+    self:UpdateStudio()
     return true
 end
 function L:Checkpoint()
     self.draft={}
-    for id,v in pairs(FS.db.layout.frames) do self.draft[id]={x=v.x,y=v.y,scale=v.scale} end
+    for id in pairs(FS.db.layout.frames) do
+        local v=self:IsFitted(id) and self:ScreenFrames()[id] or FS.db.layout.frames[id]
+        self.draft[id]={x=v.x,y=v.y,scale=v.scale}
+    end
+    self.draftLinks=self:CopyLinks(FS.db.layout.links,self.draft)
     self.draftSnap=FS.db.layout.snap
     self.beforeVisual={}
 end
@@ -381,7 +410,16 @@ function L:SaveChanges(close)
         if h.dragging then h.dragging=false; h:StopMovingOrSizing(); self:Save(id,h) end
         stopHandleUpdates(h)
     end
-    FS.db.layout.frames=self.draft
+    local saved={}
+    for id,p in pairs(self.draft) do
+        local old=self:IsFitted(id) and self:ScreenFrames()[id]
+        if old and p.x==old.x and p.y==old.y and p.scale==old.scale then
+            saved[id]=FS.db.layout.frames[id]
+        else saved[id]=self:ReferencePosition(id,p) end
+    end
+    FS.db.layout.links=self:CopyLinks(self.draftLinks,saved)
+    FS.db.layout.frames=saved
+    self.fit=nil
     FS.db.layout.snap=self.draftSnap
     FS.modules.Profiles:PersistCurrent(); self:Checkpoint()
     FS:Print("Layout saved to profile "..FS.db.profiles.current..".")
@@ -404,14 +442,26 @@ function L:Save(id,handle,scale,dragging)
     end
     local positions=self:Placements()
     scale=scale or f:GetScale()
-    local current=positions[id]
+    local current=self:ScreenPosition(id)
     if dragging and current and current.x==x and current.y==y and current.scale==scale then return end
-    positions[id]={x=x,y=y,scale=scale}
+    local pos={x=x,y=y,scale=scale}
+    if dragging and handle.dragging and self.draftLinks and self.draftLinks[id] then
+        self.draftLinks[id]=nil
+        self:UpdateToolbar()
+    end
+    if not self.draft and FS.db.layout.links then FS.db.layout.links[id]=nil end
+    positions[id]=self.draft and pos or self:ReferencePosition(id,pos)
+    if not self.draft and self:IsFitted(id) then
+        self.fit=nil
+        self:QueueFit()
+    end
     self:ConstrainSaved(id)
     self:Apply(id)
+    self:FollowLinks()
     -- Directly dragged windows already have their UIParent anchor from Apply.
     -- Only a separate Layout Studio handle should follow the target frame.
     if not dragging and handle~=f then handle:ClearAllPoints(); handle:SetPoint("CENTER",f,"CENTER") end
+    self:UpdateStudio(dragging)
 end
 function L:Resize(id,handle)
     local start=handle.resizeStart
@@ -425,7 +475,10 @@ function L:Resize(id,handle)
     self.draft[id]={x=start.centerX,y=start.centerY,scale=scale}
     self:ConstrainSaved(id)
     self:Apply(id)
+    self:FollowLinks()
+    if id=="SwingTimer" then handle:SetSize(240*scale,66*scale) end
     handle.caption:SetText(self.targets[id].title.."  "..math.floor(scale*100+.5).."%")
+    self:UpdateStudio(true)
 end
 function L:Start()
     if InCombatLockdown() then FS:Print("Leave combat to move frames."); return end
@@ -437,12 +490,14 @@ function L:Start()
     self.overlay.selection:SetText("Left-click a frame to select it. Right-click another frame as a reference.")
     FS:CloseSettingsScreens()
     if FS.window then FS.window:Hide() end
-    self.active=true; self.overlay.toolbarHint:SetText("LAYOUT STUDIO  |  Drag to move or resize. Save to keep the preview."); self.overlay:Show(); self:UpdateToolbar()
+    self.active=true; self.overlay.toolbarHint:SetText(FS:Tr("STUDIO_HINT")); self.overlay:Show(); self:UpdateToolbar()
+    FS.modules.Combat:SetSwingPreview(true)
     for id,target in pairs(self.targets) do
         if not self:IsExternallyManaged(id) then
             local h=self.handles[id]
             if not h then
                 h=CreateFrame("Frame",nil,self.overlay,"BackdropTemplate"); FS.HUD:Skin(h); self.handles[id]=h
+                h:SetFrameLevel(self.overlay:GetFrameLevel()+3)
                 h:SetSize(160,36); h:SetMovable(true); h:EnableMouse(true); h:EnableMouseWheel(true); h:RegisterForDrag("LeftButton"); h:SetClampedToScreen(true)
                 h.caption=FS.HUD:Label(h,target.title,8,-10,124)
                 h.resize=CreateFrame("Button",nil,h,"BackdropTemplate"); FS.HUD:Skin(h.resize)
@@ -460,6 +515,7 @@ function L:Start()
                 local function finish()
                     self:Resize(id,h); h.resizeStart=nil
                     h.resize:SetScript("OnUpdate",nil)
+                    self:UpdateStudio()
                 end
                 h.resize:SetScript("OnMouseDown",function(_,button) if button=="LeftButton" then begin() end end)
                 h.resize:SetScript("OnDragStart",begin)
@@ -490,15 +546,24 @@ function L:Start()
             if (target.frame:GetWidth() or 0) < 120 then h:SetPoint("BOTTOM",target.frame,"TOP",0,2) else h:SetPoint("CENTER",target.frame,"CENTER") end
             -- Hidden windows and the target frame still have movable handles.
             h.caption:SetText(target.title.."  "..math.floor(target.frame:GetScale()*100+.5).."%")
+            if id=="SwingTimer" then
+                h:SetSize(240*target.frame:GetScale(),66*target.frame:GetScale())
+                h:SetBackdropColor(0,0,0,0)
+                h.caption:ClearAllPoints(); h.caption:SetPoint("BOTTOM",h,"TOP",0,3)
+                h.resize:ClearAllPoints(); h.resize:SetPoint("TOPLEFT",h,"TOPRIGHT",2,0)
+            end
             h:SetBackdropBorderColor(.12,.72,.86,1)
             h:Show()
         end
     end
+    self.overlay.modes[1]:SetEnabled(false)
 end
 function L:Stop()
     if not self.active then return end
     self.active=false
-    self.draft=nil
+    FS.modules.Combat:SetSwingPreview(false)
+    self:ClearStudio()
+    self.draft=nil; self.draftLinks=nil
     for _,h in pairs(self.handles) do
         h.dragging=false; h.resizeStart=nil; stopHandleUpdates(h); h:StopMovingOrSizing(); h:Hide()
     end
@@ -526,7 +591,7 @@ end
 function L:Reset()
     if InCombatLockdown() or not self.active then return end
     local previous=self.draft
-    self.draft={}
+    self.draft={}; self.draftLinks={}
     if self:IsExternallyManaged("WorldMapFrame") then self.draft.WorldMapFrame=previous.WorldMapFrame end
     self.applying=true
     local ok,err=pcall(function()
@@ -552,23 +617,26 @@ function L:Reset()
             handle.caption:SetText(target.title.."  "..math.floor(target.frame:GetScale()*100+.5).."%")
         end
     end
+    self:UpdateStudio()
 end
 function L:Normalize()
     local V=FS.modules.Vendor
+    self.fit,self.fitSource=nil,nil
+    FS.db.layout.viewport=self:SourceViewport(FS.db.layout)
     for id,p in pairs(FS.db.layout.frames) do
         if type(p)~="table" or not V:ValidNumber(p.x,-10000,10000) or not V:ValidNumber(p.y,0,10000) then FS.db.layout.frames[id]=nil
         else p.scale=V:ValidNumber(p.scale,0.6,1.4) or 1 end
     end
+    FS.db.layout.links=self:CopyLinks(FS.db.layout.links,FS.db.layout.frames)
 end
 local events=CreateFrame("Frame")
 FS:RegisterClientEvent(events,"PLAYER_REGEN_DISABLED"); FS:RegisterClientEvent(events,"PLAYER_REGEN_ENABLED")
 FS:RegisterClientEvent(events,"PLAYER_ENTERING_WORLD")
 FS:RegisterClientEvent(events,"DISPLAY_SIZE_CHANGED"); FS:RegisterClientEvent(events,"UI_SCALE_CHANGED")
+FS:RegisterClientEvent(events,"EDIT_MODE_LAYOUTS_UPDATED")
 events:SetScript("OnEvent",function(_,event)
     if event=="PLAYER_REGEN_DISABLED" then L:Stop()
-    elseif event=="PLAYER_ENTERING_WORLD" or event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" then
-        if not L.viewportPending then
-            L.viewportPending=true; C_Timer.After(0,function() L.viewportPending=false; L:ApplyAll() end)
-        end
+    elseif event=="PLAYER_ENTERING_WORLD" or event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" or event=="EDIT_MODE_LAYOUTS_UPDATED" then
+        L:QueueFit()
     elseif not L:RestorePreview() then L:ApplyAll() end
 end)

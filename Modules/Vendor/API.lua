@@ -32,7 +32,7 @@ function V:ItemName(id)
     local name, link = C_Item.GetItemInfo(id)
     if not self:IsSecret(name) and name then return name, link end
     self:RequestItemData(id)
-    return "Item #" .. id
+    return FS.L.M_VENDOR_ITEM .. id
 end
 
 function V:RequestItemData(id)
@@ -58,7 +58,7 @@ function V:ReadItem(bag, slot)
     }
     if self:IsSecret(name) or self:IsSecret(price) or self:IsSecret(quality) or self:IsSecret(classID)
         or self:IsSecret(maxStack) or self:IsSecret(icon) or self:IsSecret(link) or not name or not price or quality == nil then
-        item.name = "Item #" .. item.id
+        item.name = FS.L.M_VENDOR_ITEM .. item.id
         item.pending = true
         self:RequestItemData(item.id)
         return item

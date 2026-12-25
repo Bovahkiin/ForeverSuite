@@ -2,12 +2,12 @@ local _, FS = ...
 local A,H = FS.modules.ActionBars,FS.HUD
 A.menuButtons = {}; A.menuArt = {}
 local entries = {
-    {"CharacterMicroButton","Character","Character Info"},{"ProfessionMicroButton","Professions","Professions"},{"PlayerSpellsMicroButton","Spells","Spellbook"},
+    {"CharacterMicroButton","Character",FS.L.M_ACTIONBARS_CHARACTER_INFO},{"ProfessionMicroButton","Professions","Professions"},{"PlayerSpellsMicroButton","Spells","Spellbook"},
     {"SpellbookMicroButton","Spells","Spellbook"},{"TalentMicroButton","Talents","Talents"},{"AchievementMicroButton","Achievements","Achievements"},
-    {"LegacyMicroButton","Legacy","Legacy"},{"QuestLogMicroButton","Quests","Quest Log"},{"HousingMicroButton","Housing","Housing"},
-    {"GuildMicroButton","Guild","Guild"},{"SocialsMicroButton","Social","Social"},{"LFDMicroButton","Groups","Group Finder"},{"PvPMicroButton","PVP","PvP"},
-    {"CollectionsMicroButton","Collections","Collections"},{"EJMicroButton","Guide","Adventure Guide"},{"WorldMapMicroButton","Map","World Map"},
-    {"StoreMicroButton","Store","Shop"},{"HelpMicroButton","Help","Help"},{"MainMenuMicroButton","Menu","Game Menu"},
+    {"LegacyMicroButton","Legacy","Legacy"},{"QuestLogMicroButton","Quests",FS.L.M_ACTIONBARS_QUEST_LOG},{"HousingMicroButton","Housing","Housing"},
+    {"GuildMicroButton","Guild","Guild"},{"SocialsMicroButton","Social","Social"},{"LFDMicroButton","Groups",FS.L.M_ACTIONBARS_GROUP_FINDER},{"PvPMicroButton","PVP","PvP"},
+    {"CollectionsMicroButton","Collections","Collections"},{"EJMicroButton","Guide",FS.L.M_ACTIONBARS_ADVENTURE_GUIDE},{"WorldMapMicroButton","Map",FS.L.M_ACTIONBARS_WORLD_MAP},
+    {"StoreMicroButton","Store","Shop"},{"HelpMicroButton","Help","Help"},{"MainMenuMicroButton","Menu",FS.L.M_ACTIONBARS_GAME_MENU},
 }
 function A:QueueMenuWork(saved,art)
     if art then saved.artDirty=true else saved.layoutDirty=true end

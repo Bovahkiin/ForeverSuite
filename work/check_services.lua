@@ -615,14 +615,256 @@ for _,size in ipairs({{1280,720},{1920,1080},{3440,1440},{640,360}}) do
 end
 assert(not P:Plan('invalid',1920,1080) and not P:Plan('Layout 1',0,0))
 
+-- TEST: Minimal keeps the playfield clear and previews a single group at the shared position
+ResetTest(); local FS=ForeverSuite; local P=FS.LayoutPresets
+local preview=P:CreatePreview(UIParent); preview:Show()
+for _,size in ipairs({{1280,720},{1600,900},{1920,1080},{3440,1440}}) do
+    local w,h=size[1],size[2]
+    local frames=P:Plan('Minimal',w,h).frames
+    for _,id in ipairs({'Unit:player','Unit:target','Unit:pet','Unit:targettarget','Unit:focus'}) do
+        local p=frames[id]
+        assert(p.y+33*p.scale<h*.28 and math.abs(p.x)-135*p.scale>=w*.15,id)
+    end
+    for _,id in ipairs({'UnitGroup:party','UnitGroup:raid','LootFeed'}) do assert(frames[id].x<-.35*w) end
+    for _,id in ipairs({'Minimap','Clock','Waypoint','BuffReminder','QuestTracker'}) do assert(frames[id].x>.35*w) end
+    assert(frames.Minimap.y-124*frames.Minimap.scale>frames.Clock.y+15*frames.Clock.scale)
+    assert(frames.BuffReminder.y-27*frames.BuffReminder.scale>frames.QuestTracker.y+240*frames.QuestTracker.scale)
+end
+P:Preview(preview,'Minimal',1)
+assert(preview.parts['UnitGroup:raid'].frame:IsShown() and not preview.parts['UnitGroup:party'].frame:IsShown())
+local saved=P:Plan('Minimal',1600,900).frames
+assert(P:PreviewSettings(preview,{layout={frames=saved}}))
+assert(preview.parts.BuffReminder.frame:IsShown() and not preview.parts['UnitGroup:party'].frame:IsShown())
+P:Preview(preview,'Compact',1)
+assert(preview.parts['UnitGroup:party'].frame:IsShown() and not preview.parts.BuffReminder.frame:IsShown())
+
+-- TEST: Layout Studio simulates four allies or forty raid members and clears previews on combat
+ResetTest(); local FS=ForeverSuite; local L=FS.Layout
+L:Start()
+local o=L.overlay
+assert(o.modes[1] and not o.modes[1]:IsEnabled())
+o.modes[2]:Click()
+assert(L.studioMode=='solo' and o.samples['Unit:player']:IsShown() and o.warning:IsShown())
+assert(not L.handles['UnitGroup:party']:IsShown() and not L.handles['UnitGroup:raid']:IsShown())
+o.modes[3]:Click()
+assert(L.studioMode=='party' and o.samples['UnitGroup:party']:IsShown() and #o.samples['UnitGroup:party'].cells==4)
+o.modes[4]:Click()
+assert(L.studioMode=='raid' and not o.samples['UnitGroup:party']:IsShown())
+assert(o.samples['UnitGroup:raid']:IsShown() and #o.samples['UnitGroup:raid'].cells==40)
+L.draft['Unit:player']={x=10,y=310,scale=1}
+L.draft['Unit:target']={x=12,y=310,scale=1}
+L:UpdateStudio(); assert(L.overlapCount>0)
+o.modes[1]:Click()
+assert(not L.studioMode and not o.warning:IsShown() and not o.samples['UnitGroup:raid']:IsShown())
+assert(L.handles['UnitGroup:party']:IsShown() and L.handles['UnitGroup:raid']:IsShown())
+o.modes[4]:Click(); TEST.combat=true; L:Stop()
+assert(not L.studioMode and not o.samples['UnitGroup:raid']:IsShown())
+TEST.combat=false; L:RestorePreview()
+assert(not FS.db.layout.frames['Unit:player'])
+
+-- TEST: Automatic profiles prioritize specialization and defer changes during combat editing and vendor actions
+ResetTest(); local FS=ForeverSuite; local P=FS.modules.Profiles; FS.Extensions:Normalize()
+local old={IsInInstance,IsInRaid,IsInGroup,GetSpecialization,GetSpecializationInfo,C_SpecializationInfo}
+local spec,kind,raid,party=1,'none',false,false
+IsInInstance=function() return kind~='none',kind end
+IsInRaid=function() return raid end;IsInGroup=function() return party end
+C_SpecializationInfo=nil;GetSpecialization=function() return spec end
+GetSpecializationInfo=function(i) return 60+i,i==1 and 'Arcane' or 'Frost' end
+P:Save('Raid');P:Save('Dungeon');P:Save('Frost');P:Save('Default')
+FS:ShowWorkspacePage('profiles');local bar=P.bar
+bar.switch:Click();local panel=bar.rules;assert(panel:IsShown())
+P.selected='Raid'; panel.rows[4]:Click()
+P.selected='Dungeon'; panel.rows[3]:Click()
+panel.scope:Click()
+P.selected='Frost';panel.rows[4]:Click()
+local r=P:SwitchRules()
+assert(not r.enabled and r.assign.raid=='Raid' and r.assign['spec-61/raid']=='Frost')
+panel.enable:Click();Drain()
+assert(r.enabled and FS.db.profiles.current=='Default')
+local function event(key,unit) P.switchEvents:GetScript('OnEvent')(P.switchEvents,key,unit);Drain() end
+local backups=#FS.db.profiles.backups
+kind='raid';spec=2;event('PLAYER_ENTERING_WORLD')
+assert(#FS.db.profiles.backups==backups and not P:Snapshot().profiles)
+assert(not P:Export():find('spec-61/raid',1,true))
+assert(FS.db.profiles.current=='Raid')
+spec=1;event('PLAYER_SPECIALIZATION_CHANGED','player')
+assert(FS.db.profiles.current=='Frost')
+kind='none';event('PLAYER_ENTERING_WORLD')
+assert(FS.db.profiles.current=='Default')
+kind='party';TEST.combat=true;event('PLAYER_ENTERING_WORLD')
+assert(FS.db.profiles.current=='Default' and P.switchPending)
+kind='raid';TEST.combat=false;event('PLAYER_REGEN_ENABLED')
+assert(FS.db.profiles.current=='Frost')
+assert(P:Load('Default'));event('GROUP_ROSTER_UPDATE')
+assert(FS.db.profiles.current=='Default')
+panel.lock:Click();kind='party';event('PLAYER_ENTERING_WORLD')
+assert(FS.db.profiles.current=='Default')
+panel.lock:Click();Drain()
+assert(FS.db.profiles.current=='Dungeon')
+FS.Layout:Start();kind='raid';event('PLAYER_ENTERING_WORLD')
+assert(P.switchPending and FS.Layout.active and FS.db.profiles.current=='Dungeon')
+FS.Layout:Stop(); P.switchEvents:GetScript('OnUpdate')(P.switchEvents,.6)
+assert(not P.switchPending and FS.db.profiles.current=='Frost')
+FS.modules.Vendor.busy=true; kind='party';event('ZONE_CHANGED_NEW_AREA')
+assert(P.switchPending and FS.db.profiles.current=='Frost')
+FS.modules.Vendor.busy=false;P.switchEvents:GetScript('OnUpdate')(P.switchEvents,.6)
+assert(FS.db.profiles.current=='Dungeon' and not P.switchEvents:GetScript('OnUpdate'))
+panel.enable:Click();Drain();kind='raid';event('PLAYER_ENTERING_WORLD')
+assert(FS.db.profiles.current=='Dungeon' and not P:SwitchRules().enabled)
+IsInInstance,IsInRaid,IsInGroup,GetSpecialization,GetSpecializationInfo,C_SpecializationInfo=unpack(old,1,6)
+panel:Hide();FS.window:Hide()
+
+-- TEST: Profile rules stay per character and respect login assignments locks and missing profiles
+ResetTest(); local FS=ForeverSuite; local P=FS.modules.Profiles; FS.Extensions:Normalize()
+local name=TEST.units.player.name
+P:Save('Home'); P:Save('Team'); P:Save('Default')
+local original={IsInInstance,IsInRaid,IsInGroup,C_SpecializationInfo,GetSpecialization,GetActiveTalentGroup}
+IsInInstance=function() return false,'none' end;IsInGroup=function() return true end;IsInRaid=function() return false end
+C_SpecializationInfo={GetActiveSpecGroup=function() return 2 end};GetSpecialization=nil
+local activity,spec=P:SwitchContext(); assert(activity=='party' and spec=='group-2')
+FS.db.profiles.characters[FS.Extensions:CharacterKey()]='Home'
+local r=P:SwitchRules(true);r.enabled=true;r.assign['group-2/party']='Team'
+P:StartSwitching();Drain();assert(FS.db.profiles.current=='Team')
+IsInGroup=function() return false end;P:QueueSwitch();Drain()
+assert(FS.db.profiles.current=='Home')
+r.locked='Team';P:StartSwitching();Drain()
+assert(FS.db.profiles.current=='Team')
+TEST.units.player.name='DifferentCharacter'
+assert(not P:SwitchRules());TEST.units.player.name=name
+r.locked='Missing';r.assign.solo='Missing'
+P:StartSwitching();Drain()
+assert(not r.locked and FS.db.profiles.current=='Home')
+IsInInstance,IsInRaid,IsInGroup,C_SpecializationInfo,GetSpecialization,GetActiveTalentGroup=unpack(original,1,6)
+
+-- TEST: Shared HUDs use logical UI dimensions and preserve the original canvas on re-export
+ResetTest(); local FS=ForeverSuite; local L,P=FS.Layout,FS.modules.Profiles
+local w,h=UIParent:GetWidth(),UIParent:GetHeight()
+UIParent:SetSize(1600,900)
+local f=FS.db.layout.frames
+f.MainMenu={x=555,y=26,scale=.75}; f.BagsBar={x=190,y=26,scale=.75}
+f.Chat={x=-621,y=108,scale=.75}; f['DamageMeter:1']={x=642,y=121,scale=.6875}
+f['UnitGroup:raid']={x=-588,y=692,scale=.6875}
+local code=assert(P:PreparePublicPreset('Responsive','1.0'))
+local data=assert(P:PreviewCommunityImport(code))
+assert(data.layout.viewport.width==1600 and data.layout.viewport.height==900)
+local parsed=FS.Extensions:Decode(code)
+parsed.settings.layout.viewport={width=0,height=900}
+assert(not P:PreviewCommunityImport(FS.Extensions:Encode(parsed)))
+parsed.settings.layout.viewport={width=1600,height=900,unrelated='unexpected'}
+assert(not P:PreviewCommunityImport(FS.Extensions:Encode(parsed)))
+parsed.settings.layout.viewport=nil
+local legacy=assert(P:PreviewCommunityImport(FS.Extensions:Encode(parsed)))
+FS.db.layout=P:MergePublicLayout(legacy.layout,FS.db.layout)
+assert(FS.db.layout.viewport.width==1600)
+UIParent:SetSize(1280,720)
+local reshare=assert(P:PreparePublicPreset('Responsive','1.1'))
+local shared=assert(P:PreviewCommunityImport(reshare))
+assert(shared.layout.viewport.width==1600 and shared.layout.frames.Chat.x==-621)
+UIParent:SetSize(w,h)
+
+-- TEST: Responsive layouts avoid visible bars and resized panels without scaling private windows
+ResetTest(); local FS=ForeverSuite; local L=FS.Layout
+local oldTargets,oldBar=L.targets,MainActionBar
+local oldWidth,oldHeight=UIParent:GetWidth(),UIParent:GetHeight()
+L.targets={}
+local frames={Private={x=40,y=125,scale=1}}
+local sizes={MainMenu={610,36,555,26,.75},BagsBar={320,42,190,26,.75},Chat={440,210,-621,108,.75},
+    ['DamageMeter:1']={440,200,642,121,.6875},['Unit:player']={270,66,-340,153,.6875},
+    ['Unit:target']={270,66,340,153,.6875},QuestTracker={308,480,684,390,.625},
+    Minimap={220,248,684,798,.625},Clock={92,32,684,696,.75}}
+for id,box in pairs(sizes) do
+    frames[id]={x=box[3],y=box[4],scale=box[5]}
+    local f=CreateFrame('Frame',nil,UIParent); f:SetSize(box[1],box[2]); L:Register(id,f,id)
+end
+MainActionBar=CreateFrame('Frame',nil,UIParent); MainActionBar:Show()
+MainActionBar.GetRect=function() return UIParent:GetWidth()/2-250,52,500,130 end
+FS.db.layout={frames=frames,viewport={width=1600,height=900},snap=false}
+local event
+for frame,events in pairs(FS.client.frameEvents) do
+    if events.UI_SCALE_CHANGED and events.DISPLAY_SIZE_CHANGED and events.EDIT_MODE_LAYOUTS_UPDATED then event=frame:GetScript('OnEvent') end
+end
+assert(event)
+for _,size in ipairs({{1280,720},{1600,900},{1920,1080},{3440,1440},{1024,768},{3840,2160}}) do
+    local w,h=size[1],size[2]
+    UIParent:SetSize(w,h)
+    event(nil,'DISPLAY_SIZE_CHANGED'); event(nil,'UI_SCALE_CHANGED'); Drain()
+    local fitted=L:ScreenFrames(); assert(fitted==L:ScreenFrames() and fitted.Private==frames.Private)
+    local used={bar={x=0,y=117,w=250,h=65}}
+    for id,box in pairs(sizes) do
+        local f=L.targets[id].frame; local _,_,_,px,py=f:GetPoint()
+        local scale=f:GetScale()
+        local x,y,hw,hh=px*scale,py*scale,box[1]*scale/2,box[2]*scale/2
+        assert(math.abs(x)+hw<=w/2+.001 and y>=hh-.001 and y+hh<=h+.001,id)
+        for key,b in pairs(used) do
+            assert(math.abs(x-b.x)>=hw+b.w-.001 or math.abs(y-b.y)>=hh+b.h-.001,id..' overlaps '..key)
+        end
+        used[id]={x=x,y=y,w=hw,h=hh}
+    end
+    assert(used.Chat.x<0 and used.MainMenu.x>0 and used['DamageMeter:1'].y>used.MainMenu.y)
+    assert(frames.MainMenu.x==555 and frames.MainMenu.scale==.75 and frames.Chat.y==108)
+end
+local menu=L.targets.MainMenu.frame; local previous=menu:GetScale()
+TEST.combat=true; UIParent:SetSize(1280,720); event(nil,'UI_SCALE_CHANGED'); Drain()
+assert(menu:GetScale()==previous)
+TEST.combat=false; event(nil,'PLAYER_REGEN_ENABLED'); Drain()
+assert(math.abs(menu:GetScale()-.6)<.001)
+local ref=L:ReferencePosition('MainMenu',L:ScreenPosition('MainMenu'))
+assert(math.abs(ref.x-555)<.001 and math.abs(ref.scale-.75)<.001)
+local meter=L.targets['DamageMeter:1'].frame
+meter:SetSize(410,300); meter.scripts.OnSizeChanged(meter); Drain()
+local m=L:ScreenPosition('DamageMeter:1')
+assert(m.y-150*m.scale>=L:ScreenPosition('MainMenu').y+18*menu:GetScale())
+L.targets=oldTargets; MainActionBar=oldBar; UIParent:SetSize(oldWidth,oldHeight)
+
+-- TEST: Move Frames saves edits in the original UI units without baking in a smaller screen
+ResetTest(); local FS=ForeverSuite; local L=FS.Layout
+local w,h=UIParent:GetWidth(),UIParent:GetHeight()
+UIParent:SetSize(1280,720)
+local layout=FS.db.layout
+layout.viewport={width=1600,height=900}
+layout.frames.Clock={x=590,y=690,scale=.875}
+layout.frames.Waypoint={x=0,y=750,scale=1}
+L:ApplyAll(); L:Start()
+assert(math.abs(L:Placements().Clock.x-472)<.001)
+L:Placements().Clock={x=400,y=480,scale=.8}
+assert(L:SaveChanges(false)); L:Stop()
+assert(math.abs(layout.frames.Clock.x-500)<.001 and math.abs(layout.frames.Clock.y-600)<.001)
+assert(layout.frames.Waypoint.y==750 and layout.frames.Waypoint.scale==1)
+UIParent:SetSize(1600,900); L:ApplyAll()
+assert(math.abs(L:ScreenPosition('Clock').x-500)<.001 and math.abs(L:ScreenPosition('Clock').scale-1)<.001)
+UIParent:SetSize(w,h)
+
+-- TEST: Presets put the menu and primary meter on the right, with chat in the lower left
+ResetTest(); local FS=ForeverSuite; local P=FS.LayoutPresets
+local old=DamageMeterSessionWindow1
+local meter=CreateFrame('Frame',nil,UIParent); meter:SetSize(400,180); DamageMeterSessionWindow1=meter
+FS.Style:Meter(); assert(FS.Layout.targets['DamageMeter:1'].frame==meter)
+for _,size in ipairs({{1280,720},{1600,900},{1920,1080},{3440,1440}}) do
+    for _,name in ipairs(P.names) do
+        if name~='Keep current' then
+            local w,h=size[1],size[2]
+            local plan=P:Plan(name,w,h); local frames=plan.frames
+            local menu,chat,m=frames.MainMenu,plan.native.ChatFrame1,frames['DamageMeter:1']
+            assert(menu.x>0 and frames.BagsBar.x<menu.x and menu.y<h*.08)
+            assert(chat.x<0 and chat.y<h*.25)
+            assert(m.x>0 and m.x+200*m.scale<w/2 and m.y-90*m.scale>=menu.y+18*menu.scale+12-.001)
+            assert(plan.native.DamageMeterSessionWindow1.y==m.y and not frames.DamageMeter)
+        end
+    end
+end
+meter:Hide(); DamageMeterSessionWindow1=old
+
 -- TEST: Game layout creation uses copied public data and never writes native frame anchors or runtime flags
 function NativeLayoutFixture()
     local FS=ForeverSuite; local old={api=C_EditMode,presets=EditModePresetLayoutManager,enum=Enum,constants=Constants,frames={}}
     Enum=Enum or {}; old.types=Enum.EditModeLayoutType; Enum.EditModeLayoutType={Preset=0,Account=1,Character=2}
     Constants=Constants or {}; old.limits=Constants.EditModeConsts; Constants.EditModeConsts={EditModeMaxLayoutsPerType=5}
     local systems={}; local names={'MainActionBar','MultiBarBottomLeft','MultiBarBottomRight','PetActionBar','ChatFrame1'}
+    local targets,mocks={},{}
+    for id,target in pairs(FS.Layout.targets) do targets[id]=target end
     for i,name in ipairs(names) do
         old.frames[name]=_G[name] or false; local f=CreateFrame('Frame',nil,UIParent); _G[name]=f
+        mocks[f]=true
         f.system=0; f.systemIndex=i; f.systemInfo={untouched=true}; f.SetPoint=function() error('Native anchor write') end
         systems[#systems+1]={system=0,systemIndex=i,settings={{setting=1,value=100}},isInDefaultPosition=true,anchorInfo={point='CENTER',relativeTo='UIParent',relativePoint='CENTER',offsetX=0,offsetY=0}}
     end
@@ -634,13 +876,19 @@ function NativeLayoutFixture()
     function state.restore()
         C_EditMode=old.api; EditModePresetLayoutManager=old.presets
         Enum.EditModeLayoutType=old.types; Enum=old.enum; Constants.EditModeConsts=old.limits; Constants=old.constants
+        -- Later profile tests must not apply saved positions to retired test frames.
+        for id,target in pairs(FS.Layout.targets) do
+            if mocks[target.frame] then FS.Layout.targets[id]=targets[id] end
+        end
         for name,f in pairs(old.frames) do _G[name]=f or nil end
     end
     return state
 end
 ResetTest(); local FS=ForeverSuite; local P=FS.LayoutPresets; local state=NativeLayoutFixture()
+FS.db.layout.frames.Chat={x=100,y=540,scale=.8}
 local plan,reason=P:Prepare('Layout 1',true); assert(plan,reason); assert(state.saves==0 and #state.data.layouts==1 and state.preset.systems[1].isInDefaultPosition)
 assert(P:Commit('Layout 1',plan) and state.saves==1 and state.active==3)
+assert(not FS.db.layout.frames.Chat and FS.db.layout.previousPreset.frames.Chat.y==540)
 assert(state.saved.layouts[2].layoutName=='Personal' and state.saved.layouts[3].layoutName=='ForeverSuite Layout 1')
 assert(not state.saved.layouts[3].systems[1].isInDefaultPosition and MainActionBar.systemInfo.untouched)
 assert(state.preset.systems[1].anchorInfo.relativePoint=='CENTER'); state.restore()
@@ -691,6 +939,42 @@ FS.firstInstallation=true; I.hasOpenedSetup=nil; FS.db.layout.frames.MainMenu={x
 I:Show(); assert(I.draft.layout=='Layout 1')
 FS.db.layout.frames['Unit:player']={x=-200,y=300,scale=1}; I:Show(); assert(I.draft.layout=='Keep current')
 FS.firstInstallation=oldFresh; I.hasOpenedSetup=oldOpened; I.window:Hide()
+
+-- TEST: Quick Links open live tools and respect disabled modules and combat
+ResetTest(); local FS=ForeverSuite; FS:ShowConfig(); local f=FS.window; local W=FS.modules.Workbench
+assert(#f.quickLinks==10 and f.quickScroll.maximum==0 and not f.quickScroll.bar:IsShown())
+for _,entry in ipairs({{f.quickPrep,'Dungeon preparation'},{f.quickLoot,'Loot session'},{f.quickAlts,'Alt Tracker'}}) do
+    entry[1]:Click()
+    assert(W.window:IsShown() and W:Data().view==entry[2])
+    FS:ShowConfig()
+end
+FS:SetModuleEnabled('Loot',false); assert(not f.quickLoot:IsEnabled() and f.quickAlts:IsEnabled())
+FS:SetModuleEnabled('Loot',true); assert(f.quickLoot:IsEnabled())
+FS:SetModuleEnabled('Workbench',false); assert(not f.quickAlts:IsEnabled() and not f.quickPrep:IsEnabled())
+FS:SetModuleEnabled('Workbench',true)
+TEST.combat=true; f.quickPrep:Click(); assert(not W.window:IsShown() and W:Data().view=='Alt Tracker'); TEST.combat=false
+f.quickThemes:Click(); assert(FS.themePicker:IsShown()); FS.themePicker:Hide()
+f.quickOnline:Click()
+assert(f.workspacePage=='profiles' and FS.modules.Profiles.panel:IsShown() and FS.modules.Profiles.panel.share:IsShown())
+FS.modules.Profiles.panel.close:Click()
+
+-- TEST: Quick Links scroll independently under fixed tabs and clamp after text size changes
+ResetTest(); local FS=ForeverSuite; FS:ShowWorkspacePage('modules'); local f=FS.window
+local w,h=UIParent:GetWidth(),UIParent:GetHeight()
+UIParent:SetSize(1280,720); FS.db.typography.global.size=24; FS.db.typography.global.scale=1.5; FS.Typography:Apply()
+local scroll=f.quickScroll
+assert(scroll.maximum>0 and scroll.bar:IsShown() and f.quickTop+scroll:GetHeight()<=f:GetHeight())
+local previous=0
+for _,b in ipairs(f.quickLinks) do
+    assert(b:GetParent()==scroll.content and -b.point[3]>=previous and b:GetHeight()>=b.fsLabel:GetHeight())
+    previous=-b.point[3]+b:GetHeight()
+end
+local pageOffset=f.scrollOffset
+scroll.scripts.OnMouseWheel(scroll,-100)
+assert(scroll:GetVerticalScroll()==scroll.maximum and previous-scroll.maximum<=scroll:GetHeight())
+assert(f.scrollOffset==pageOffset and f.tabs.profiles:GetParent()==f)
+UIParent:SetSize(w,h); FS.db.typography.global.size=0; FS.db.typography.global.scale=1; FS.Typography:Apply()
+assert(scroll:GetVerticalScroll()==0 and not scroll.bar:IsShown())
 
 -- TEST: Saved Control Center scale and large text fit the viewport without overwriting mover preferences
 ResetTest(); local FS=ForeverSuite; FS:ShowWorkspacePage('modules'); local f=FS.window; local oldW,oldH=UIParent:GetWidth(),UIParent:GetHeight()

@@ -5,47 +5,55 @@ FS.Workspace = W
 
 -- Each shortcut opens the same live window or Workbench view used elsewhere.
 local shortcuts = {
-    {"bags", "Bags", "Open Bags"},
-    {"map", "Map", "Open map tools"},
-    {"gear", "GearAdvisor", "Open Gear Advisor"},
-    {"talents", "TalentAdvisor", "Open Talent Advisor", "Choose builds, plan your next talent and link gear priorities.", function() FS.modules.TalentAdvisor:ShowWindow() end,"Talents"},
-    {"mail", "Mail", "Open mail tools"},
-    {"vendor", "Vendor", "Review vendor items"},
-    {"quests", "Quests", "Open quest log"},
-    {"character", "Character", "Open Character Info", "View equipment, stats, reputation and skills.",
+    {"bags", "Bags", FS.L.M_WORKSPACE_OPEN_BAGS},
+    {"map", "Map", FS.L.M_WORKSPACE_OPEN_MAP_TOOLS},
+    {"gear", "GearAdvisor", FS.L.M_WORKSPACE_OPEN_GEAR_ADVISOR},
+    {"talents", "TalentAdvisor", FS.L.M_WORKSPACE_OPEN_TALENT_ADVISOR, FS.L.M_WORKSPACE_CHOOSE_BUILDS_PLAN_YOUR_NEXT_TALENT, function() FS.modules.TalentAdvisor:ShowWindow() end,"Talents"},
+    {"mail", "Mail", FS.L.M_WORKSPACE_OPEN_MAIL_TOOLS},
+    {"vendor", "Vendor", FS.L.M_WORKSPACE_REVIEW_VENDOR_ITEMS},
+    {"quests", "Quests", FS.L.M_WORKSPACE_OPEN_QUEST_LOG},
+    {"character", "Character", FS.L.M_WORKSPACE_OPEN_CHARACTER_INFO, FS.L.M_WORKSPACE_VIEW_EQUIPMENT_STATS_REPUTATION_AND_SKILLS,
         function()
             if not CharacterFrame or InCombatLockdown() then return end
             FS:CloseOtherWindows(CharacterFrame)
             if ShowUIPanel then ShowUIPanel(CharacterFrame) else CharacterFrame:Show() end
         end},
-    {"overview", nil, "Character Overview", "See your level, gold, professions, equipment level and guild together.",
+    {"overview", nil, FS.L.M_WORKSPACE_CHARACTER_OVERVIEW, FS.L.M_WORKSPACE_SEE_YOUR_LEVEL_GOLD_PROFESSIONS_EQUIPMENT,
         function() FS.Beginner:ShowCharacterOverview() end, "Character"},
-    {"journal", nil, "Dungeon & Raid Journal", "Browse dungeons, bosses and loot for your level.", "Dungeon & Raid Journal", "Guide"},
-    {"prep", nil, "Dungeon preparation", "Build a checklist for your next dungeon or raid.", "Dungeon preparation", "Guide"},
-    {"routes", "Map", "Route Library", "Browse, save and follow routes for professions and travel.", "Route Library"},
-    {"waypoints", "Map", "Waypoint queue", "Add, reorder and follow saved destinations.", "Waypoint queue"},
-    {"gathering", "Map", "Gathering runs", "Record a gathering run and review the items collected.", "Gathering runs"},
-    {"rares", "Map", "Rare sightings", "Review observed rare creatures and their last known locations.", "Rare sightings"},
-    {"runNotes", nil, "Run Notes", "Keep notes from your dungeon and raid runs.", "Run Notes", "Guide"},
-    {"planner", "GearAdvisor", "Gear Planner", "Compare equipment by slot, class, level and source.", "Gear Planner"},
-    {"wishlist", "GearAdvisor", "Gear Wishlist", "Track equipment you're looking for and mark it acquired.", "Gear Wishlist"},
-    {"recipes", "Professions", "Browse recipes"},
-    {"trainers", "Professions", "Trainer preview", "Check known trainers and the recipes they teach.", "Trainer preview"},
-    {"stock", nil, "Alt Tracker", "Review your characters, their gear, professions and bags.", "Alt Tracker", "Character"},
-    {"reputation", nil, "Reputation Tracker", "Track faction standings, watched progress and saved alt snapshots.", "Reputation Tracker", "Character"},
-    {"challenges", nil, "Legacy Challenges", "Track Forever Legacy Challenges and achievements with completion filters.", "Legacy Challenges", "Guide"},
-    {"checklists", "Bags", "Item checklists", "Make a checklist and track the items you still need.", "Item checklists"},
-    {"buyback", "Vendor", "Buyback", "Review items you can buy back from the current merchant.", "Buyback"},
-    {"loot", "Loot", "Loot session", "Review recent drops and the value of your loot.", "Loot session"},
-    {"lootFeed", "LootFeed", "Loot Feed", "See loot, currency, reputation and skill-ups in a themed feed.",function() FS.modules.LootFeed:Preview() end,"Loot"},
-    {"chat", "Chat", "Chat history", "Look up messages if you have enabled chat history capture.", "Chat history"},
-    {"keywords", "Chat", "Chat keywords", "Manage the words that highlight matching messages.", "Chat keywords"},
-    {"guildNotes", "Guild", "Guild notes", "Keep private notes about your guild members.", "Guild notes"},
-    {"groups", "Social", "Recent groups", "Review group members recorded when group history is enabled.", "Recent groups"},
-    {"leveling", "QoL", "Leveling session", "Track your experience, gains and time played.", "Leveling session"},
-    {"alerts", nil, "Alerts", "Choose when ForeverSuite shows its alerts.", "Alerts", "Help"},
-    {"notifications", nil, "Notification Center", "Review recent ForeverSuite notifications.", "Notification Center", "Help"},
-    {"recommendations", "Professions", "Profession recommendations", "Read skill-up and gathering suggestions.", "Profession recommendations"},
+    {"journal", nil, FS.L.M_WORKSPACE_DUNGEON_RAID_JOURNAL, FS.L.M_WORKSPACE_BROWSE_DUNGEONS_BOSSES_AND_LOOT_FOR, "Dungeon & Raid Journal", "Guide"},
+    {"prep", nil, FS.L.M_WORKSPACE_DUNGEON_PREPARATION, FS.L.M_WORKSPACE_BUILD_A_CHECKLIST_FOR_YOUR_NEXT, "Dungeon preparation", "Guide"},
+    {"routes", "Map", FS.L.M_WORKSPACE_ROUTE_LIBRARY, FS.L.M_WORKSPACE_BROWSE_SAVE_AND_FOLLOW_ROUTES_FOR, "Route Library"},
+    {"waypoints", "Map", FS.L.M_WORKSPACE_WAYPOINT_QUEUE, FS.L.M_WORKSPACE_ADD_REORDER_AND_FOLLOW_SAVED_DESTINATIONS, "Waypoint queue"},
+    {"gathering", "Map", FS.L.M_WORKSPACE_GATHERING_RUNS, FS.L.M_WORKSPACE_RECORD_A_GATHERING_RUN_AND_REVIEW, "Gathering runs"},
+    {"rares", "Map", FS.L.M_WORKSPACE_RARE_SIGHTINGS, FS.L.M_WORKSPACE_REVIEW_OBSERVED_RARE_CREATURES_AND_THEIR, "Rare sightings"},
+    {"runNotes", nil, FS.L.M_WORKSPACE_RUN_NOTES, FS.L.M_WORKSPACE_KEEP_NOTES_FROM_YOUR_DUNGEON_AND, "Run Notes", "Guide"},
+    {"planner", "GearAdvisor", FS.L.M_WORKSPACE_GEAR_PLANNER, FS.L.M_WORKSPACE_COMPARE_EQUIPMENT_BY_SLOT_CLASS_LEVEL, "Gear Planner"},
+    {"wishlist", "GearAdvisor", FS.L.M_WORKSPACE_GEAR_WISHLIST, FS.L.M_WORKSPACE_TRACK_EQUIPMENT_YOU_RE_LOOKING_FOR, "Gear Wishlist"},
+    {"recipes", "Professions", FS.L.M_WORKSPACE_BROWSE_RECIPES},
+    {"trainers", "Professions", FS.L.M_WORKSPACE_TRAINER_PREVIEW, FS.L.M_WORKSPACE_CHECK_KNOWN_TRAINERS_AND_THE_RECIPES, "Trainer preview"},
+    {"stock", nil, FS.L.M_WORKSPACE_ALT_TRACKER, FS.L.M_WORKSPACE_REVIEW_SAVED_GEAR_PROFESSIONS_REPUTATIONS_ACHIEVEM, "Alt Tracker", "Character"},
+    {"reputation", nil, FS.L.M_WORKSPACE_REPUTATION_TRACKER, FS.L.M_WORKSPACE_TRACK_FACTION_STANDINGS_WATCHED_PROGRESS_AND, "Reputation Tracker", "Character"},
+    {"challenges", nil, FS.L.M_WORKSPACE_LEGACY_CHALLENGES, FS.L.M_WORKSPACE_TRACK_FOREVER_LEGACY_CHALLENGES_AND_ACHIEVEMENTS, "Legacy Challenges", "Guide"},
+    {"checklists", "Bags", FS.L.M_WORKSPACE_ITEM_CHECKLISTS, FS.L.M_WORKSPACE_MAKE_A_CHECKLIST_AND_TRACK_THE, "Item checklists"},
+    {"buyback", "Vendor", FS.L.M_WORKSPACE_BUYBACK, FS.L.M_WORKSPACE_REVIEW_ITEMS_YOU_CAN_BUY_BACK, "Buyback"},
+    {"loot", "Loot", FS.L.M_WORKSPACE_LOOT_SESSION, FS.L.M_WORKSPACE_REVIEW_RECENT_DROPS_AND_THE_VALUE, "Loot session"},
+    {"lootFeed", "LootFeed", FS.L.M_WORKSPACE_LOOT_FEED, FS.L.M_WORKSPACE_SEE_LOOT_CURRENCY_REPUTATION_AND_SKILL,function() FS.modules.LootFeed:Preview() end,"Loot"},
+    {"dungeonLoot", "LootFeed", FS.L.M_WORKSPACE_DUNGEON_LOOT, FS.L.M_WORKSPACE_REVIEW_PERSONAL_DROPS_LOOTED_MONEY_AND,function() FS.modules.LootFeed:ShowRuns() end,"Loot"},
+    {"chat", "Chat", FS.L.M_WORKSPACE_CHAT_HISTORY, FS.L.M_WORKSPACE_LOOK_UP_MESSAGES_IF_YOU_HAVE, "Chat history"},
+    {"keywords", "Chat", FS.L.M_WORKSPACE_CHAT_KEYWORDS, FS.L.M_WORKSPACE_MANAGE_THE_WORDS_THAT_HIGHLIGHT_MATCHING, "Chat keywords"},
+    {"guildTools", "Guild", FS.L.M_WORKSPACE_GUILD_TOOLS, FS.L.M_WORKSPACE_PLAN_EVENTS_RECORD_ATTENDANCE_AND_CHECK, "Guild Tools"},
+    {"guildSharing", nil, FS.L.M_WORKSPACE_GUILD_PROFILES, FS.L.M_WORKSPACE_CHOOSE_WHICH_SETTINGS_TO_SHARE_AND, function() FS.Community:ShowGuild() end,"Guild"},
+    {"themeGallery", nil, FS.L.M_WORKSPACE_COMMUNITY_THEMES, FS.L.M_WORKSPACE_BROWSE_PREVIEW_AND_SHARE_COLOR_PALETTES, function() FS.Community:ShowThemes() end,"Guide"},
+    {"guildNotes", "Guild", FS.L.M_WORKSPACE_GUILD_NOTES, FS.L.M_WORKSPACE_KEEP_PRIVATE_NOTES_ABOUT_YOUR_GUILD, "Guild notes"},
+    {"groups", "Social", FS.L.M_WORKSPACE_RECENT_GROUPS, FS.L.M_WORKSPACE_REVIEW_GROUP_MEMBERS_RECORDED_WHEN_GROUP, "Recent groups"},
+    {"leveling", "QoL", FS.L.M_WORKSPACE_LEVELING_SESSION, FS.L.M_WORKSPACE_TRACK_YOUR_EXPERIENCE_GAINS_AND_TIME, "Leveling session"},
+    {"alerts", nil, FS.L.M_WORKSPACE_ALERTS, FS.L.M_WORKSPACE_CHOOSE_WHEN_FOREVERSUITE_SHOWS_ITS_ALERTS, "Alerts", "Help"},
+    {"Combat", "Combat", FS.L.M_WORKSPACE_OPEN_COMBAT},
+    {"history", "Combat", FS.L.M_WORKSPACE_COMBAT_HISTORY, FS.L.M_WORKSPACE_REVIEW_RECENT_FIGHTS_AND_COMPARE_ATTEMPTS, function() FS.modules.Combat:ShowHistory() end,"Combat"},
+    {"performance", nil, FS.L.M_WORKSPACE_PERFORMANCE, FS.L.M_WORKSPACE_CAPTURE_ADDON_METRICS_AND_TIME_MODULE, "Performance", "Help"},
+    {"statistics", "Workbench", FS.L.M_WORKSPACE_STATISTICS_DASHBOARD, FS.L.M_WORKSPACE_COMPARE_ACTIVITY_BY_CHARACTER_AND_DAY, "Statistics Dashboard", "Statistics"},
+    {"notifications", nil, FS.L.M_WORKSPACE_NOTIFICATION_CENTER, FS.L.M_WORKSPACE_REVIEW_RECENT_FOREVERSUITE_NOTIFICATIONS, "Notification Center", "Help"},
+    {"recommendations", "Professions", FS.L.M_WORKSPACE_PROFESSION_RECOMMENDATIONS, FS.L.M_WORKSPACE_READ_SKILL_UP_AND_GATHERING_SUGGESTIONS, "Profession recommendations"},
 }
 
 local function canOpen(tool)
@@ -57,22 +65,23 @@ function W:Build(frame)
     host:SetPoint("TOPLEFT"); host:EnableMouse(false)
     host:SetSize(frame.contentWidth, 1)
     self.host = host; frame.workspaceHost=host
+    self:BuildDashboard(host)
     frame.profiles:SetParent(frame.bodyContent)
     self.heading = FS.Widgets:Label(host, "ForeverSuiteFontLarge")
     self.heading:SetJustifyH("LEFT")
     self.note = H:Label(host, "", 24, 0, 650)
-    self.browse = H:Button(host, "Browse all tools", 666, -16, 210, function()
+    self.browse = H:Button(host, FS.L.M_WORKSPACE_BROWSE_ALL_TOOLS, 666, -16, 210, function()
         FS:ShowWorkspacePage("allTools")
     end)
-    self.back = H:Button(host, "Back to Home", 24, -18, 196, function()
+    self.back = H:Button(host, FS.L.M_WORKSPACE_BACK_TO_HOME, 24, -18, 196, function()
         FS:ShowWorkspacePage("home")
     end)
-    self.profiles = H:Button(host, "Manage profiles", 24, 0, 223, function()
+    self.profiles = H:Button(host, FS.L.M_WORKSPACE_MANAGE_PROFILES, 24, 0, 223, function()
         FS.modules.Workbench:Choose("Profiles")
     end)
     self.resumeHeading = FS.Widgets:Label(host, "ForeverSuiteFontLarge")
     self.resumeHeading:SetJustifyH("LEFT")
-    self.resumeHeading:SetText("Continue playing")
+    self.resumeHeading:SetText(FS.L.M_WORKSPACE_CONTINUE_PLAYING)
     self.resume = {}
     for i=1,3 do
         local button=H:Button(host,"",24,0,286,function(clicked)
@@ -84,7 +93,7 @@ function W:Build(frame)
     self.rows, self.tools = {}, {}
     local owners = {}
     local function add(id, owner, action, summary, run, icon)
-        local title = owner and type(run)~="string" and FS.Beginner:Title(owner) or action
+        local title = owner and type(run)~="string" and id~="history" and id~="dungeonLoot" and FS.Beginner:Title(owner) or action
         local description = summary or FS.Beginner.help[owner] or FS.modules[owner].description
         local tool = {id=id, owner=owner, title=title, action=action, description=description, icon=icon or owner,
             view=type(run)=="string" and run or nil}
@@ -96,9 +105,10 @@ function W:Build(frame)
         if owner then owners[owner]=true end
     end
     for _, shortcut in ipairs(shortcuts) do add(unpack(shortcut,1,6)) end
+    for _,tool in ipairs(FS.Plugins.tools) do self.tools[#self.tools+1]=tool end
     for _, name in ipairs(frame.moduleOrder) do
         if not owners[name] and FS.modules[name].ShowWindow then
-            add(name, name, "Open "..FS.Beginner:Title(name))
+            add(name, name, FS.L.M_WORKSPACE_OPEN..FS.Beginner:Title(name))
         end
     end
 end
@@ -117,7 +127,7 @@ function W:CreateRow()
     row.open = H:Button(row, "", 12, 0, 172, function()
         if canOpen(row.tool) then row.tool.open() end
     end)
-    row.settings = H:Button(row, "Settings", 0, 0, 104, function()
+    row.settings = H:Button(row, FS.L.M_WORKSPACE_SETTINGS, 0, 0, 104, function()
         if row.tool.view then FS.modules.Workbench:ShowViewSettings(row.tool.view)
         else FS.Beginner:ShowModule(row.tool.owner) end
     end)
@@ -157,7 +167,7 @@ function W:LayoutRow(index, tool, isHome, x, y)
     at(row.summary,56,15+titleHeight)
     local summaryHeight = isHome and 0 or H:TextHeight(row.summary,copyWidth,2)
     local buttonY = isHome and math.max(49,17+titleHeight) or 12
-    row.open:SetText(canOpen(tool) and tool.action or "Module disabled")
+    row.open:SetText(canOpen(tool) and tool.action or FS.L.M_WORKSPACE_MODULE_DISABLED)
     row.open:SetEnabled(canOpen(tool))
     row.pin:SetText(FS.db.window.pinnedTools[tool.id] and "Unpin" or "Pin")
     row.settings:SetShown(tool.view and FS.Tools.viewSettings[tool.view]~=nil or not tool.view and tool.owner~=nil)
@@ -186,9 +196,9 @@ function W:ResumeEntries()
     local workbenchEnabled=FS:IsModuleEnabled("Workbench")
     if workbenchEnabled and FS:IsModuleEnabled("Map") and #extras.waypointQueue>0 then
         local stop=extras.waypointQueue[1]
-        local title=FS.Extensions.queueActive and "Active route" or "Waypoint queue"
+        local title=FS.Extensions.queueActive and FS.L.M_WORKSPACE_ACTIVE_ROUTE or "Waypoint queue"
         local count=#extras.waypointQueue
-        add(title,("%s · %d %s left"):format(stop.name,count,count==1 and "stop" or "stops"),
+        add(title,(FS.L.M_WORKSPACE_S_D_S_LEFT):format(stop.name,count,count==1 and "stop" or "stops"),
             function() FS.modules.Workbench:Choose("Waypoint queue") end)
     end
     local talents=FS.modules.TalentAdvisor
@@ -197,11 +207,11 @@ function W:ResumeEntries()
         if data.selected~="" or data.activeBundle~="" then
             local plan=talents:Selected()
             local name=plan and tools:Text(plan.name) or ""
-            if name~="" then add("Talent build",name,function() talents:ShowWindow() end) end
+            if name~="" then add(FS.L.M_WORKSPACE_TALENT_BUILD,name,function() talents:ShowWindow() end) end
         end
     end
     if workbenchEnabled and FS:IsModuleEnabled("AuctionHouse") and next(FS.modules.AuctionHouse:Data().shopping) then
-        add("Shopping goals","Review the items on your list.",
+        add(FS.L.M_WORKSPACE_SHOPPING_GOALS,FS.L.M_WORKSPACE_REVIEW_THE_ITEMS_ON_YOUR_LIST,
             function() FS.modules.Workbench:Choose("Next steps",nil,"[Shopping]") end)
     end
     return entries
@@ -235,9 +245,10 @@ function W:Layout(frame, page)
     self.host:SetShown(show)
     if not show then self.host:SetHeight(1); return 0 end
     self.profiles:SetShown(false); self.browse:SetShown(false); self.back:SetShown(false)
-    self.heading:SetText("Tools")
+    self.heading:SetText(FS.L.M_WORKSPACE_TOOLS)
     local query=frame.moduleQuery
-    local y=self:LayoutResume(query=="",18)
+    local y=self:LayoutDashboard(query=="",18)
+    y=self:LayoutResume(query=="",y)
     at(self.heading,24,y); y=y+H:TextHeight(self.heading,650,1)+8
     local matches={}
     for order,tool in ipairs(self.tools) do
@@ -250,9 +261,9 @@ function W:Layout(frame, page)
         return a.order<b.order
     end)
     self.note:SetShown(true)
-    self.note:SetText(#matches==0 and "No tools match this search. Clear the search field to show everything."
-        or query~="" and "Filtered tools. Module cards and settings are filtered at the same time."
-        or "Pinned tools appear first. Click a tool to open it, or pin it for quick access.")
+    self.note:SetText(#matches==0 and FS.L.M_WORKSPACE_NO_TOOLS_MATCH_THIS_SEARCH_CLEAR
+        or query~="" and FS.L.M_WORKSPACE_FILTERED_TOOLS_MODULE_CARDS_AND_SETTINGS
+        or FS.L.M_WORKSPACE_PINNED_TOOLS_APPEAR_FIRST_CLICK_A)
     at(self.note,24,y); y=y+H:TextHeight(self.note,820,2)+14
     for index,entry in ipairs(matches) do
         y=y+self:LayoutRow(index,entry.tool,false,24,y)+12

@@ -1342,7 +1342,7 @@ N:ApplyPreset('ForeverSuite'); assert(FS.db.nameplates.width==190 and not FS.db.
 -- TEST: Nameplate designer offers all option groups typed sizes reversible presets and bounded preview without fake live units
 ResetTest(); local FS=ForeverSuite; local N=FS.modules.Nameplates
 FS:ConfigureModule('Nameplates'); assert(N.settings.designer and N.settings:IsShown()); N.settings.designer:Click()
-local f=N.editor; assert(f:IsShown() and not FS.window:IsShown() and #N.designGroups==3 and #f.optionCells==10 and f.stage.clipsChildren)
+local f=N.editor; assert(f:IsShown() and not FS.window:IsShown() and #N.designGroups==4 and #f.optionCells==10 and f.stage.clipsChildren)
 assert(f.preview.name:GetText()=='ForeverSuite Training Target' and f.preview.health.value==7200 and f.preview.cast:GetScript('OnUpdate')==nil)
 local cell=f.optionCells[1]; cell.input:SetText('260'); cell.input.scripts.OnEnterPressed(cell.input); assert(FS.db.nameplates.width==260 and f.preview.health.w==256)
 cell.input:SetText('9999'); cell.input.scripts.OnEnterPressed(cell.input); assert(FS.db.nameplates.width==260 and f.message:GetText():find('80 to 360',1,true))
@@ -1386,7 +1386,7 @@ UnitCastingInfo=function() return 'Frostbolt',nil,135846,1000,5000,nil,nil,true 
 local seen; C_UnitAuras={GetAuraDataByIndex=function(_,i,filter) seen=filter; return {icon=100+i,duration=20,expirationTime=21} end}
 local plate=CreateFrame('Frame'); plate.UnitFrame=CreateFrame('Button',nil,plate); plate.UnitFrame.unit='target'; TEST.plates={plate}; TEST.plateMap={target=plate}; C_NamePlate={GetNamePlates=function() return TEST.plates end}
 local db=FS.db.nameplates; db.auraCount=5; db.onlyMine=true; db.castIcon=true; db.castTime=true; N:SettingsChanged(); local f=N.custom[plate].canvas
-assert(seen=='HARMFUL|PLAYER' and f.auras[5]:IsShown() and not f.auras[6]:IsShown() and f.cast.icon.texture==135846 and f.cast.icon:IsShown())
+assert(seen=='HARMFUL|PLAYER' and #f.auras==5 and f.auras[5]:IsShown() and f.cast.icon.texture==135846 and f.cast.icon:IsShown())
 f.cast.scripts.OnUpdate(f.cast); assert(f.cast.time:GetText()=='4.0s' and f.cast.barColor[1]==.45)
 db.auraType='Buffs'; db.auraCountdown=false; N:SettingsChanged(); assert(seen=='HELPFUL|PLAYER' and not f.auras[1].cooldown:IsShown())
 db.debuffs=false; db.showCast=false; N:SettingsChanged(); assert(not f.auras[1]:IsShown() and not f.cast:IsShown())

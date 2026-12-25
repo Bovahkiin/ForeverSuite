@@ -3,79 +3,82 @@ local T,H,E=FS.Tools,FS.HUD,FS.Extensions
 
 -- Short, task-specific copy shared by the directory and the live tool window.
 T.moduleHelp={
-    Map={summary="Saved pins and navigation",input="Pin name",placeholder="e.g. Meeting point",
-        empty="No saved pins",hint="Save your current location to start navigating."},
-    Quests={summary="Your active quests",empty="No quests to show",hint="Accept a quest or clear the search filter."},
-    Loot={summary="Recent drops and active loot rolls",empty="No loot yet",hint="Loot an item or open Settings to change the view."},
-    LootFeed={summary="Your feed history for this session",empty="No feed entries yet",hint="Preview the feed or loot an item. Use /fs lootfeed settings to choose what appears."},
-    Buffs={summary="Your buffs and missing-buff reminders",input="Spell ID",placeholder="e.g. 21562",
-        empty="No buffs to show",hint="Add a spell ID to track a missing buff."},
-    Cooldowns={summary="Track your important abilities",input="Spell ID",placeholder="Enter an ability's spell ID",
-        empty="No tracked abilities",hint="Add a spell ID below to start tracking."},
-    Combat={summary="Damage, healing and group performance",empty="No combat data yet",hint="Complete a fight to view the recorded report."},
-    Professions={summary="Recipes, materials and skill-up plans",input="Craft quantity",placeholder="1",
-        empty="Open a profession",hint="Open a learned profession in the game, or switch to Level routes."},
-    AuctionHouse={summary="Observed prices and your shopping list",input="Item ID and quantity",placeholder="e.g. 2589 20",
-        empty="No items recorded",hint="Open an auction house and click Scan all, or add a shopping goal."},
-    Social={summary="Friends and contacts",empty="No friends to show",hint="Use Contacts to open your friends list."},
-    Guild={summary="Your guild roster",empty="No guild members to show",hint="Join a guild or refresh the roster."},
-    QoL={summary="Leveling progress and quick actions",input="Player name",placeholder="Name-Realm",
-        empty="No leveling data yet",hint="Earn experience to update your session."},
-    Bank={summary="Your bank inventory",empty="Visit a banker",hint="Open your bank to view or move stored items."},
-    Bindings={summary="Select an action, then press Bind",empty="No matching actions",hint="Try a bar name or clear the search."},
-    Mail={summary="Your mailbox",empty="Visit a mailbox",hint="Open a mailbox to read mail and collect attachments."},
-    MinimapButtons={summary="Manage your minimap addon buttons",empty="No addon buttons found",hint="Enable an addon with a minimap button, then refresh."},
-    GearAdvisor={summary="Compare gear for your class and build",empty="No gear to compare",hint="Check your bags or open the Gear Planner."},
+    Map={summary=FS.L.M_TOOLHELP_SAVED_PINS_AND_NAVIGATION,input=FS.L.M_TOOLHELP_PIN_NAME,placeholder=FS.L.M_TOOLHELP_E_G_MEETING_POINT,
+        empty=FS.L.M_TOOLHELP_NO_SAVED_PINS,hint=FS.L.M_TOOLHELP_SAVE_YOUR_CURRENT_LOCATION_TO_START},
+    Quests={summary=FS.L.M_TOOLHELP_YOUR_ACTIVE_QUESTS,empty=FS.L.M_TOOLHELP_NO_QUESTS_TO_SHOW,hint=FS.L.M_TOOLHELP_ACCEPT_A_QUEST_OR_CLEAR_THE},
+    Loot={summary=FS.L.M_TOOLHELP_RECENT_DROPS_AND_ACTIVE_LOOT_ROLLS,empty=FS.L.M_TOOLHELP_NO_LOOT_YET,hint=FS.L.M_TOOLHELP_LOOT_AN_ITEM_OR_OPEN_SETTINGS},
+    LootFeed={summary=FS.L.M_TOOLHELP_YOUR_FEED_HISTORY_FOR_THIS_SESSION,empty=FS.L.M_TOOLHELP_NO_FEED_ENTRIES_YET,hint=FS.L.M_TOOLHELP_PREVIEW_THE_FEED_OR_LOOT_AN},
+    Buffs={summary=FS.L.M_TOOLHELP_YOUR_BUFFS_AND_MISSING_BUFF_REMINDERS,input=FS.L.M_TOOLHELP_SPELL_ID,placeholder="e.g. 21562",
+        empty=FS.L.M_TOOLHELP_NO_BUFFS_TO_SHOW,hint=FS.L.M_TOOLHELP_ADD_A_SPELL_ID_TO_TRACK},
+    Cooldowns={summary=FS.L.M_TOOLHELP_TRACK_YOUR_IMPORTANT_ABILITIES,input=FS.L.M_TOOLHELP_SPELL_ID,placeholder=FS.L.M_TOOLHELP_ENTER_AN_ABILITY_S_SPELL_ID,
+        empty=FS.L.M_TOOLHELP_NO_TRACKED_ABILITIES,hint=FS.L.M_TOOLHELP_ADD_A_SPELL_ID_BELOW_TO_2},
+    Combat={summary=FS.L.M_TOOLHELP_DAMAGE_HEALING_AND_GROUP_PERFORMANCE,empty=FS.L.M_TOOLHELP_NO_COMBAT_DATA_YET,hint=FS.L.M_TOOLHELP_COMPLETE_A_FIGHT_TO_VIEW_THE},
+    Professions={summary=FS.L.M_TOOLHELP_RECIPES_MATERIALS_AND_SKILL_UP_PLANS,input=FS.L.M_TOOLHELP_CRAFT_QUANTITY,placeholder="1",
+        empty=FS.L.M_TOOLHELP_OPEN_A_PROFESSION,hint=FS.L.M_TOOLHELP_OPEN_A_LEARNED_PROFESSION_IN_THE},
+    AuctionHouse={summary=FS.L.M_TOOLHELP_OBSERVED_PRICES_AND_YOUR_SHOPPING_LIST,input=FS.L.M_TOOLHELP_ITEM_ID_AND_QUANTITY,placeholder="e.g. 2589 20",
+        empty=FS.L.M_TOOLHELP_NO_ITEMS_RECORDED,hint=FS.L.M_TOOLHELP_OPEN_AN_AUCTION_HOUSE_AND_CLICK},
+    Social={summary=FS.L.M_TOOLHELP_FRIENDS_AND_CONTACTS,empty=FS.L.M_TOOLHELP_NO_FRIENDS_TO_SHOW,hint=FS.L.M_TOOLHELP_USE_CONTACTS_TO_OPEN_YOUR_FRIENDS},
+    Guild={summary=FS.L.M_TOOLHELP_YOUR_GUILD_ROSTER_AND_EVENT_PLANNER,empty=FS.L.M_TOOLHELP_NO_GUILD_MEMBERS_TO_SHOW,hint=FS.L.M_TOOLHELP_JOIN_A_GUILD_OR_REFRESH_THE},
+    QoL={summary=FS.L.M_TOOLHELP_LEVELING_PROGRESS_AND_QUICK_ACTIONS,input=FS.L.M_TOOLHELP_PLAYER_NAME,placeholder=FS.L.M_TOOLHELP_NAME_REALM,
+        empty=FS.L.M_TOOLHELP_NO_LEVELING_DATA_YET,hint=FS.L.M_TOOLHELP_EARN_EXPERIENCE_TO_UPDATE_YOUR_SESSION},
+    Bank={summary=FS.L.M_TOOLHELP_YOUR_BANK_INVENTORY,empty=FS.L.M_TOOLHELP_VISIT_A_BANKER,hint=FS.L.M_TOOLHELP_OPEN_YOUR_BANK_TO_VIEW_OR},
+    Bindings={summary=FS.L.M_TOOLHELP_SELECT_AN_ACTION_THEN_PRESS_BIND,empty=FS.L.M_TOOLHELP_NO_MATCHING_ACTIONS,hint=FS.L.M_TOOLHELP_TRY_A_BAR_NAME_OR_CLEAR},
+    Mail={summary=FS.L.M_TOOLHELP_YOUR_MAILBOX,empty=FS.L.M_TOOLHELP_VISIT_A_MAILBOX,hint=FS.L.M_TOOLHELP_OPEN_A_MAILBOX_TO_READ_MAIL},
+    MinimapButtons={summary=FS.L.M_TOOLHELP_MANAGE_YOUR_MINIMAP_ADDON_BUTTONS,empty=FS.L.M_TOOLHELP_NO_ADDON_BUTTONS_FOUND,hint=FS.L.M_TOOLHELP_ENABLE_AN_ADDON_WITH_A_MINIMAP},
+    GearAdvisor={summary=FS.L.M_TOOLHELP_COMPARE_GEAR_FOR_YOUR_CLASS_AND,empty=FS.L.M_TOOLHELP_NO_GEAR_TO_COMPARE,hint=FS.L.M_TOOLHELP_CHECK_YOUR_BAGS_OR_OPEN_THE},
 }
 
 T.viewHelp={
-    Settings={summary="Find and change individual options",empty="No matching settings",hint="Try a module name.",select={1,2,3}},
-    Favorites={summary="Your saved setting shortcuts",empty="No favorite settings",hint="Find an option in Settings and click Favorite.",select={1,2,3}},
-    Profiles={summary="Import, export and compare setups",input="Profile name",placeholder="Imported profile",select={1,2,3}},
-    ["Next steps"]={summary="Continue your saved plans",empty="You're all caught up",hint="Add a gear goal, craft plan or route.",select={1,2,4}},
-    ["Run Notes"]={summary="Your private boss reminders",empty="No run notes yet",hint="Add a boss name and a short reminder.",startLabel="Add your first note",
+    Settings={summary=FS.L.M_TOOLHELP_FIND_AND_CHANGE_INDIVIDUAL_OPTIONS,empty=FS.L.M_TOOLHELP_NO_MATCHING_SETTINGS,hint=FS.L.M_TOOLHELP_TRY_A_MODULE_NAME,select={1,2,3}},
+    Favorites={summary=FS.L.M_TOOLHELP_YOUR_SAVED_SETTING_SHORTCUTS,empty=FS.L.M_TOOLHELP_NO_FAVORITE_SETTINGS,hint=FS.L.M_TOOLHELP_FIND_AN_OPTION_IN_SETTINGS_AND,select={1,2,3}},
+    Profiles={summary=FS.L.M_TOOLHELP_IMPORT_EXPORT_AND_COMPARE_SETUPS,input=FS.L.M_TOOLHELP_PROFILE_NAME,placeholder=FS.L.M_TOOLHELP_IMPORTED_PROFILE,select={1,2,3}},
+    ["Next steps"]={summary=FS.L.M_TOOLHELP_CONTINUE_YOUR_SAVED_PLANS,empty=FS.L.M_TOOLHELP_YOU_RE_ALL_CAUGHT_UP,hint=FS.L.M_TOOLHELP_ADD_A_GEAR_GOAL_CRAFT_PLAN,select={1,2,4}},
+    ["Run Notes"]={summary=FS.L.M_TOOLHELP_YOUR_PRIVATE_BOSS_REMINDERS,empty=FS.L.M_TOOLHELP_NO_RUN_NOTES_YET,hint=FS.L.M_TOOLHELP_ADD_A_BOSS_NAME_AND_A,startLabel=FS.L.M_TOOLHELP_ADD_YOUR_FIRST_NOTE,
         start=function(m) m:Perform(1,""); end,select={2,3}},
-    ["Gear Planner"]={summary="Find gear by slot and level",empty="No matching equipment",hint="Change the level or clear your search.",select={1,3}},
-    ["Gear Wishlist"]={summary="Equipment you want to collect",empty="Your wishlist is empty",hint="Add a goal or browse the Dungeon Journal.",
-        startLabel="Add a gear goal",start=function(m) m:Perform(1,"") end,select={2,3}},
-    ["Dungeon & Raid Journal"]={summary="Dungeons, bosses and observed loot",empty="No instances available",hint="Try another filter or clear the search.",select={1}},
-    ["Dungeon preparation"]={summary="Check your gear and supplies before a run",input="Activity name",placeholder="e.g. Ragefire Chasm",
-        empty="Prepare your first run",hint="Enter a dungeon or raid name below."},
-    ["Trainer preview"]={summary="Review available training",empty="Visit a trainer",hint="Open a trainer to see available services."},
-    ["Alt Tracker"]={summary="Your characters, with their gear, professions and bags",empty="No characters yet",hint="Log in on a character or record it to get started.",
-        startLabel="Record this character",start=function(m) m:Perform(1,""); m:Refresh() end,select={2,3}},
-    ["Reputation Tracker"]={summary="Faction standings, watched progress and saved alt snapshots",empty="No reputations to show",hint="Click Record snapshot to save your standings to DataHub, or change the filter.",
-        startLabel="Record snapshot",start=function(m) m:Perform(1,""); m:Refresh() end},
-    ["Legacy Challenges"]={summary="Track Forever Legacy Challenges and achievements with completion filters",empty="No achievements to show",hint="Switch the filter, clear search, or check a client with achievements enabled.",
+    ["Gear Planner"]={summary=FS.L.M_TOOLHELP_FIND_GEAR_BY_SLOT_AND_LEVEL,empty=FS.L.M_TOOLHELP_NO_MATCHING_EQUIPMENT,hint=FS.L.M_TOOLHELP_CHANGE_THE_LEVEL_OR_CLEAR_YOUR,select={1,3}},
+    ["Gear Wishlist"]={summary=FS.L.M_TOOLHELP_EQUIPMENT_YOU_WANT_TO_COLLECT,empty=FS.L.M_TOOLHELP_YOUR_WISHLIST_IS_EMPTY,hint=FS.L.M_TOOLHELP_ADD_A_GOAL_OR_BROWSE_THE,
+        startLabel=FS.L.M_TOOLHELP_ADD_A_GEAR_GOAL,start=function(m) m:Perform(1,"") end,select={2,3}},
+    ["Dungeon & Raid Journal"]={summary=FS.L.M_TOOLHELP_DUNGEONS_BOSSES_AND_OBSERVED_LOOT,empty=FS.L.M_TOOLHELP_NO_INSTANCES_AVAILABLE,hint=FS.L.M_TOOLHELP_TRY_ANOTHER_FILTER_OR_CLEAR_THE,select={1}},
+    ["Dungeon preparation"]={summary=FS.L.M_TOOLHELP_CHECK_YOUR_GEAR_AND_SUPPLIES_BEFORE,input=FS.L.M_TOOLHELP_ACTIVITY_NAME,placeholder=FS.L.M_TOOLHELP_E_G_RAGEFIRE_CHASM,
+        empty=FS.L.M_TOOLHELP_PREPARE_YOUR_FIRST_RUN,hint=FS.L.M_TOOLHELP_ENTER_A_DUNGEON_OR_RAID_NAME},
+    ["Trainer preview"]={summary=FS.L.M_TOOLHELP_REVIEW_AVAILABLE_TRAINING,empty=FS.L.M_TOOLHELP_VISIT_A_TRAINER,hint=FS.L.M_TOOLHELP_OPEN_A_TRAINER_TO_SEE_AVAILABLE},
+    ["Alt Tracker"]={summary=FS.L.M_TOOLHELP_YOUR_CHARACTERS_WITH_THEIR_GEAR_PROFESSIONS,empty=FS.L.M_TOOLHELP_NO_CHARACTERS_YET,hint=FS.L.M_TOOLHELP_LOG_IN_ON_A_CHARACTER_OR,
+        startLabel=FS.L.M_TOOLHELP_RECORD_THIS_CHARACTER,start=function(m) m:Perform(1,""); m:Refresh() end,select={2,3}},
+    ["Reputation Tracker"]={summary=FS.L.M_TOOLHELP_FACTION_STANDINGS_WATCHED_PROGRESS_AND_SAVED,empty=FS.L.M_TOOLHELP_NO_REPUTATIONS_TO_SHOW,hint=FS.L.M_TOOLHELP_CLICK_RECORD_SNAPSHOT_TO_SAVE_YOUR,
+        startLabel=FS.L.M_TOOLHELP_RECORD_SNAPSHOT,start=function(m) m:Perform(1,""); m:Refresh() end},
+    ["Legacy Challenges"]={summary=FS.L.M_TOOLHELP_TRACK_FOREVER_LEGACY_CHALLENGES_AND_ACHIEVEMENTS,empty=FS.L.M_TOOLHELP_NO_ACHIEVEMENTS_TO_SHOW,hint=FS.L.M_TOOLHELP_SWITCH_THE_FILTER_CLEAR_SEARCH_OR,
         select={3}},
-    ["Layout presets"]={summary="Save your current interface arrangement",input="Preset name",placeholder="e.g. Farming",
-        empty="No saved layouts",hint="Enter a name to save your current layout.",select={2,3}},
-    Accessibility={summary="Text size and readable colors",select={1}},
-    Alerts={summary="Sounds, popups and notification history",select={1,2,3,4}},
-    ["Rare sightings"]={summary="Rares and elites you encounter",empty="No sightings yet",hint="Enable tracking, then target or mouse over a rare.",
-        startLabel="Tracking settings",start=function(m) m:ShowViewSettings("Rare sightings") end,select={3}},
-    ["Notification Center"]={summary="Your recent ForeverSuite notifications",empty="No notifications yet",hint="New notifications appear here during this session."},
-    ["NPC rules"]={summary="Nameplate designs for specific NPCs",input="NPC ID (or use your target)",placeholder="Target an NPC or enter its ID",
-        empty="No saved NPC rules",hint="Target an NPC, then save your current nameplate design.",select={2,3}},
-    ["Important casts"]={summary="Highlight spells you want to notice",input="Spell ID",placeholder="Enter a spell ID",
-        empty="No highlighted spells",hint="Add a spell ID below to highlight its cast.",select={3}},
-    ["Chat keywords"]={summary="Highlight words in chat",input="Keyword",placeholder="e.g. your character name",
-        empty="No keywords yet",hint="Enter a word below to highlight matching messages.",select={3}},
-    ["Chat history"]={summary="Optional message capture for this session"},
-    ["Guild notes"]={summary="Private notes and favorite guild members",input="Private note",placeholder="Select a member, then write a note",select={1,2,3}},
-    ["Recent groups"]={summary="People you've played with",empty="No recent group members",hint="Start tracking to record your party and raid members.",select={3}},
-    ["Item checklists"]={summary="Track the items you still need",empty="No checklist items",
-        hint="Add an item and the quantity you want to carry.",startLabel="Add a checklist item",start=function(m) m:Perform(1,"") end,select={2,3}},
-    Buyback={summary="Recover items from the current merchant",empty="No buyback items",hint="Visit the merchant where you sold the item.",select={1}},
-    ["Loot session"]={summary="Your loot from this play session"},
-    ["Gathering runs"]={summary="Record loot while following a route",empty="Choose a route first",hint="Create or import a route in Route Library.",
-        startLabel="Open Route Library",start=function(m) m:Choose("Route Library") end,select={1,3}},
-    ["Profession recommendations"]={summary="Pick a profession guide",select={1}},
-    ["Route Library"]={summary="Save, import and manage routes",input="Route name",placeholder="e.g. Durotar copper",select={2,3,4}},
-    ["Waypoint queue"]={summary="Follow your saved stops in order",empty="No stops in your queue",hint="Save a location pin, then add it here.",
-        startLabel="Save a location pin",start=function() FS:OpenModule("Map") end,select={2}},
-    ["Leveling session"]={summary="Experience gains and time to level"},
-    Maintenance={summary="Troubleshooting and recent layout changes"},
+    ["Layout presets"]={summary=FS.L.M_TOOLHELP_SAVE_YOUR_CURRENT_INTERFACE_ARRANGEMENT,input=FS.L.M_TOOLHELP_PRESET_NAME,placeholder=FS.L.M_TOOLHELP_E_G_FARMING,
+        empty=FS.L.M_TOOLHELP_NO_SAVED_LAYOUTS,hint=FS.L.M_TOOLHELP_ENTER_A_NAME_TO_SAVE_YOUR,select={2,3}},
+    Accessibility={summary=FS.L.M_TOOLHELP_TEXT_SIZE_AND_READABLE_COLORS,select={1}},
+    Alerts={summary=FS.L.M_TOOLHELP_SOUNDS_POPUPS_AND_NOTIFICATION_HISTORY,select={1,2,3,4}},
+    ["Rare sightings"]={summary=FS.L.M_TOOLHELP_RARES_AND_ELITES_YOU_ENCOUNTER,empty=FS.L.M_TOOLHELP_NO_SIGHTINGS_YET,hint=FS.L.M_TOOLHELP_ENABLE_TRACKING_THEN_TARGET_OR_MOUSE,
+        startLabel=FS.L.M_TOOLHELP_TRACKING_SETTINGS,start=function(m) m:ShowViewSettings("Rare sightings") end,select={3}},
+    ["Notification Center"]={summary=FS.L.M_TOOLHELP_YOUR_RECENT_FOREVERSUITE_NOTIFICATIONS,empty=FS.L.M_TOOLHELP_NO_NOTIFICATIONS_YET,hint=FS.L.M_TOOLHELP_NEW_NOTIFICATIONS_APPEAR_HERE_DURING_THIS},
+    ["NPC rules"]={summary=FS.L.M_TOOLHELP_NAMEPLATE_DESIGNS_FOR_SPECIFIC_NPCS,input=FS.L.M_TOOLHELP_NPC_ID_OR_USE_YOUR_TARGET,placeholder=FS.L.M_TOOLHELP_TARGET_AN_NPC_OR_ENTER_ITS,
+        empty=FS.L.M_TOOLHELP_NO_SAVED_NPC_RULES,hint=FS.L.M_TOOLHELP_TARGET_AN_NPC_THEN_SAVE_YOUR,select={2,3}},
+    ["Important casts"]={summary=FS.L.M_TOOLHELP_HIGHLIGHT_SPELLS_YOU_WANT_TO_NOTICE,input=FS.L.M_TOOLHELP_SPELL_ID,placeholder=FS.L.M_TOOLHELP_ENTER_A_SPELL_ID,
+        empty=FS.L.M_TOOLHELP_NO_HIGHLIGHTED_SPELLS,hint=FS.L.M_TOOLHELP_ADD_A_SPELL_ID_BELOW_TO,select={3}},
+    ["Chat keywords"]={summary=FS.L.M_TOOLHELP_HIGHLIGHT_WORDS_IN_CHAT,input=FS.L.M_TOOLHELP_KEYWORD,placeholder=FS.L.M_TOOLHELP_E_G_YOUR_CHARACTER_NAME,
+        empty=FS.L.M_TOOLHELP_NO_KEYWORDS_YET,hint=FS.L.M_TOOLHELP_ENTER_A_WORD_BELOW_TO_HIGHLIGHT,select={3}},
+    ["Chat history"]={summary=FS.L.M_TOOLHELP_OPTIONAL_MESSAGE_CAPTURE_FOR_THIS_SESSION},
+    ["Guild notes"]={summary=FS.L.M_TOOLHELP_PRIVATE_NOTES_AND_FAVORITE_GUILD_MEMBERS,input=FS.L.M_TOOLHELP_PRIVATE_NOTE,placeholder=FS.L.M_TOOLHELP_SELECT_A_MEMBER_THEN_WRITE_A,select={1,2,3}},
+    ["Guild Tools"]={summary=FS.L.M_TOOLHELP_LOCAL_GUILD_EVENTS_ATTENDANCE_AND_RAID,empty=FS.L.M_TOOLHELP_NO_ENTRIES_YET,hint=FS.L.M_TOOLHELP_USE_THE_ACTIONS_BELOW_EVENT_TIMES},
+    ["Recent groups"]={summary=FS.L.M_TOOLHELP_PEOPLE_YOU_VE_PLAYED_WITH,empty=FS.L.M_TOOLHELP_NO_RECENT_GROUP_MEMBERS,hint=FS.L.M_TOOLHELP_START_TRACKING_TO_RECORD_YOUR_PARTY,select={3}},
+    ["Item checklists"]={summary=FS.L.M_TOOLHELP_TRACK_THE_ITEMS_YOU_STILL_NEED,empty=FS.L.M_TOOLHELP_NO_CHECKLIST_ITEMS,
+        hint=FS.L.M_TOOLHELP_ADD_AN_ITEM_AND_THE_QUANTITY,startLabel=FS.L.M_TOOLHELP_ADD_A_CHECKLIST_ITEM,start=function(m) m:Perform(1,"") end,select={2,3}},
+    Buyback={summary=FS.L.M_TOOLHELP_RECOVER_ITEMS_FROM_THE_CURRENT_MERCHANT,empty=FS.L.M_TOOLHELP_NO_BUYBACK_ITEMS,hint=FS.L.M_TOOLHELP_VISIT_THE_MERCHANT_WHERE_YOU_SOLD,select={1}},
+    ["Loot session"]={summary=FS.L.M_TOOLHELP_YOUR_LOOT_FROM_THIS_PLAY_SESSION},
+    ["Gathering runs"]={summary=FS.L.M_TOOLHELP_RECORD_LOOT_WHILE_FOLLOWING_A_ROUTE,empty=FS.L.M_TOOLHELP_CHOOSE_A_ROUTE_FIRST,hint=FS.L.M_TOOLHELP_CREATE_OR_IMPORT_A_ROUTE_IN,
+        startLabel=FS.L.M_TOOLHELP_OPEN_ROUTE_LIBRARY,start=function(m) m:Choose("Route Library") end,select={1,3}},
+    ["Profession recommendations"]={summary=FS.L.M_TOOLHELP_PICK_A_PROFESSION_GUIDE,select={1}},
+    ["Route Library"]={summary=FS.L.M_TOOLHELP_SAVE_IMPORT_AND_MANAGE_ROUTES,input=FS.L.M_TOOLHELP_ROUTE_NAME,placeholder=FS.L.M_TOOLHELP_E_G_DUROTAR_COPPER,select={2,3,4}},
+    ["Waypoint queue"]={summary=FS.L.M_TOOLHELP_FOLLOW_YOUR_SAVED_STOPS_IN_ORDER,empty=FS.L.M_TOOLHELP_NO_STOPS_IN_YOUR_QUEUE,hint=FS.L.M_TOOLHELP_SAVE_A_LOCATION_PIN_THEN_ADD,
+        startLabel=FS.L.M_TOOLHELP_SAVE_A_LOCATION_PIN,start=function() FS:OpenModule("Map") end,select={2}},
+    ["Leveling session"]={summary=FS.L.M_TOOLHELP_EXPERIENCE_GAINS_AND_TIME_TO_LEVEL},
+    Maintenance={summary=FS.L.M_TOOLHELP_TROUBLESHOOTING_AND_RECENT_LAYOUT_CHANGES},
+    Performance={summary=FS.L.M_TOOLHELP_ADDON_SNAPSHOTS_AND_OPTIONAL_30_SECOND,empty=FS.L.M_TOOLHELP_NO_MEASUREMENTS_YET,hint=FS.L.M_TOOLHELP_CAPTURE_A_SNAPSHOT_OR_START_A},
+    ["Statistics Dashboard"]={summary=FS.L.M_TOOLHELP_CHOOSE_A_METRIC_TO_COMPARE_CHARACTERS,empty=FS.L.M_TOOLHELP_NO_RECORDED_ACTIVITY,hint=FS.L.M_TOOLHELP_TRY_A_DIFFERENT_PERIOD_DAILY_TOTALS},
 }
 
 T.viewSettings={
@@ -100,8 +103,7 @@ T.viewSettings={
 }
 
 local function optionText(label,value)
-    if type(value)=="boolean" then value=value and "On" or "Off" end
-    return label..": "..tostring(value)
+    return label..": "..FS:OptionText(value)
 end
 
 function FS.modules.Workbench:ShowViewSettings(view,category)
@@ -131,49 +133,52 @@ function FS.modules.Workbench:ShowViewSettings(view,category)
     end
     local extra=E:Data()
     if spec.extra=="discovery" then
-        add("Track rares",extra.discovery,"enabled",nil,function() E:SyncDiscovery() end)
-        add("Include elites",extra.discovery,"elites")
-        add("Show portrait",extra.discovery,"portrait")
+        add(FS.L.M_TOOLHELP_TRACK_RARES,extra.discovery,"enabled",nil,function() E:SyncDiscovery() end)
+        add(FS.L.M_TOOLHELP_INCLUDE_ELITES,extra.discovery,"elites")
+        add(FS.L.M_TOOLHELP_SHOW_PORTRAIT,extra.discovery,"portrait")
     elseif spec.extra=="keywords" then
-        add("Highlight keywords",extra,"keywordsEnabled",nil,function() E:UpdateFilters() end)
+        add(FS.L.M_TOOLHELP_HIGHLIGHT_KEYWORDS,extra,"keywordsEnabled",nil,function() E:UpdateFilters() end)
     elseif spec.extra=="chat" then
-        add("Capture this session",extra,"captureChat",nil,function() E:UpdateFilters() end)
+        add(FS.L.M_TOOLHELP_CAPTURE_THIS_SESSION,extra,"captureChat",nil,function() E:UpdateFilters() end)
     elseif spec.extra=="guild" then
-        add("Show private notes",extra,"showPrivateNotes")
+        add(FS.L.M_TOOLHELP_SHOW_PRIVATE_NOTES,extra,"showPrivateNotes")
     elseif spec.extra=="groups" then
-        add("Remember group members",extra,"trackGroups",nil,function() E:GroupChanged() end)
+        add(FS.L.M_TOOLHELP_REMEMBER_GROUP_MEMBERS,extra,"trackGroups",nil,function() E:GroupChanged() end)
     end
     if spec.preparation then
         local activity=self.prepActivity
-        entries[#entries+1]={text=activity and "Edit targets for "..activity or "Choose an activity",run=function()
+        entries[#entries+1]={text=activity and FS.L.M_TOOLHELP_EDIT_TARGETS_FOR..activity or FS.L.M_TOOLHELP_CHOOSE_AN_ACTIVITY,run=function()
             self:Choose("Dungeon preparation")
             if activity then self:Perform(2,"") end
         end}
     end
     if spec.fonts then
-        entries[#entries+1]={text="Text & Fonts",run=function() FS.Typography.scope="All modules"; FS.Typography:Show() end}
+        entries[#entries+1]={text=FS.L.M_TOOLHELP_TEXT_FONTS,run=function() FS.Typography.scope="All modules"; FS.Typography:Show() end}
     end
     if spec.designer then
-        entries[#entries+1]={text="Open nameplate designer",run=function() FS.modules.Nameplates:ShowWindow() end}
+        entries[#entries+1]={text=FS.L.M_TOOLHELP_OPEN_NAMEPLATE_DESIGNER,run=function() FS.modules.Nameplates:ShowWindow() end}
     end
     if spec.alert then
         category=type(spec.alert)=="string" and spec.alert or category
         if not category then
-            entries[#entries+1]={text="Choose a notification type",run=function() self:Choose("Alerts") end}
+            entries[#entries+1]={text=FS.L.M_TOOLHELP_CHOOSE_A_NOTIFICATION_TYPE,run=function() self:Choose("Alerts") end}
         else
             local alert=E:AlertOptions(category,true)
             add("Sound",alert,"sound",{"Silent","Bell","Ready","Warning"})
             add("Channel",alert,"channel",{"SFX","Master","Dialog"})
-            add("Show popup",alert,"popup")
-            add("Keep history",alert,"history")
+            add(FS.L.M_TOOLHELP_SHOW_POPUP,alert,"popup")
+            add(FS.L.M_TOOLHELP_KEEP_HISTORY,alert,"history")
         end
     end
-    entries[#entries+1]={text="Open "..view,run=function() self:Choose(view) end}
-    local f=FS.Beginner:Window("toolSettings",view.." settings")
-    return FS.Beginner:Present(f,entries,category or "Changes save automatically.")
+    entries[#entries+1]={text=FS.L.M_TOOLHELP_OPEN..view,run=function() self:Choose(view) end}
+    local f=FS.Beginner:Window("toolSettings",view..FS.L.M_TOOLHELP_SETTINGS)
+    return FS.Beginner:Present(f,entries,category or FS.L.M_TOOLHELP_CHANGES_SAVE_AUTOMATICALLY)
 end
 
 function T:GetToolHelp(module)
+    if module.name=="GearAdvisor" and module:Data().view=="Gear check" then return module.checkHelp end
+    if module.name=="LootFeed" and module.runsView then return module.runHelp end
+    if module.name=="Combat" and module.historyView then return module.historyHelp end
     return (module.name=="Workbench" and self.viewHelp[module:Data().view]) or self.moduleHelp[module.name] or {}
 end
 
@@ -220,6 +225,7 @@ local moduleActions={
 
 function FS.modules.Workbench:ActionAvailable(index)
     local view,r=self:Data().view,self.selected
+    if view=="Guild Tools" then return FS.GuildTools:Available(self,index,r) end
     local text=self.window and self.window.input:GetText():match("^%s*(.-)%s*$") or ""
     local data=E:Data()
     if view=="Dungeon preparation" then return self.prepActivity~=nil or index==1 and (text~="" or r~=nil) end
@@ -270,14 +276,16 @@ end
 function FS.modules.Workbench:UpdateActionLabels()
     local view,r=self:Data().view,self.selected
     local buttons=self.window.actionButtons
-    if view=="Waypoint queue" then
-        buttons[1]:SetText(r and r.kind=="pin" and "Add stop" or "Start route")
-        buttons[3]:SetText(r and r.kind=="queue" and "Remove stop" or "Stop navigation")
+    if view=="Guild Tools" and self.guildPage=="preview" then
+        buttons[1]:SetText(FS:Tr(self.window.search:GetText()=="" and "GUILD_CONFIRM" or "GUILD_CLEAR_SEARCH"))
+    elseif view=="Waypoint queue" then
+        buttons[1]:SetText(r and r.kind=="pin" and FS.L.M_TOOLHELP_ADD_STOP or FS.L.M_TOOLHELP_START_ROUTE)
+        buttons[3]:SetText(r and r.kind=="queue" and FS.L.M_TOOLHELP_REMOVE_STOP or FS.L.M_TOOLHELP_STOP_NAVIGATION)
     elseif view=="Dungeon preparation" and not self.prepActivity then
-        buttons[1]:SetText(self.window.input:GetText()~="" and "Create / open activity" or "Open activity")
+        buttons[1]:SetText(self.window.input:GetText()~="" and FS.L.M_TOOLHELP_CREATE_OPEN_ACTIVITY or FS.L.M_TOOLHELP_OPEN_ACTIVITY)
     elseif view=="Route Library" then
-        buttons[2]:SetText(r and r.kind=="route-recommendations" and "Browse guides" or "Load route")
-        buttons[3]:SetText(r and r.name and "Share route" or r and r.kind=="route-gathering" and "Gathering runs" or "Import route")
+        buttons[2]:SetText(r and r.kind=="route-recommendations" and FS.L.M_TOOLHELP_BROWSE_GUIDES or FS.L.M_TOOLHELP_LOAD_ROUTE)
+        buttons[3]:SetText(r and r.name and FS.L.M_TOOLHELP_SHARE_ROUTE or r and r.kind=="route-gathering" and FS.L.WORD_GATHERING_RUNS or FS.L.M_TOOLHELP_IMPORT_ROUTE)
     end
 end
 
@@ -291,8 +299,9 @@ function T:UpdateToolControls(module,count,pages)
     local f=module.window
     if not f or not f:IsShown() or f.fsChangingView then return end
     local help=self:GetToolHelp(module)
+    if module.name=="Workbench" then FS.Statistics:Paint(module) end
     if module.UpdateActionLabels then module:UpdateActionLabels() end
-    f.heading:SetText(module.name=="Workbench" and module:Data().view or module.title)
+    f.heading:SetText(module.name=="Workbench" and FS:OptionText(module:Data().view) or module.title)
     f.summary:SetText(help.summary or module.title)
     H:SetHelp(f.summary,module.description)
     local status=module.noticeUntil and GetTime()<module.noticeUntil and module.notice or module.status
@@ -301,8 +310,8 @@ function T:UpdateToolControls(module,count,pages)
     local input=help.input
     local placeholder=help.placeholder
     if module.name=="Workbench" and module:Data().view=="Dungeon preparation" and module.prepActivity then input=nil end
-    if module.name=="GearAdvisor" then input=module:Data().view=="Weights" and "Stat weight" or nil end
-    if module.name=="Professions" and module.recipeView==5 then input="Skill range"; placeholder="e.g. 75 150" end
+    if module.name=="GearAdvisor" then input=module:Data().view=="Weights" and FS.L.M_TOOLHELP_STAT_WEIGHT or nil end
+    if module.name=="Professions" and module.recipeView==5 then input=FS.L.M_TOOLHELP_SKILL_RANGE; placeholder="e.g. 75 150" end
     f.input:SetShown(input~=nil)
     f.inputLabel:SetShown(input~=nil)
     f.inputLabel:SetText(input or "")
@@ -313,9 +322,9 @@ function T:UpdateToolControls(module,count,pages)
         local empty=count==0
         f.emptyTitle:SetShown(empty); f.emptyText:SetShown(empty)
         f.emptyAction:SetShown(empty and help.start~=nil and f.search:GetText()=="")
-        f.emptyTitle:SetText(f.search:GetText()~="" and "No matches" or help.empty or "Nothing here yet")
-        f.emptyText:SetText(f.search:GetText()~="" and "Try another search or clear the filter." or help.hint or "Use an action below to get started.")
-        f.emptyAction:SetText(help.startLabel or "Get started")
+        f.emptyTitle:SetText(f.search:GetText()~="" and FS.L.M_TOOLHELP_NO_MATCHES or help.empty or FS.L.M_TOOLHELP_NOTHING_HERE_YET)
+        f.emptyText:SetText(f.search:GetText()~="" and FS.L.M_TOOLHELP_TRY_ANOTHER_SEARCH_OR_CLEAR_THE or help.hint or FS.L.M_TOOLHELP_USE_AN_ACTION_BELOW_TO_GET)
+        f.emptyAction:SetText(help.startLabel or FS.L.M_TOOLHELP_GET_STARTED)
         f.previous:SetEnabled((module.page or 1)>1)
         f.next:SetEnabled((module.page or 1)<pages)
         f.previous:SetShown(pages>1); f.next:SetShown(pages>1); f.pageLabel:SetShown(pages>1)
@@ -326,7 +335,7 @@ function T:UpdateToolControls(module,count,pages)
         if module.ActionAvailable then available=available and module:ActionAvailable(i) end
         if moduleActions[module.name] then available=available and moduleActions[module.name](module,i,f.input:GetText()) end
         button:SetEnabled(not not available)
-        H:SetHelp(button,available and button:GetText() or "Select an entry first, or complete the required step.")
+        H:SetHelp(button,available and button:GetText() or FS.L.M_TOOLHELP_SELECT_AN_ENTRY_FIRST_OR_COMPLETE)
     end
     f.toolSettings:SetShown(module.name~="Workbench" or self.viewSettings[module:Data().view]~=nil)
 end

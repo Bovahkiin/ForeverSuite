@@ -1,10 +1,10 @@
 local _,FS=...
 local T=FS.Tools
-local B=T:Module("Bindings","bindings","Key Bindings","Select an action, click Bind, then press a key. Changes save immediately to your current game binding set.",{}, {"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"})
+local B=T:Module("Bindings","bindings",FS.L.M_ACTIONBARS_KEY_BINDINGS,FS.L.M_ACTIONBARS_SELECT_AN_ACTION_CLICK_BIND_THEN,{}, {"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"})
 B.commands={}
-for i=1,12 do B.commands[#B.commands+1]={command="ACTIONBUTTON"..i,label="Main bar "..i} end
-for bar=1,7 do for i=1,12 do B.commands[#B.commands+1]={command="MULTIACTIONBAR"..bar.."BUTTON"..i,label="Extra bar "..bar.." - "..i} end end
-for i=1,10 do B.commands[#B.commands+1]={command="SHAPESHIFTBUTTON"..i,label="Stance "..i}; B.commands[#B.commands+1]={command="BONUSACTIONBUTTON"..i,label="Pet "..i} end
+for i=1,12 do B.commands[#B.commands+1]={command="ACTIONBUTTON"..i,label=FS.L.M_ACTIONBARS_MAIN_BAR..i} end
+for bar=1,7 do for i=1,12 do B.commands[#B.commands+1]={command="MULTIACTIONBAR"..bar.."BUTTON"..i,label=FS.L.M_ACTIONBARS_EXTRA_BAR..bar.." - "..i} end end
+for i=1,10 do B.commands[#B.commands+1]={command="SHAPESHIFTBUTTON"..i,label=FS.L.M_ACTIONBARS_STANCE..i}; B.commands[#B.commands+1]={command="BONUSACTIONBUTTON"..i,label=FS.L.M_ACTIONBARS_PET..i} end
 local buttonCommands={
     ActionButton="ACTIONBUTTON",MultiBarBottomLeftButton="MULTIACTIONBAR1BUTTON",
     MultiBarBottomRightButton="MULTIACTIONBAR2BUTTON",MultiBarRightButton="MULTIACTIONBAR3BUTTON",
@@ -22,9 +22,9 @@ function B:Build()
     self.rows={}
     for _,entry in ipairs(self.commands) do
         local a,b=T:Call(GetBindingKey,entry.command)
-        self.rows[#self.rows+1]={command=entry.command,text=entry.label.." | "..(a or "Unbound")..(b and " / "..b or "")}
+        self.rows[#self.rows+1]={command=entry.command,text=entry.label.." | "..(a or FS.L.WORD_UNBOUND)..(b and " / "..b or "")}
     end
-    self.status=self.capturing and "Press your new key. Escape cancels. Existing assignments for that key will be replaced." or "Select an action, then Bind. Your other bindings remain in place."
+    self.status=self.capturing and FS.L.M_ACTIONBARS_PRESS_YOUR_NEW_KEY_ESCAPE_CANCELS or FS.L.M_ACTIONBARS_SELECT_AN_ACTION_THEN_BIND_YOUR
 end
 function B:StopCapture(deferPropagation)
     self.capturing=nil
@@ -66,12 +66,12 @@ function B:BindKey(key)
     local ok=T:Call(SetBinding,binding,self.capturing)
     if ok then T:Call(SaveBindings,T:Call(GetCurrentBindingSet) or 1) end
     self:StopCapture()
-    if quick then self:RefreshQuickBindings(ok and "Binding saved." or "This key could not be bound.")
+    if quick then self:RefreshQuickBindings(ok and FS.L.M_ACTIONBARS_BINDING_SAVED or FS.L.M_ACTIONBARS_THIS_KEY_COULD_NOT_BE_BOUND)
     else self:Refresh() end
 end
 function B:RefreshQuickBindings(message)
     local f=self.quick
-    f.hint:SetText(message or "Click an action button, then press a key. Keys already assigned elsewhere are replaced.")
+    f.hint:SetText(message or FS.L.M_ACTIONBARS_CLICK_AN_ACTION_BUTTON_THEN_PRESS_2)
     for _,item in pairs(f.buttons) do
         local key=T:Call(GetBindingKey,item.command)
         local shown=(item.native.IsVisible and item.native:IsVisible()) or (not item.native.IsVisible and item.native:IsShown())
@@ -87,9 +87,9 @@ function B:OpenQuickBindings()
         local f=CreateFrame("Frame","ForeverSuiteQuickBindings",UIParent,"BackdropTemplate")
         self.quick=f; f.buttons={}; H:Skin(f)
         f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:SetSize(496,106); f:SetPoint("TOP",0,-70)
-        H:Label(f,"Quick keybind mode",16,-14,350)
+        H:Label(f,FS.L.M_ACTIONBARS_QUICK_KEYBIND_MODE,16,-14,350)
         f.hint=H:Label(f,"",16,-45,464); f.hint:SetHeight(48)
-        H:Button(f,"Done",394,-8,86,function() f:Hide() end)
+        H:Button(f,FS.L.M_ACTIONBARS_DONE,394,-8,86,function() f:Hide() end)
         f:SetScript("OnHide",function() self:StopCapture(); FS.modules.ActionBars:RefreshBarVisibility() end)
         f:SetScript("OnKeyDown",function(_,key) self:BindKey(key) end)
         UISpecialFrames[#UISpecialFrames+1]=f:GetName()
@@ -108,7 +108,7 @@ function B:OpenQuickBindings()
             button:RegisterForClicks("LeftButtonUp")
             button:SetScript("OnClick",function()
                 if InCombatLockdown() then f:Hide(); return end
-                self.capturing=command; self:RefreshQuickBindings("Press a key. Escape cancels.")
+                self.capturing=command; self:RefreshQuickBindings(FS.L.M_ACTIONBARS_PRESS_A_KEY_ESCAPE_CANCELS)
                 button:SetBackdropBorderColor(.95,.68,.24,1)
                 f:EnableKeyboard(true)
                 if f.SetPropagateKeyboardInput then f:SetPropagateKeyboardInput(false) end
@@ -146,8 +146,8 @@ function B:Event(event)
 end
 local create=B.CreateWindow
 function B:CreateWindow() local f=create(self); if not self.closeHook then self.closeHook=true; f:HookScript("OnHide",function() self:StopCapture() end) end; return f end
-B.actions={{label="Bind",run=function(self) self:BeginCapture() end},{label="Unbind",run=function(self)
+B.actions={{label=FS.L.M_ACTIONBARS_BIND,run=function(self) self:BeginCapture() end},{label=FS.L.M_ACTIONBARS_UNBIND,run=function(self)
     if InCombatLockdown() or not self.selected then return end
     local a,b=T:Call(GetBindingKey,self.selected.command); if a then T:Call(SetBinding,a) end; if b then T:Call(SetBinding,b) end
     T:Call(SaveBindings,T:Call(GetCurrentBindingSet) or 1)
-end},{label="Game UI",run=function() T:Call(KeyBindingFrame_LoadUI); if KeyBindingFrame then if ShowUIPanel then ShowUIPanel(KeyBindingFrame) else KeyBindingFrame:Show() end end end}}
+end},{label=FS.L.M_ACTIONBARS_GAME_UI,run=function() T:Call(KeyBindingFrame_LoadUI); if KeyBindingFrame then if ShowUIPanel then ShowUIPanel(KeyBindingFrame) else KeyBindingFrame:Show() end end end}}

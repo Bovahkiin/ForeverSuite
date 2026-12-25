@@ -11,6 +11,7 @@ local _, FS = ...
 -- hub = {
 --     schemaVersion = 1,
 --     legacy = { imported = true, count = n, time = t },
+--     guildEvents = { [guildRealmKey] = { [id] = { title, day, start, place, members, targets, supplies } } },
 --     characters = { ["Name-Realm"] = {
 --         name, realm,
 --         level, class, faction, lastSeen,    -- refreshed automatically (RecordIdentity)
@@ -18,6 +19,9 @@ local _, FS = ...
 --         bags = { counts = { [itemId] = n }, time },
 --         gear = { items, level, lowest, time },
 --         professions = { items, time },
+--         reputations = { items, watched, time },
+--         achievements = { completed, total, points, time },
+--         activity = { [utcDay] = { online, xp, quests, items, money, bosses } },
 --     } },
 -- }
 -- Optional fields can be added to a character without raising the version; a
@@ -127,6 +131,7 @@ end
 function H:RemoveCharacter(key)
     if self.locked then return false,"Character data is read-only. Update the addon before removing records." end
     self:Characters()[key]=nil
+    FS.Statistics.cache=nil
     return true
 end
 
@@ -138,8 +143,7 @@ function H:CharacterCount()
     return count
 end
 
--- True when at least one character has recorded sections (bags, gear or
--- professions), as opposed to only being seen.
+-- True when at least one character has recorded a section.
 function H:HasRecords()
     for _, record in pairs(self:Characters()) do
         if type(record) == "table" and tonumber(record.time) then return true end

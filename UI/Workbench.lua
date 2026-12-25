@@ -1,8 +1,8 @@
 local _,FS=...
 local E,T,H=FS.Extensions,FS.Tools,FS.HUD
-local W=T:Module('Workbench','workbench','More tools','Search settings, manage profiles and use the new module tools.',{view='Settings'},{}); E.workbench=W
+local W=T:Module('Workbench','workbench',FS.L.M_WORKBENCH_MORE_TOOLS,FS.L.M_WORKBENCH_SEARCH_SETTINGS_MANAGE_PROFILES_AND_USE,{view='Settings'},{}); E.workbench=W
 W.views={'Settings','Favorites','Profiles','Accessibility','Alerts','NPC rules','Important casts','Chat keywords','Chat history','Guild notes','Recent groups','Item checklists','Buyback','Loot session','Waypoint queue','Leveling session','Maintenance','Layout presets','Alt Tracker','Trainer preview','Route Library','Gathering runs','Notification Center','Rare sightings','Dungeon preparation'}
-W.actions={{label='Open',run=function(self,text) self:Perform(1,text) end},{label='Change',run=function(self,text) self:Perform(2,text) end},{label='Favorite',run=function(self,text) self:Perform(3,text) end},{label='',run=function(self,text) self:Perform(4,text) end}}
+W.actions={{label=FS.L.M_WORKBENCH_OPEN_2,run=function(self,text) self:Perform(1,text) end},{label=FS.L.M_WORKBENCH_CHANGE,run=function(self,text) self:Perform(2,text) end},{label=FS.L.M_WORKBENCH_FAVORITE,run=function(self,text) self:Perform(3,text) end},{label='',run=function(self,text) self:Perform(4,text) end}}
 W.views[#W.views+1]='Dungeon & Raid Journal'
 W.views[#W.views+1]='Gear Wishlist'
 W.views[#W.views+1]='Run Notes'
@@ -10,31 +10,42 @@ W.views[#W.views+1]='Next steps'
 W.views[#W.views+1]='Profession recommendations'
 W.views[#W.views+1]='Gear Planner'
 W.views[#W.views+1]='Reputation Tracker'
+W.views[#W.views+1]='Performance'
+W.views[#W.views+1]='Statistics Dashboard'
+W.views[#W.views+1]='Guild Tools'
 W.views[#W.views+1]='Legacy Challenges'
 local plannerLevels={0,20,30,40,50,60}
+function W:Event(event)
+    if event=="PLAYER_REGEN_ENABLED" and self.window and self.window:IsShown() and
+        (self:Data().view=="Performance" or self:Data().view=="Statistics Dashboard" or self:Data().view=="Guild Tools") then
+        self:Refresh()
+    end
+end
 function W:RefreshOnTick()
-    if self:Data().view=='Gear Planner' then return false end
+    if self:Data().view=='Guild Tools' then return FS.GuildTools:NeedsRefresh(self) end
+    if self:Data().view=='Statistics Dashboard' then return FS.Statistics:NeedsRefresh() end
+    if self:Data().view=='Gear Planner' or self:Data().view=='Performance' then return false end
     local input=self.window and self.window.input
     return not (input and input:IsShown() and input:HasFocus())
 end
 local guideRoot='https://www.wow-professions.com/forever/'
 local professionRecommendations={
-    {profession='Mining',skill='1-65',zone='Zephras Isle',guide='mining-leveling-guide',
-        tip="Gather Copper Ore in the area marked on the guide map. Use the forge at Shen'dar Village to smelt it for additional skill points."},
+    {profession='Mining',skill='1-65',zone=FS.L.M_WORKBENCH_ZEPHRAS_ISLE,guide='mining-leveling-guide',
+        tip=FS.L.M_WORKBENCH_GATHER_COPPER_ORE_IN_THE_AREA},
     {profession='Mining',skill='1-65',zone='Durotar',guide='mining-leveling-guide',
-        tip='Follow the copper loop in the guide and use the forge at Razor Hill to turn your ore into bars.'},
-    {profession='Mining',skill='1-65',zone='Elwynn Forest',guide='mining-leveling-guide',
-        tip='Gather copper along the route shown in the guide. You can skip the cave at low level. Smelt the ore in Goldshire.'},
+        tip=FS.L.M_WORKBENCH_FOLLOW_THE_COPPER_LOOP_IN_THE},
+    {profession='Mining',skill='1-65',zone=FS.L.M_WORKBENCH_ELWYNN_FOREST,guide='mining-leveling-guide',
+        tip=FS.L.M_WORKBENCH_GATHER_COPPER_ALONG_THE_ROUTE_SHOWN},
     {profession='Mining',skill='65-125',zone='Westfall',guide='mining-leveling-guide',
-        tip='Train Journeyman Mining, then look for Tin Veins around the cave marked in the guide. Stay outside if the level 13-15 enemies inside are too tough.'},
-    {profession='Herbalism',skill='1-70',zone='Zephras Isle',guide='herbalism-leveling-guide',
-        tip='Gather Peacebloom and Silverleaf on the island. Add Earthroot when you reach Herbalism 15. The guide includes an island circuit.'},
-    {profession='Herbalism',skill='70-115',zone='Silverpine Forest',guide='herbalism-leveling-guide',
-        tip='Train Journeyman Herbalism and gather Mageroyal and Briarthorn along the southern loop in the guide. Stranglekelp requires Herbalism 85.'},
-    {profession='Skinning',skill='1-75',zone='Zephras Isle',guide='skinning-leveling-guide',
-        tip='Skin low-level beasts as you quest in the starting area. Choose Pelt Collecting for Beginners from Harvesting Windstones to learn Skinning.'},
-    {profession='Fishing',skill='1-75',zone='Zephras Isle',guide='fishing-and-cooking-leveling-guide',
-        tip="Fish in the water by the trainers in Valanaar or Shen'dar Village. Bring a Fishing Pole and Shiny Baubles."},
+        tip=FS.L.M_WORKBENCH_TRAIN_JOURNEYMAN_MINING_THEN_LOOK_FOR},
+    {profession='Herbalism',skill='1-70',zone=FS.L.M_WORKBENCH_ZEPHRAS_ISLE,guide='herbalism-leveling-guide',
+        tip=FS.L.M_WORKBENCH_GATHER_PEACEBLOOM_AND_SILVERLEAF_ON_THE},
+    {profession='Herbalism',skill='70-115',zone=FS.L.M_WORKBENCH_SILVERPINE_FOREST,guide='herbalism-leveling-guide',
+        tip=FS.L.M_WORKBENCH_TRAIN_JOURNEYMAN_HERBALISM_AND_GATHER_MAGEROYAL},
+    {profession='Skinning',skill='1-75',zone=FS.L.M_WORKBENCH_ZEPHRAS_ISLE,guide='skinning-leveling-guide',
+        tip=FS.L.M_WORKBENCH_SKIN_LOW_LEVEL_BEASTS_AS_YOU},
+    {profession='Fishing',skill='1-75',zone=FS.L.M_WORKBENCH_ZEPHRAS_ISLE,guide='fishing-and-cooking-leveling-guide',
+        tip=FS.L.M_WORKBENCH_FISH_IN_THE_WATER_BY_THE},
 }
 local function setView(self,view,notesInstance)
     if view=='Character stock' then view='Alt Tracker' end -- the view's former name
@@ -77,11 +88,15 @@ end
 local create=W.CreateWindow
 function W:CreateWindow()
     local f=create(self); if f.section then return f end
+    f:HookScript('OnHide',function()
+        if self.lastView=='Guild Tools' and self.guildPage=='roster' then self.guildRoster=nil; self.rows={} end
+    end)
     f.search:SetScript('OnTextChanged',function()
         if f.fsChangingView then return end
         self.shortcutSearch=nil
         self.page=1; self.selected=nil
-        if self:Data().view=='Gear Planner' and f:IsShown() then self:Refresh() else self:Render() end
+        local view=self:Data().view
+        if (view=='Gear Planner' or view=='Statistics Dashboard') and f:IsShown() then self:Refresh() else self:Render() end
     end)
     f.section=H:Button(f,'',16,-54,628,function()
         local menu=f.categoryMenu
@@ -91,10 +106,10 @@ function W:CreateWindow()
         menu:ShowPage(page); menu:Show()
     end)
     f.categoryMenu=CreateFrame('Frame',nil,f,'BackdropTemplate'); H:Skin(f.categoryMenu); f.categoryMenu:SetBackdropColor(.02,.03,.04,1); f.categoryMenu:SetSize(628,350); f.categoryMenu:SetPoint('TOPLEFT',f.section,'BOTTOMLEFT',-120,-4); f.categoryMenu:SetFrameLevel(f:GetFrameLevel()+80); f.categoryMenu:EnableMouse(true); f.categoryMenu.buttons={}
-    for _,view in ipairs(self.views) do local chosen=view; local button=H:Button(f.categoryMenu,chosen,0,0,298,function() f.categoryMenu:Hide(); W:Choose(chosen) end); f.categoryMenu.buttons[#f.categoryMenu.buttons+1]=button end
+    for _,view in ipairs(self.views) do local chosen=view; local button=H:Button(f.categoryMenu,FS:OptionText(chosen),0,0,298,function() f.categoryMenu:Hide(); W:Choose(chosen) end); f.categoryMenu.buttons[#f.categoryMenu.buttons+1]=button end
     local menu=f.categoryMenu
-    menu.previous=H:Button(menu,'Previous tools',12,0,180,function() menu:ShowPage(menu.page-1) end)
-    menu.next=H:Button(menu,'Next tools',436,0,180,function() menu:ShowPage(menu.page+1) end)
+    menu.previous=H:Button(menu,FS.L.M_WORKBENCH_PREVIOUS_TOOLS,12,0,180,function() menu:ShowPage(menu.page-1) end)
+    menu.next=H:Button(menu,FS.L.M_WORKBENCH_NEXT_TOOLS,436,0,180,function() menu:ShowPage(menu.page+1) end)
     menu.pageLabel=H:Label(menu,'',214,0,200)
     function menu:ShowPage(page)
         local pages=math.ceil(#self.buttons/12)
@@ -116,44 +131,44 @@ function W:CreateWindow()
         self.previous:ClearAllPoints(); self.previous:SetPoint('TOPLEFT',12,-y)
         self.next:ClearAllPoints(); self.next:SetPoint('TOPLEFT',436,-y)
         self.pageLabel:ClearAllPoints(); self.pageLabel:SetPoint('TOPLEFT',214,-y-6)
-        self.pageLabel:SetText('Tools '..self.page..' / '..pages)
+        self.pageLabel:SetText(FS.L.M_WORKBENCH_TOOLS..self.page..' / '..pages)
         self.previous:SetEnabled(self.page>1); self.next:SetEnabled(self.page<pages)
         self:SetHeight(y+math.max(H:FitButton(self.previous,2),H:FitButton(self.next,2))+12)
     end
     f.categoryMenu:Hide(); f:HookScript('OnHide',function() f.categoryMenu:Hide() end)
-    f:HookScript('OnHide',function() if W.training then W:StopTraining('Preview closed.') end end)
+    f:HookScript('OnHide',function() if W.training then W:StopTraining(FS.L.M_WORKBENCH_PREVIEW_CLOSED) end end)
     f:HookScript('OnHide',function()
         if W.plannerPending then
             W.plannerPending=nil
             FS.modules.GearAdvisor.plannerItemCache=nil
         end
     end)
-    f.previousSection=H:Button(f,'All Tools',16,-54,112,function() FS:ShowWorkspacePage("allTools") end)
+    f.previousSection=H:Button(f,FS.L.M_WORKBENCH_ALL_TOOLS,16,-54,112,function() FS:ShowWorkspacePage("allTools") end)
     f.section:SetWidth(508); f.section:ClearAllPoints(); f.section:SetPoint('TOPLEFT',136,-54)
     return f
 end
 local function toggle(map,key) if map[key] then map[key]=nil else map[key]=true end end
 function E:SettingsIndex()
-    local rows,seen={},{}; local function caption(owner) return (FS.modules[owner] and FS.modules[owner].title) or ({Gear='Gear & Durability',ActionBars='Action Bars',UnitFrames='Unit Frames',Character='Character Info',Workbench='More tools'})[owner] or owner end
+    local rows,seen={},{}; local function caption(owner) return (FS.modules[owner] and FS.modules[owner].title) or ({Gear=FS.L.M_WORKBENCH_GEAR_DURABILITY,ActionBars=FS.L.M_WORKBENCH_ACTION_BARS,UnitFrames=FS.L.M_WORKBENCH_UNIT_FRAMES,Character=FS.L.M_WORKBENCH_CHARACTER_INFO,Workbench=FS.L.M_WORKBENCH_MORE_TOOLS})[owner] or owner end
     local function add(owner,key,label,ref,option)
         local id=owner..':'..key; if seen[id] then return end; seen[id]=true
         rows[#rows+1]={id=owner..':'..key,owner=owner,key=key,ref=ref,option=option,label=label,text=caption(owner)..' | '..label..': '..tostring(ref[key])}
     end
     for name,module in FS:EachModule() do
-        if name~='Workbench' then rows[#rows+1]={id=name..':settings',owner=name,key='',ref={},option={},label='Module settings',text=caption(name)..' | Open module settings'} end
+        if name~='Workbench' then rows[#rows+1]={id=name..':settings',owner=name,key='',ref={},option={},label=FS.L.M_WORKBENCH_MODULE_SETTINGS,text=caption(name)..FS.L.M_WORKBENCH_OPEN_MODULE_SETTINGS} end
         local ref=module.key and FS.db[module.key]
         if ref and name~='Workbench' then
             for _,o in ipairs(module.options or {}) do add(name,o.key,o.label,ref,o) end
             for _,group in ipairs(module.designGroups or {}) do for _,o in ipairs(group.options) do add(name,o.key,o.label,ref,o) end end
-            local explicit={Vendor={{'includeGray','Sell gray junk'},{'autoRepair','Repair automatically'},{'protectRare','Protect rare items'},{'report','Sale reports'}},Bags={{'showCooldowns','Show item cooldowns'},{'showNewLoot','Show NEW markers'},{'showEmpty','Show empty slots'},{'replaceNative','Replace native bags'}},Gear={{'showButton','Show gear button'},{'warn','Low durability warning'}},UnitFrames={{'showPet','Show pet frame'},{'showFocus','Show focus frame'},{'showParty','Show party frames'},{'showRaid','Show raid frames'}},ActionBars={{'menu','Top-left main menu'}}}
+            local explicit={Vendor={{'includeGray',FS.L.M_WORKBENCH_SELL_GRAY_JUNK},{'autoRepair',FS.L.M_WORKBENCH_REPAIR_AUTOMATICALLY},{'protectRare',FS.L.M_WORKBENCH_PROTECT_RARE_ITEMS},{'report',FS.L.M_WORKBENCH_SALE_REPORTS}},Bags={{'showCooldowns',FS.L.M_WORKBENCH_SHOW_ITEM_COOLDOWNS},{'showNewLoot',FS.L.M_WORKBENCH_SHOW_NEW_MARKERS},{'showEmpty',FS.L.M_WORKBENCH_SHOW_EMPTY_SLOTS},{'replaceNative',FS.L.M_WORKBENCH_REPLACE_NATIVE_BAGS}},Gear={{'showButton',FS.L.M_WORKBENCH_SHOW_GEAR_BUTTON},{'warn',FS.L.M_WORKBENCH_LOW_DURABILITY_WARNING}},UnitFrames={{'showPet',FS.L.M_WORKBENCH_SHOW_PET_FRAME},{'showFocus',FS.L.M_WORKBENCH_SHOW_FOCUS_FRAME},{'showParty',FS.L.M_WORKBENCH_SHOW_PARTY_FRAMES},{'showRaid',FS.L.M_WORKBENCH_SHOW_RAID_FRAMES}},ActionBars={{'menu',FS.L.M_WORKBENCH_MAIN_MENU}}}
             for _,o in ipairs(explicit[name] or {}) do add(name,o[1],o[2],ref,{key=o[1],label=o[2]}) end
             local defaults=FS.defaults[module.key] or {}
             for key,value in pairs(defaults) do if type(value)~='table' and key~='uiVersion' then local label=key:gsub('(%l)(%u)','%1 %2'); label=label:sub(1,1):upper()..label:sub(2); add(name,key,label,ref,{key=key}) end end
         end
     end
     for _,o in ipairs(FS.Typography.options) do add('Typography',o.key,o.label,FS.db.typography.global,o) end
-    for _,o in ipairs({{'Chat','keywordsEnabled','Keyword highlights'},{'Chat','captureChat','Capture session chat'},{'Social','trackGroups','Remember recent groups'},{'Guild','showPrivateNotes','Show local guild notes'}}) do add(o[1],o[2],o[3],FS.db.extras,{key=o[2]}) end
-    add('Workbench','nativeWindows','Style game popup windows (off restores native art)',FS.db.extras,{key='nativeWindows'})
+    for _,o in ipairs({{'Chat','keywordsEnabled',FS.L.M_WORKBENCH_KEYWORD_HIGHLIGHTS},{'Chat','captureChat',FS.L.M_WORKBENCH_CAPTURE_SESSION_CHAT},{'Social','trackGroups',FS.L.M_WORKBENCH_REMEMBER_RECENT_GROUPS},{'Guild','showPrivateNotes',FS.L.M_WORKBENCH_SHOW_LOCAL_GUILD_NOTES}}) do add(o[1],o[2],o[3],FS.db.extras,{key=o[2]}) end
+    add('Workbench','nativeWindows',FS.L.M_WORKBENCH_STYLE_GAME_POPUP_WINDOWS_OFF_RESTORES,FS.db.extras,{key='nativeWindows'})
     table.sort(rows,function(a,b) return a.id<b.id end); return rows
 end
 function E:Form(title,fields,save,actionLabel,onReturn,owner)
@@ -166,7 +181,7 @@ function E:Form(title,fields,save,actionLabel,onReturn,owner)
             if not E:Allowed() then f.status:SetText(FS.Text.leaveCombat); return end
             local values={}; for i=1,f.fieldCount do values[i]=f.edits[i]:GetText() end
             local returnAction=f.returnAction
-            local ok,message=f.saveAction(unpack(values)); if ok then f:Hide(); if not (E.dialog and E.dialog:IsShown()) then if returnAction then returnAction() else W:ShowWindow() end end else f.status:SetText(message or 'Check the entered values.') end
+            local ok,message=f.saveAction(unpack(values)); if ok then f:Hide(); if not (E.dialog and E.dialog:IsShown()) then if returnAction then returnAction() else W:ShowWindow() end end else f.status:SetText(message or FS.L.M_WORKBENCH_CHECK_THE_ENTERED_VALUES) end
         end)
         f.cancel=H:Button(f,FS.Text.cancel,376,-350,320,function() local returnAction=f.returnAction; f:Hide(); if returnAction then returnAction() else W:ShowWindow() end end)
         f:SetScript('OnHide',function() f.saveAction=nil;f.returnAction=nil end); UISpecialFrames[#UISpecialFrames+1]='ForeverSuiteEditForm'
@@ -234,27 +249,27 @@ function E:TextDialog(title,text,readOnly,validate,apply,onReturn,reviewProfile,
             local labels={}
             for i=1,math.min(6,#section.changes) do labels[i]=settingLabel(section.changes[i]) end
             local fields=table.concat(labels,', ')
-            if #section.changes>6 then fields=fields..(' and %d more'):format(#section.changes-6) end
-            self.reviewText:SetText(('%d / %d  |  %s  |  %d selected\n%s'):format(
-                self.sectionIndex,#review.sections,settingLabel(section.key),count,fields~='' and fields or 'Value changed'))
+            if #section.changes>6 then fields=fields..(FS.L.M_WORKBENCH_AND_D_MORE):format(#section.changes-6) end
+            self.reviewText:SetText((FS.L.M_WORKBENCH_D_D_S_D_SELECTED_N):format(
+                self.sectionIndex,#review.sections,settingLabel(section.key),count,fields~='' and fields or FS.L.M_WORKBENCH_VALUE_CHANGED))
             self.reviewButtons[1]:SetEnabled(self.sectionIndex>1)
-            self.reviewButtons[2]:SetText(review.selected[section.key] and 'Included (click to remove)' or 'Include section')
+            self.reviewButtons[2]:SetText(review.selected[section.key] and FS.L.M_WORKBENCH_INCLUDED_CLICK_TO_REMOVE or FS.L.M_WORKBENCH_INCLUDE_SECTION)
             self.reviewButtons[3]:SetEnabled(self.sectionIndex<#review.sections)
-            if self.selectAll then self.selectAll:SetText(count==#review.sections and 'Clear all' or 'Select all') end
+            if self.selectAll then self.selectAll:SetText(count==#review.sections and FS.L.M_WORKBENCH_CLEAR_ALL or FS.L.M_WORKBENCH_SELECT_ALL) end
             self.apply:SetEnabled(count>0)
         end
         f.reviewText=H:Label(f.controls,'',24,-480,712)
         f.reviewButtons={
-            H:Button(f.controls,'Previous section',24,-500,170,function() f.sectionIndex=f.sectionIndex-1; f:UpdateReview(); f:Layout() end),
-            H:Button(f.controls,'Include section',204,-500,170,function()
+            H:Button(f.controls,FS.L.M_WORKBENCH_PREVIOUS_SECTION,24,-500,170,function() f.sectionIndex=f.sectionIndex-1; f:UpdateReview(); f:Layout() end),
+            H:Button(f.controls,FS.L.M_WORKBENCH_INCLUDE_SECTION,204,-500,170,function()
                 local review=f.candidate
                 local key=review.sections[f.sectionIndex].key
                 review.selected[key]=not review.selected[key] or nil
                 f:UpdateReview(); f:Layout()
             end),
-            H:Button(f.controls,'Next section',384,-500,170,function() f.sectionIndex=f.sectionIndex+1; f:UpdateReview(); f:Layout() end),
+            H:Button(f.controls,FS.L.M_WORKBENCH_NEXT_SECTION,384,-500,170,function() f.sectionIndex=f.sectionIndex+1; f:UpdateReview(); f:Layout() end),
         }
-        f.selectAll=H:Button(f.controls,'Select all',564,-500,170,function()
+        f.selectAll=H:Button(f.controls,FS.L.M_WORKBENCH_SELECT_ALL,564,-500,170,function()
             local review=f.candidate; if not review then return end
             local count=0; for _ in pairs(review.selected) do count=count+1 end
             if count==#review.sections then
@@ -271,7 +286,7 @@ function E:TextDialog(title,text,readOnly,validate,apply,onReturn,reviewProfile,
             f.lastText=current
             local data,message,incoming=f.validate(current); f.candidate=data; f.sectionIndex=1
             f.previewIncoming=(data and data.incoming) or (f.reviewProfile and type(incoming)=='table' and incoming) or nil
-            f.status:SetText(message or 'Invalid import.'); f.apply:SetEnabled(data~=nil); f:UpdateReview(); f:Layout()
+            f.status:SetText(message or FS.L.M_WORKBENCH_INVALID_IMPORT); f.apply:SetEnabled(data~=nil); f:UpdateReview(); f:Layout()
         end)
         f.apply=H:Button(f.controls,FS.Text.apply,274,-520,210,function()
             if not E:Allowed() then f.status:SetText(FS.Text.leaveCombat); return end
@@ -290,7 +305,7 @@ function E:TextDialog(title,text,readOnly,validate,apply,onReturn,reviewProfile,
             if not f.readOnly and current~=f.lastText then
                 f.lastText=current
                 f.candidate=nil; f.previewIncoming=nil; f.apply:SetEnabled(false)
-                if f.reviewProfile then f.status:SetText('Paste a ForeverSuite export, then click Preview.'); f:UpdateReview(); f:Layout() end
+                if f.reviewProfile then f.status:SetText(FS.L.M_WORKBENCH_PASTE_A_FOREVERSUITE_EXPORT_THEN_CLICK); f:UpdateReview(); f:Layout() end
             end
         end)
         function f:Layout()
@@ -346,8 +361,8 @@ function E:TextDialog(title,text,readOnly,validate,apply,onReturn,reviewProfile,
     local color=FS.moduleCardColors[owner or W.activeOwner] or {.12,.72,.86}
     FS.Themes:Paint(f,"SetBackdropBorderColor",color[1],color[2],color[3],1,.7); f.heading:SetText(title)
     f.lastText=text or ''; f.clearingText=true; f.edit:SetText(f.lastText); f.clearingText=nil
-    f.status:SetText(readOnly and 'Select all, then Ctrl+C to copy. This window does not send messages.' or 'Paste a ForeverSuite export, then Preview before applying.')
-    f.preview:SetText(readOnly and 'Select all' or FS.Text.preview); f.apply:SetShown(not readOnly); f.apply:SetEnabled(false); f.cancel:SetText(readOnly and FS.Text.close or FS.Text.cancel)
+    f.status:SetText(readOnly and FS.L.M_WORKBENCH_SELECT_ALL_THEN_CTRL_C_TO or FS.L.M_WORKBENCH_PASTE_A_FOREVERSUITE_EXPORT_THEN_PREVIEW)
+    f.preview:SetText(readOnly and FS.L.M_WORKBENCH_SELECT_ALL or FS.Text.preview); f.apply:SetShown(not readOnly); f.apply:SetEnabled(false); f.cancel:SetText(readOnly and FS.Text.close or FS.Text.cancel)
     f:ResizeText(); f:UpdateReview(); f:Layout(); if f.scroll.SetVerticalScroll then f.scroll:SetVerticalScroll(0) end
     FS:CloseOtherWindows(f); f:Show(); return f
 end
@@ -355,14 +370,14 @@ local function row(id,text,kind,data) local r=data or {}; r.id=id; r.text=text; 
 function W:ReadTrainer()
     local frame=ClassTrainerFrame
     if not frame or (frame.IsForbidden and frame:IsForbidden()) or not frame:IsShown() then
-        return nil,'Open a class, pet or profession trainer to preview available training.'
+        return nil,FS.L.M_WORKBENCH_OPEN_A_CLASS_PET_OR_PROFESSION
     end
     local count=T:Call(GetNumTrainerServices)
     if not T:Number(count) or type(GetTrainerServiceInfo)~='function' then
-        return nil,'This trainer does not expose a readable service list.'
+        return nil,FS.L.M_WORKBENCH_THIS_TRAINER_DOES_NOT_EXPOSE_A
     end
     local filter=T:Call(GetTrainerServiceTypeFilter,'available')
-    if filter==false or filter==0 then return nil,'Enable Available in the game trainer filters, then refresh the preview.' end
+    if filter==false or filter==0 then return nil,FS.L.M_WORKBENCH_ENABLE_AVAILABLE_IN_THE_GAME_TRAINER end
     local data={available={},learned={},total=0,unknown=0,truncated=count>1000}
     for index=1,math.min(1000,count) do
         local name,second,third,_,serviceRank=T:Call(GetTrainerServiceInfo,index)
@@ -378,12 +393,12 @@ function W:ReadTrainer()
             local petType=Enum and Enum.TrainerType and Enum.TrainerType.Pet
             local pet=petType~=nil and T:Call(C_Trainer and C_Trainer.GetTrainerType)==petType
             local petPoints=pet and T:Number(cost) and cost>0
-            local price='Cost unavailable'
+            local price=FS.L.M_WORKBENCH_COST_UNAVAILABLE
             if T:Number(cost) and cost>=0 then
                 if not petPoints then data.total=data.total+cost end
-                price=petPoints and (cost..' pet training points') or cost==0 and 'Free' or FS.modules.Vendor:Money(cost)
-                if T:Number(talent) and talent>0 then price=price..' + '..talent..' talent points' end
-                if T:Number(profession) and profession>0 then price=price..' + '..profession..' profession slots' end
+                price=petPoints and (cost..FS.L.M_WORKBENCH_PET_TRAINING_POINTS) or cost==0 and 'Free' or FS.modules.Vendor:Money(cost)
+                if T:Number(talent) and talent>0 then price=price..' + '..talent..FS.L.M_WORKBENCH_TALENT_POINTS end
+                if T:Number(profession) and profession>0 then price=price..' + '..profession..FS.L.M_WORKBENCH_PROFESSION_SLOTS end
             else data.unknown=data.unknown+1 end
             local coinsOnly=not petPoints and (talent==nil or talent==0) and (profession==nil or profession==0)
             data.available[#data.available+1]={
@@ -400,9 +415,9 @@ function W:TrainerPreview(rows)
     local data,message=self:ReadTrainer()
     if not data then return message end
     for _,entry in ipairs(data.available) do rows[#rows+1]=row(entry.index,entry.text,'trainer') end
-    if #rows==0 then return 'No available training is visible in the current trainer list.' end
-    return #rows..' available in the current trainer list. '..((data.unknown>0 or data.truncated) and 'Known coin subtotal: ' or 'Total coin cost: ')..
-        FS.modules.Vendor:Money(data.total)..'. Train All covers skills with known coin costs only.'
+    if #rows==0 then return FS.L.M_WORKBENCH_NO_AVAILABLE_TRAINING_IS_VISIBLE_IN end
+    return #rows..FS.L.M_WORKBENCH_AVAILABLE_IN_THE_CURRENT_TRAINER_LIST..((data.unknown>0 or data.truncated) and FS.L.M_WORKBENCH_KNOWN_COIN_SUBTOTAL or FS.L.M_WORKBENCH_TOTAL_COIN_COST)..
+        FS.modules.Vendor:Money(data.total)..FS.L.M_WORKBENCH_TRAIN_ALL_COVERS_SKILLS_WITH_KNOWN
 end
 local function trainingPlan(data)
     if not data or data.truncated then return end
@@ -423,7 +438,7 @@ function W:StopTraining(message)
     if not batch then return end
     self.training=nil
     if FS.Training then FS.Training:Refresh() end
-    FS:Print('Training: '..batch.completed..' confirmed. '..message)
+    FS:Print(FS.L.M_WORKBENCH_TRAINING..batch.completed..FS.L.M_WORKBENCH_CONFIRMED..message)
     if self.window and self.window:IsShown() then self:Refresh() end
 end
 function W:TrainNext(batch)
@@ -431,30 +446,30 @@ function W:TrainNext(batch)
     local context=batch.owner and FS.Training and FS.Training:Allowed(batch.owner)
         or not batch.owner and self.window and self.window:IsShown() and self:Data().view=='Trainer preview'
     if not E:Allowed() or not context then
-        self:StopTraining('Training interrupted.'); return
+        self:StopTraining(FS.L.M_WORKBENCH_TRAINING_INTERRUPTED); return
     end
     local approved=batch.entries[batch.completed+1]
     if not approved then self:StopTraining('Finished.'); return end
     local data=self:ReadTrainer()
     local balance=T:Call(GetMoney)
-    if not data or data.truncated or not T:Number(balance) then self:StopTraining('Trainer or funds unavailable.'); return end
+    if not data or data.truncated or not T:Number(balance) then self:StopTraining(FS.L.M_WORKBENCH_TRAINER_OR_FUNDS_UNAVAILABLE); return end
     local current
     for _,entry in ipairs(data.available) do
         if entry.key==approved.key then
-            if current then self:StopTraining('The trainer list changed.'); return end
+            if current then self:StopTraining(FS.L.M_WORKBENCH_THE_TRAINER_LIST_CHANGED); return end
             current=entry
         end
     end
     if not current or not current.coinsOnly or current.cost~=approved.cost or balance<approved.cost then
-        self:StopTraining('The trainer list, prices or available funds changed.'); return
+        self:StopTraining(FS.L.M_WORKBENCH_THE_TRAINER_LIST_PRICES_OR_AVAILABLE); return
     end
     local ok,result=pcall(BuyTrainerService,current.index)
-    if not ok or result==false then self:StopTraining('The game rejected a training request.'); return end
+    if not ok or result==false then self:StopTraining(FS.L.M_WORKBENCH_THE_GAME_REJECTED_A_TRAINING_REQUEST); return end
     local attempts=0
     local function verify()
         if self.training~=batch then return end
         local after=self:ReadTrainer()
-        if not E:Allowed() or not after then self:StopTraining('Training interrupted.'); return end
+        if not E:Allowed() or not after then self:StopTraining(FS.L.M_WORKBENCH_TRAINING_INTERRUPTED); return end
         local stillAvailable=false
         for _,entry in ipairs(after.available) do if entry.key==approved.key then stillAvailable=true; break end end
         local money=T:Call(GetMoney)
@@ -464,42 +479,42 @@ function W:TrainNext(batch)
             self:TrainNext(batch)
         else
             attempts=attempts+1
-            if attempts<20 then C_Timer.After(.15,verify) else self:StopTraining('The last request could not be confirmed. Check the trainer list.'); end
+            if attempts<20 then C_Timer.After(.15,verify) else self:StopTraining(FS.L.M_WORKBENCH_THE_LAST_REQUEST_COULD_NOT_BE); end
         end
     end
     C_Timer.After(.15,verify)
 end
 function W:ConfirmTraining(owner)
-    if self.training or type(BuyTrainerService)~='function' then self.status='Bulk training is unavailable right now.'; return end
+    if self.training or type(BuyTrainerService)~='function' then self.status=FS.L.M_WORKBENCH_BULK_TRAINING_IS_UNAVAILABLE_RIGHT_NOW; return end
     local entries,total=trainingPlan(self:ReadTrainer())
-    if not entries or #entries==0 then self.status='No unambiguous training with a known coin cost is available.'; return end
+    if not entries or #entries==0 then self.status=FS.L.M_WORKBENCH_NO_UNAMBIGUOUS_TRAINING_WITH_A_KNOWN; return end
     local revision=self.trainerRevision
     if owner and (not FS.Training or not FS.Training:Allowed(owner)) then return end
-    E:Form(('Train %d skills for %s?'):format(#entries,FS.modules.Vendor:Money(total)),{},function()
+    E:Form((FS.L.M_WORKBENCH_TRAIN_D_SKILLS_FOR_S):format(#entries,FS.modules.Vendor:Money(total)),{},function()
         local current=trainingPlan(self:ReadTrainer())
         if self.training or self.trainerRevision~=revision or not current or #current~=#entries or (owner and not FS.Training:Allowed(owner)) then
-            return false,'The trainer list changed. Refresh the preview and try again.'
+            return false,FS.L.M_WORKBENCH_THE_TRAINER_LIST_CHANGED_REFRESH_THE
         end
         for index,entry in ipairs(current) do
             if entry.key~=entries[index].key or entry.cost~=entries[index].cost then
-                return false,'The trainer list changed. Refresh the preview and try again.'
+                return false,FS.L.M_WORKBENCH_THE_TRAINER_LIST_CHANGED_REFRESH_THE
             end
         end
         local balance=T:Call(GetMoney)
-        if not T:Number(balance) or balance<total then return false,'You do not have enough readable coin for this batch.' end
+        if not T:Number(balance) or balance<total then return false,FS.L.M_WORKBENCH_YOU_DO_NOT_HAVE_ENOUGH_READABLE end
         local batch={entries=entries,completed=0,owner=owner}
         self.training=batch
         if FS.Training then FS.Training:Refresh() end
         C_Timer.After(0,function() self:TrainNext(batch) end)
         return true
-    end,'Train skills',owner and function() FS.Training:Refresh() end or nil,owner and 'QoL' or nil)
+    end,FS.L.M_WORKBENCH_TRAIN_SKILLS,owner and function() FS.Training:Refresh() end or nil,owner and 'QoL' or nil)
 end
 function W:WishlistForm(instance,boss,item)
-    return E:Form('Add loot goal',{
-        {label='Dungeon, raid, quest or vendor',value=instance or '',limit=80},
-        {label='Boss or loot source (optional)',value=boss or '',limit=80},
-        {label='Item ID',value=item or '',limit=9},
-    },function(name,source,id) return E:AddWishlistItem(name,source,id) end,'Add to Wishlist')
+    return E:Form(FS.L.M_WORKBENCH_ADD_LOOT_GOAL,{
+        {label=FS.L.M_WORKBENCH_DUNGEON_RAID_QUEST_OR_VENDOR,value=instance or '',limit=80},
+        {label=FS.L.M_WORKBENCH_BOSS_OR_LOOT_SOURCE_OPTIONAL,value=boss or '',limit=80},
+        {label=FS.L.M_WORKBENCH_ITEM_ID,value=item or '',limit=9},
+    },function(name,source,id) return E:AddWishlistItem(name,source,id) end,FS.L.M_WORKBENCH_ADD_TO_WISHLIST)
 end
 function W:FocusWishlistGoal(key)
     self:Choose('Gear Wishlist')
@@ -513,7 +528,7 @@ function W:FocusWishlistGoal(key)
     end
 end
 local function recordedAt(stamp)
-    return T:Number(stamp) and stamp>0 and T:Call(date,'%d %b %Y %H:%M',stamp) or 'Date unknown'
+    return T:Number(stamp) and stamp>0 and T:Call(date,'%d %b %Y %H:%M',stamp) or FS.L.M_WORKBENCH_DATE_UNKNOWN
 end
 -- "MAGE" -> "Mage"; the client's own class names are used when it provides them.
 local function className(file)
@@ -524,54 +539,93 @@ local function className(file)
     if localized~='' then return localized end
     return file:sub(1,1)..file:sub(2):lower()
 end
+local function reputationLine(item,watchedName,filter)
+    if type(item)~='table' or T:Text(item.name)=='' or not T:Number(item.standing) then return end
+    local watched=item.watched==true or item.name==watchedName
+    local exalted=item.standing==8
+    if (filter=='Watched' and not watched) or (filter=='Exalted' and not exalted) or (filter=='In progress' and exalted) then return end
+    local standing=E.standingNames[item.standing] or (FS.L.M_WORKBENCH_STANDING..item.standing)
+    local progress
+    if exalted and (not T:Number(item.max) or item.max<=0) then progress='Max'
+    elseif not T:Number(item.value) then return
+    elseif T:Number(item.max) and item.max>0 then
+        local pct=math.floor(math.max(0,math.min(100,item.value/item.max*100))+.5)
+        progress=item.value..' / '..item.max..' ('..pct..'%)'
+    else progress=tostring(item.value) end
+    return (watched and FS.L.M_WORKBENCH_WATCHED or '')..item.name..' | '..standing..' | '..progress
+end
+local function achievementSummary(a)
+    if type(a)=='table' and T:Number(a.completed) and T:Number(a.total) and T:Number(a.points) then
+        return a.completed..' / '..a.total..FS.L.M_WORKBENCH_COMPLETED_2..a.points..FS.L.M_WORKBENCH_PTS
+    end
+end
 function W:CharacterRecordText(record)
     local lines={}
     local class,faction=className(record.class),T:Text(record.faction)
     if T:Number(record.level) or class or faction~='' then
-        lines[#lines+1]='Character | '..(T:Number(record.level) and 'Level '..record.level or 'Level unknown')..(class and ' '..class or '')..(faction~='' and ' | '..faction or '')
+        lines[#lines+1]=FS.L.M_WORKBENCH_CHARACTER..(T:Number(record.level) and FS.L.M_WORKBENCH_LEVEL_2..record.level or FS.L.M_WORKBENCH_LEVEL_UNKNOWN)..(class and ' '..class or '')..(faction~='' and ' | '..faction or '')
     end
-    if T:Number(record.lastSeen) then lines[#lines+1]='Last seen | '..recordedAt(record.lastSeen) end
+    if T:Number(record.lastSeen) then lines[#lines+1]=FS.L.M_WORKBENCH_LAST_SEEN_3..recordedAt(record.lastSeen) end
     if #lines>0 then lines[#lines+1]='' end
     local gear=record.gear
     if type(gear)=='table' and type(gear.items)=='table' then
-        lines[#lines+1]='Gear | '..recordedAt(gear.time)
-        if T:Number(gear.level) then lines[#lines+1]=('Average item level: %.1f'):format(gear.level) end
-        if T:Number(gear.lowest) then lines[#lines+1]=('Lowest durability: %.0f%%'):format(gear.lowest) end
+        lines[#lines+1]=FS.L.M_WORKBENCH_GEAR_2..recordedAt(gear.time)
+        if T:Number(gear.level) then lines[#lines+1]=(FS.L.M_WORKBENCH_AVERAGE_ITEM_LEVEL_1F):format(gear.level) end
+        if T:Number(gear.lowest) then lines[#lines+1]=(FS.L.M_WORKBENCH_LOWEST_DURABILITY_0F):format(gear.lowest) end
         for _,item in ipairs(gear.items) do
             if type(item)=='table' then
                 local name=T:Text(item.name)
-                if name=='' then name=T:Number(item.id) and ('Item '..item.id) or 'Item details unavailable' end
-                local level=T:Number(item.level) and (' | Item level '..item.level) or ''
+                if name=='' then name=T:Number(item.id) and (FS.L.M_WORKBENCH_ITEM..item.id) or FS.L.M_WORKBENCH_ITEM_DETAILS_UNAVAILABLE end
+                local level=T:Number(item.level) and (FS.L.M_WORKBENCH_ITEM_LEVEL..item.level) or ''
                 lines[#lines+1]=T:Text(item.slot)..': '..name..level
             end
         end
-    else lines[#lines+1]='Gear | No readable record' end
+    else lines[#lines+1]=FS.L.M_WORKBENCH_GEAR_NO_READABLE_RECORD end
     lines[#lines+1]=''
     local professions=record.professions
     if type(professions)=='table' and type(professions.items)=='table' then
-        lines[#lines+1]='Professions | '..recordedAt(professions.time)
-        if #professions.items==0 then lines[#lines+1]='No learned professions were reported.' end
+        lines[#lines+1]=FS.L.M_WORKBENCH_PROFESSIONS_2..recordedAt(professions.time)
+        if #professions.items==0 then lines[#lines+1]=FS.L.M_WORKBENCH_NO_LEARNED_PROFESSIONS_WERE_REPORTED end
         for _,profession in ipairs(professions.items) do
             if type(profession)=='table' and T:Text(profession.name)~='' and T:Number(profession.skill) and T:Number(profession.maximum) then
                 lines[#lines+1]=profession.name..': '..profession.skill..' / '..profession.maximum
             end
         end
-    else lines[#lines+1]='Professions | No readable record' end
+    else lines[#lines+1]=FS.L.M_WORKBENCH_PROFESSIONS_NO_READABLE_RECORD end
+    lines[#lines+1]=''
+    local reps=record.reputations
+    local before=#lines
+    if type(reps)=='table' and type(reps.items)=='table' then
+        for _,item in ipairs(reps.items) do
+            local label=reputationLine(item,reps.watched)
+            if label then
+                if #lines==before then lines[#lines+1]=FS.L.M_WORKBENCH_REPUTATIONS..recordedAt(reps.time) end
+                lines[#lines+1]=label
+            end
+        end
+    end
+    if #lines==before then lines[#lines+1]=FS.L.M_WORKBENCH_REPUTATIONS_NO_READABLE_RECORD end
+    lines[#lines+1]=''
+    local summary=achievementSummary(record.achievements)
+    if summary then
+        lines[#lines+1]=FS.L.M_WORKBENCH_ACHIEVEMENTS..recordedAt(record.achievements.time)
+        lines[#lines+1]=summary
+    else lines[#lines+1]=FS.L.M_WORKBENCH_ACHIEVEMENTS_NO_READABLE_RECORD end
     lines[#lines+1]=''
     local bags=record.bags
     if type(bags)=='table' and type(bags.counts)=='table' then
-        lines[#lines+1]='Bags | '..recordedAt(bags.time or record.time)
+        lines[#lines+1]=FS.L.M_WORKBENCH_BAGS_2..recordedAt(bags.time or record.time)
         local items={}
         for id,count in pairs(bags.counts) do
             if T:Number(id) and T:Number(count) then
                 local name=T:Text(T:Call(C_Item and C_Item.GetItemInfo,id))
-                items[#items+1]=(name~='' and name or 'Item '..id)..' x'..count
+                items[#items+1]=(name~='' and name or FS.L.M_WORKBENCH_ITEM..id)..' x'..count
             end
         end
         table.sort(items)
-        if #items==0 then lines[#lines+1]='Bags were empty when recorded.' end
+        if #items==0 then lines[#lines+1]=FS.L.M_WORKBENCH_BAGS_WERE_EMPTY_WHEN_RECORDED end
         for _,item in ipairs(items) do lines[#lines+1]=item end
-    else lines[#lines+1]='Bags | No readable record' end
+    else lines[#lines+1]=FS.L.M_WORKBENCH_BAGS_NO_READABLE_RECORD end
     return table.concat(lines,'\n')
 end
 function W:NextStepRows()
@@ -584,14 +638,14 @@ function W:NextStepRows()
     local auction,professions=FS.modules.AuctionHouse,FS.modules.Professions
     if professions.materials and professions.planRecipe then
         local name=T:Text(professions.planRecipe.name)
-        add(1,'craft',name~='' and ('[Crafting] Review materials for '..name) or '[Crafting] Review recipe materials',{module='Professions'})
+        add(1,'craft',name~='' and (FS.L.M_WORKBENCH_CRAFTING_REVIEW_MATERIALS_FOR..name) or FS.L.M_WORKBENCH_CRAFTING_REVIEW_RECIPE_MATERIALS,{module='Professions'})
     end
     for id,count in pairs(auction:Data().shopping) do
         if T:Number(id) and id>0 and T:Number(count) and count>0 then
             local _,missing=auction:ShoppingQuantity(id,count)
             if missing==nil or missing>0 then
                 local name,link=T:Call(C_Item and C_Item.GetItemInfo,id)
-                add(2,'shopping:'..id,'[Shopping] '..(name or 'Item '..id)..(missing and (' | Need '..missing) or ' | Stock unknown'),
+                add(2,'shopping:'..id,FS.L.M_WORKBENCH_SHOPPING..(name or FS.L.M_WORKBENCH_ITEM..id)..(missing and (FS.L.M_WORKBENCH_NEED..missing) or FS.L.M_WORKBENCH_STOCK_UNKNOWN),
                     {module='AuctionHouse',item=id,link=link})
             end
         end
@@ -599,7 +653,7 @@ function W:NextStepRows()
     for key,goal in pairs(d.wishlist) do
         if not goal.acquired then
             local name,link=T:Call(C_Item and C_Item.GetItemInfo,goal.item)
-            add(3,'wanted:'..key,'[Gear] '..(name or 'Item '..goal.item)..' | '..goal.instance..
+            add(3,'wanted:'..key,FS.L.M_WORKBENCH_GEAR..(name or FS.L.M_WORKBENCH_ITEM..goal.item)..' | '..goal.instance..
                 (goal.boss~='' and (' / '..goal.boss) or ''),{view='Gear Wishlist',goalKey=key,goal=goal,link=link})
         end
     end
@@ -607,15 +661,15 @@ function W:NextStepRows()
     for name in pairs(d.preparation) do activities[name]=true end
     for name in pairs(d.checklists) do activities[name]=true end
     for name in pairs(activities) do
-        add(4,'prepare:'..name,'[Preparation] '..name,{view='Dungeon preparation',activity=name})
+        add(4,'prepare:'..name,FS.L.M_WORKBENCH_PREPARATION..name,{view='Dungeon preparation',activity=name})
     end
     if #d.waypointQueue>0 then
-        add(5,'queue','[Navigation] '..#d.waypointQueue..' stops left | '..d.waypointQueue[1].name,{view='Waypoint queue'})
+        add(5,'queue',FS.L.M_WORKBENCH_NAVIGATION..#d.waypointQueue..FS.L.M_WORKBENCH_STOPS_LEFT..d.waypointQueue[1].name,{view='Waypoint queue'})
     elseif next(d.routes) then
-        add(5,'routes','[Navigation] Choose a saved route',{view='Route Library'})
+        add(5,'routes',FS.L.M_WORKBENCH_NAVIGATION_CHOOSE_A_SAVED_ROUTE,{view='Route Library'})
     end
     if FS.Hub:HasRecords() or FS.Hub:CharacterCount()>1 then
-        add(6,'alts','[Alt Tracker] Review your characters, gear and professions',{view='Alt Tracker'})
+        add(6,'alts',FS.L.M_WORKBENCH_ALT_TRACKER_REVIEW_YOUR_CHARACTERS_GEAR,{view='Alt Tracker'})
     end
     table.sort(rows,function(a,b)
         if a.order~=b.order then return a.order<b.order end
@@ -639,9 +693,9 @@ function W:AltTrackerRows()
             local seen=T:Number(record.lastSeen) and record.lastSeen>0 and record.lastSeen or nil
             local parts={name,(level and 'Lv '..level or 'Lv ?')..(class and ' '..class or '')}
             if realm~='' then parts[#parts+1]=realm end
-            if type(record.gear)=='table' and T:Number(record.gear.level) then parts[#parts+1]=('Gear %.1f'):format(record.gear.level) end
-            parts[#parts+1]=recorded and 'Recorded '..recordedAt(recorded) or 'Not recorded yet'
-            if key==current then parts[#parts+1]='This character' end
+            if type(record.gear)=='table' and T:Number(record.gear.level) then parts[#parts+1]=(FS.L.M_WORKBENCH_GEAR_1F):format(record.gear.level) end
+            parts[#parts+1]=recorded and FS.L.M_WORKBENCH_RECORDED..recordedAt(recorded) or FS.L.M_WORKBENCH_NOT_RECORDED_YET
+            if key==current then parts[#parts+1]=FS.L.M_WORKBENCH_THIS_CHARACTER end
             local details={}
             local skills={}
             local professions=type(record.professions)=='table' and record.professions.items
@@ -652,14 +706,14 @@ function W:AltTrackerRows()
                     end
                 end
             end
-            details[#details+1]='Professions: '..(#skills>0 and table.concat(skills,', ') or 'not recorded')
+            details[#details+1]=FS.L.M_WORKBENCH_PROFESSIONS..(#skills>0 and table.concat(skills,', ') or FS.L.M_WORKBENCH_NOT_RECORDED)
             local counts=type(record.bags)=='table' and record.bags.counts
             if type(counts)=='table' then
                 local kinds,total=0,0
                 for _,count in pairs(counts) do if T:Number(count) then kinds=kinds+1; total=total+count end end
-                details[#details+1]='Bags: '..total..' items ('..kinds..' different)'
-            else details[#details+1]='Bags: not recorded' end
-            if seen then details[#details+1]='Last seen: '..recordedAt(seen) end
+                details[#details+1]=FS.L.M_WORKBENCH_BAGS..total..FS.L.M_WORKBENCH_ITEMS..kinds..FS.L.M_WORKBENCH_DIFFERENT
+            else details[#details+1]=FS.L.M_WORKBENCH_BAGS_NOT_RECORDED end
+            if seen then details[#details+1]=FS.L.M_WORKBENCH_LAST_SEEN_2..recordedAt(seen) end
             rows[#rows+1]=row(key,table.concat(parts,' | '),'alt',{
                 record=record,detailLine=table.concat(details,'\n'),
                 searchText=table.concat({name,realm,class or '',faction,level and 'lv '..level or '',key},' '),
@@ -680,39 +734,43 @@ function W:AltTrackerRows()
     return rows
 end
 function W:Build()
-    E:Normalize(); local d=E:Data(); local view=self:Data().view; local rows={}; local labels={'Open','Change','Favorite'}; local owner='Core'
+    E:Normalize(); local d=E:Data(); local view=self:Data().view; local rows={}; local labels={FS.L.WORD_OPEN,FS.L.WORD_CHANGE,FS.L.WORD_FAVORITE}; local owner='Core'
     if view=='Character stock' then view='Alt Tracker'; self:Data().view=view end -- saved before the rename
     local valid=false; for _,v in ipairs(self.views) do if v==view then valid=true end end; if not valid then view='Settings'; self:Data().view=view end
-    local entered=self.lastView~=view; self.lastView=view
+    local entered=self.lastView~=view
+    if entered and self.lastView=='Guild Tools' then
+        self.guildRoster=nil; self.guildPreview=nil; self.guildEvent=nil; self.guildKey=nil; self.guildPage=nil
+    end
+    self.lastView=view
     if view=='Settings' or view=='Favorites' then
         for _,r in ipairs(E:SettingsIndex()) do if view=='Settings' or d.settingFavorites[r.id] then rows[#rows+1]=r end end
-        self.status='Search labels or module names. Open goes to the module; Change cycles a value; Favorite pins it.'
+        self.status=FS.L.M_WORKBENCH_SEARCH_LABELS_OR_MODULE_NAMES_OPEN
     elseif view=='Profiles' then
-        owner='Profiles'; labels={'Preview / compare','Apply / use / restore','Remove / assign'}
+        owner='Profiles'; labels={FS.L.M_WORKBENCH_PREVIEW_COMPARE,FS.L.M_WORKBENCH_APPLY_USE_RESTORE,FS.L.M_WORKBENCH_REMOVE_ASSIGN}
         rows={
-            row('export','Export active profile (private notes and chat history excluded)','export'),
-            row('import','Import profile: enter a name below, then open the paste window','import'),
-            row('community-export','Export community preset: share a named setup with metadata','communityExport'),
-            row('community-import','Import community preset: preview and choose settings','communityImport'),
-            row('assignment','Login profile: '..(FS.db.profiles.characters[E:CharacterKey() or ''] or 'Not assigned')..' (Assign login clears this entry)','assignment')
+            row('export',FS.L.M_WORKBENCH_EXPORT_ACTIVE_PROFILE_PRIVATE_NOTES_AND,'export'),
+            row('import',FS.L.M_WORKBENCH_IMPORT_PROFILE_ENTER_A_NAME_BELOW,'import'),
+            row('community-export',FS.L.M_WORKBENCH_EXPORT_COMMUNITY_PRESET_SHARE_A_NAMED,'communityExport'),
+            row('community-import',FS.L.M_WORKBENCH_IMPORT_COMMUNITY_PRESET_PREVIEW_AND_CHOOSE,'communityImport'),
+            row('assignment',FS.L.M_WORKBENCH_LOGIN_PROFILE..(FS.db.profiles.characters[E:CharacterKey() or ''] or FS.L.M_WORKBENCH_NOT_ASSIGNED)..FS.L.M_WORKBENCH_ASSIGN_LOGIN_CLEARS_THIS_ENTRY,'assignment')
         }
         for _,entry in ipairs(FS.modules.Profiles:CommunityPresetNames()) do
             local preset=entry.preset
-            local label='Preset: '..preset.name
+            local label=FS.L.M_WORKBENCH_PRESET..preset.name
             if preset.author~='' then label=label..' | '..preset.author end
             if preset.version~='' then label=label..' | v'..preset.version end
             rows[#rows+1]=row('communityPreset:'..entry.id,label,'communityPreset',{presetId=entry.id})
         end
-        for _,name in ipairs(FS.modules.Profiles:Names()) do rows[#rows+1]=row('profile:'..name,'Profile: '..name,'profile',{name=name}) end
-        for i,b in ipairs(FS.db.profiles.backups) do rows[#rows+1]=row('backup:'..i,'Backup: '..b.name..' | '..b.reason,'backup',{index=i}) end
-        self.status='Name the resulting profile below. Preview compares the export with your active profile before you choose what to apply.'
+        for _,name in ipairs(FS.modules.Profiles:Names()) do rows[#rows+1]=row('profile:'..name,FS.L.M_WORKBENCH_PROFILE..name,'profile',{name=name}) end
+        for i,b in ipairs(FS.db.profiles.backups) do rows[#rows+1]=row('backup:'..i,FS.L.M_WORKBENCH_BACKUP..b.name..' | '..b.reason,'backup',{index=i}) end
+        self.status=FS.L.M_WORKBENCH_NAME_THE_RESULTING_PROFILE_BELOW_PREVIEW
     elseif view=='Next steps' then
-        labels={'Open selected','Mark gear acquired','Refresh','Find gear source'}
+        labels={FS.L.M_WORKBENCH_OPEN_SELECTED,FS.L.M_WORKBENCH_MARK_GEAR_ACQUIRED,FS.L.WORD_REFRESH,FS.L.M_WORKBENCH_FIND_GEAR_SOURCE}
         rows=self:NextStepRows()
-        self.status=#rows>0 and 'Open an entry to continue. The list updates when you complete goals or change your plans.'
-            or 'No open goals. Add items in Gear Wishlist, start a craft plan, or save a route.'
+        self.status=#rows>0 and FS.L.M_WORKBENCH_OPEN_AN_ENTRY_TO_CONTINUE_THE
+            or FS.L.M_WORKBENCH_NO_OPEN_GOALS_ADD_ITEMS_IN
     elseif view=='Run Notes' then
-        owner='Map'; labels={'Add note','Edit note','Delete note','Dungeon Journal'}
+        owner='Map'; labels={FS.L.M_WORKBENCH_ADD_NOTE,FS.L.M_WORKBENCH_EDIT_NOTE,FS.L.M_WORKBENCH_DELETE_NOTE,FS.L.M_WORKBENCH_DUNGEON_JOURNAL}
         local scope=self.notesInstance and self.notesInstance.name
         local filter=scope and scope:lower()
         for key,note in pairs(d.runNotes) do
@@ -723,10 +781,10 @@ function W:Build()
         end
         table.sort(rows,function(a,b) return a.id<b.id end)
         if scope then
-            labels[4]='Back to Journal'
-            self.status=scope..(#rows>0 and ' | Private boss notes' or ' | No notes yet. Use Add note to write a boss reminder.')
+            labels[4]=FS.L.M_WORKBENCH_BACK_TO_JOURNAL
+            self.status=scope..(#rows>0 and FS.L.M_WORKBENCH_PRIVATE_BOSS_NOTES or FS.L.M_WORKBENCH_NO_NOTES_YET_USE_ADD_NOTE)
         else
-            self.status='Private notes can appear when the game reports the matching boss encounter. Configure the Run note popup in Alerts.'
+            self.status=FS.L.M_WORKBENCH_PRIVATE_NOTES_CAN_APPEAR_WHEN_THE
         end
     elseif view=='Gear Planner' then
         owner='GearAdvisor'
@@ -734,7 +792,7 @@ function W:Build()
         local advisor=FS.modules.GearAdvisor
         local current=T:Call(UnitLevel,'player')
         local level=milestone==1 and current or plannerLevels[milestone]
-        labels={'Item details','Level: '..(milestone==1 and 'Now' or tostring(level)),'Track item','Gear Advisor'}
+        labels={FS.L.M_WORKBENCH_ITEM_DETAILS,FS.L.M_WORKBENCH_LEVEL..(milestone==1 and FS.L.WORD_NOW or tostring(level)),FS.L.M_WORKBENCH_TRACK_ITEM,FS.L.WORD_GEAR_ADVISOR}
         self.plannerPending=nil
         if FS:IsModuleEnabled('GearAdvisor') and T:Number(level) and level>0 then
             local build,scanning
@@ -744,23 +802,23 @@ function W:Build()
                 rows=selected
             end
             local _,scale=advisor:Weights()
-            local source=build and ('Forever catalog '..build) or 'Local sources'
-            local status=scanning and 'Loading catalog items'
-                or (next(self.plannerPending) and 'Waiting for game item data')
-                or (#rows==0 and 'No matching scored items') or 'Check equip requirements'
-            self.status=('Level %d | %s | %s. %s.'):format(level,scale,source,status)
+            local source=build and (FS.L.M_WORKBENCH_FOREVER_CATALOG..build) or FS.L.M_WORKBENCH_LOCAL_SOURCES
+            local status=scanning and FS.L.M_WORKBENCH_LOADING_CATALOG_ITEMS
+                or (next(self.plannerPending) and FS.L.M_WORKBENCH_WAITING_FOR_GAME_ITEM_DATA)
+                or (#rows==0 and FS.L.M_WORKBENCH_NO_MATCHING_SCORED_ITEMS) or FS.L.M_WORKBENCH_CHECK_EQUIP_REQUIREMENTS
+            self.status=(FS.L.M_WORKBENCH_LEVEL_D_S_S_S):format(level,scale,source,status)
             if scanning and self.window and self.window:IsShown() then
                 advisor:QueuePlannerRefresh(self)
             end
         else
-            self.status='Enable Gear Advisor and open the planner on a character with a readable level.'
+            self.status=FS.L.M_WORKBENCH_ENABLE_GEAR_ADVISOR_AND_OPEN_THE
         end
     elseif view=='Gear Wishlist' then
-        owner='Gear'; labels={'Add item','Toggle acquired','Remove goal','Dungeon Journal'}
+        owner='Gear'; labels={FS.L.M_WORKBENCH_ADD_ITEM,FS.L.M_WORKBENCH_TOGGLE_ACQUIRED,FS.L.M_WORKBENCH_REMOVE_GOAL,FS.L.M_WORKBENCH_DUNGEON_JOURNAL}
         for key,goal in pairs(d.wishlist) do
             local name,link=T:Call(C_Item and C_Item.GetItemInfo,goal.item)
             local source=goal.instance..(goal.boss~='' and ' / '..goal.boss or '')
-            rows[#rows+1]=row(key,'['..(goal.acquired and 'Acquired' or 'Wanted')..'] '..(name or 'Item '..goal.item)..' | '..source,
+            rows[#rows+1]=row(key,'['..(goal.acquired and 'Acquired' or 'Wanted')..'] '..(name or FS.L.M_WORKBENCH_ITEM..goal.item)..' | '..source,
                 'wishlist',{goal=goal,link=link})
         end
         table.sort(rows,function(a,b)
@@ -769,13 +827,13 @@ function W:Build()
             if a.goal.boss~=b.goal.boss then return a.goal.boss<b.goal.boss end
             return a.id<b.id
         end)
-        self.status='Matching boss loot is marked acquired when the game identifies you as the recipient. Toggle acquired also works manually.'
+        self.status=FS.L.M_WORKBENCH_MATCHING_BOSS_LOOT_IS_MARKED_ACQUIRED
     elseif view=='Dungeon & Raid Journal' then
         owner='Map'
         local instance=self.journalInstance
         if instance then
-            labels={'Boss details','Preparation','Back to instances','Add loot goal'}
-            if self.selected and self.selected.kind=='journal-notes' then labels[1]='Open notes' end
+            labels={FS.L.M_WORKBENCH_BOSS_DETAILS,FS.L.WORD_PREPARATION,FS.L.M_WORKBENCH_BACK_TO_INSTANCES,FS.L.M_WORKBENCH_ADD_LOOT_GOAL}
+            if self.selected and self.selected.kind=='journal-notes' then labels[1]=FS.L.M_WORKBENCH_OPEN_NOTES end
             rows=E:JournalEncounters(instance)
             local hasBosses=#rows>0
             local loot={}
@@ -788,158 +846,158 @@ function W:Build()
                     local goal,key=E:WishlistGoalForDrop(instance.name,boss.name,id)
                     local state=goal and (goal.acquired and 'Acquired' or 'Wanted') or 'Observed'
                     local rowID='loot:'..boss.id..':'..id
-                    local detail=goal and goal.boss=='' and 'Wishlist goal covers any boss in this instance.' or nil
-                    loot[#loot+1]=row(rowID,'['..state..'] '..(name or 'Item '..id)..' | '..boss.name,
+                    local detail=goal and goal.boss=='' and FS.L.M_WORKBENCH_WISHLIST_GOAL_COVERS_ANY_BOSS_IN or nil
+                    loot[#loot+1]=row(rowID,'['..state..'] '..(name or FS.L.M_WORKBENCH_ITEM..id)..' | '..boss.name,
                         'journal-loot',{item=id,boss=boss.name,link=link,goalKey=key,detailLine=detail})
-                    if key and self.selected and self.selected.id==rowID then labels[4]='View goal' end
+                    if key and self.selected and self.selected.id==rowID then labels[4]=FS.L.M_WORKBENCH_VIEW_GOAL end
                 end
             end
             for _,drop in ipairs(loot) do rows[#rows+1]=drop end
-            rows[#rows+1]=row('run-notes','Open Run Notes for this instance','journal-notes')
+            rows[#rows+1]=row('run-notes',FS.L.M_WORKBENCH_OPEN_RUN_NOTES_FOR_THIS_INSTANCE,'journal-notes')
             self.status=instance.name..' | '..instance.source..
-                (hasBosses and ' | Select a boss for details.' or ' | Boss data is unavailable for this instance.')..
-                (#loot>0 and ' Listed loot was observed in game.' or ' No observed loot for this instance yet.')
+                (hasBosses and FS.L.M_WORKBENCH_SELECT_A_BOSS_FOR_DETAILS or FS.L.M_WORKBENCH_BOSS_DATA_IS_UNAVAILABLE_FOR_THIS)..
+                (#loot>0 and FS.L.M_WORKBENCH_LISTED_LOOT_WAS_OBSERVED_IN_GAME or FS.L.M_WORKBENCH_NO_OBSERVED_LOOT_FOR_THIS_INSTANCE)
         else
-            labels={'Open instance','Preparation','Filter: '..(self.journalFilter or 'All'),'Wishlist'}
+            labels={FS.L.M_WORKBENCH_OPEN_INSTANCE,FS.L.WORD_PREPARATION,FS.L.M_WORKBENCH_FILTER..(self.journalFilter or FS.L.WORD_ALL),FS.L.WORD_WISHLIST}
             for _,entry in ipairs(E:JournalInstances()) do
                 if not self.journalFilter or self.journalFilter=='All' or entry.kind==self.journalFilter then
                     local levels=entry.minimum and entry.maximum and (' | Lv '..entry.minimum..'-'..entry.maximum) or ''
                     rows[#rows+1]=row(entry.id,'['..entry.kind..'] '..entry.name..levels,'journal-instance',{instance=entry})
                 end
             end
-            self.status=#rows>0 and 'Browse instances reported by the game journal or Group Finder. Search by instance name.'
-                or 'The client returned no instances for this filter.'
+            self.status=#rows>0 and FS.L.M_WORKBENCH_BROWSE_INSTANCES_REPORTED_BY_THE_GAME
+                or FS.L.M_WORKBENCH_THE_CLIENT_RETURNED_NO_INSTANCES_FOR
         end
     elseif view=='Dungeon preparation' then
         owner='Gear'
         local activity=self.prepActivity
         if activity and (d.preparation[activity] or d.checklists[activity]) then
-            labels={'Refresh','Edit targets','Add / edit supply','Activities'}
+            labels={FS.L.WORD_REFRESH,FS.L.M_WORKBENCH_EDIT_TARGETS,FS.L.M_WORKBENCH_ADD_EDIT_SUPPLY,FS.L.WORD_ACTIVITIES}
             rows=E:PreparationRows(activity)
             local review=0
             for _,entry in ipairs(rows) do if entry.status=='Check' or entry.status=='Unknown' then review=review+1 end end
-            self.status=activity..' | '..review..' checks need attention. Supplies count carried items.'
+            self.status=activity..' | '..review..FS.L.M_WORKBENCH_CHECKS_NEED_ATTENTION_SUPPLIES_COUNT_CARRIED
         else
             self.prepActivity=nil
-            labels={'Open / create','','',''}
+            labels={FS.L.M_WORKBENCH_OPEN_CREATE,'','',''}
             local names,seen={},{}
             for name in pairs(d.preparation) do names[#names+1]=name; seen[name]=true end
             for name in pairs(d.checklists) do if not seen[name] then names[#names+1]=name end end
             table.sort(names)
             for _,name in ipairs(names) do rows[#rows+1]=row(name,name,'prep',{name=name}) end
-            self.status='Select an activity or enter a new dungeon or raid name below.'
+            self.status=FS.L.M_WORKBENCH_SELECT_AN_ACTIVITY_OR_ENTER_A
         end
     elseif view=='Trainer preview' then
-        owner='Professions'; labels={'Refresh preview','Train All',self.training and 'Stop' or ''}
+        owner='Professions'; labels={FS.L.M_WORKBENCH_REFRESH_PREVIEW,FS.L.M_WORKBENCH_TRAIN_ALL,self.training and FS.L.WORD_STOP or ''}
         self.status=self:TrainerPreview(rows)
     elseif view=='Alt Tracker' then
-        owner='Bags'; labels={'Record character','Show record','Forget record','Sort: '..(self.altSort or 'Name')}
+        owner='Bags'; labels={FS.L.M_WORKBENCH_RECORD_CHARACTER,FS.L.M_WORKBENCH_SHOW_RECORD,FS.L.M_WORKBENCH_FORGET_RECORD,FS.L.M_WORKBENCH_SORT..(self.altSort or FS.L.WORD_NAME)}
         rows=self:AltTrackerRows()
-        self.status='Search by name, realm, class or faction. Sort cycles Name, Level and Recorded. Record a character to see its bags, gear and professions. Bag counts exclude the bank.'
+        self.status=FS.L.M_WORKBENCH_SEARCH_BY_NAME_REALM_CLASS_OR
     elseif view=='Layout presets' then
-        owner='Profiles'; labels={'Save current','Use preset','Delete preset'}
+        owner='Profiles'; labels={FS.L.M_WORKBENCH_SAVE_CURRENT,FS.L.M_WORKBENCH_USE_PRESET,FS.L.M_WORKBENCH_DELETE_PRESET}
         local names={}
         for name in pairs(d.contexts) do names[#names+1]=name end
         table.sort(names)
         for _,name in ipairs(names) do rows[#rows+1]=row(name,name,'context') end
-        self.status='Name a preset such as Leveling or Farming. It stores frame positions, quest tracker and coordinate visibility, and alert sounds.'
+        self.status=FS.L.M_WORKBENCH_NAME_A_PRESET_SUCH_AS_LEVELING
     elseif view=='Accessibility' then
-        labels={'Apply preset','Next palette','Undo'}
-        rows={row('readable','Readable text: size 18 and thin outline','preset',{name='Readable text'}),row('compact','Compact screen: size 12, unit frames at 85%','preset',{name='Compact screen'}),row('palette','Palette: '..d.palette..' | labels remain visible','palette')}
-        self.status='Preset changes affect suite text/unit frames, never native action bar geometry. Undo restores the previous settings.'
+        labels={FS.L.M_WORKBENCH_APPLY_PRESET,FS.L.M_WORKBENCH_NEXT_PALETTE,FS.L.WORD_UNDO}
+        rows={row('readable',FS.L.M_WORKBENCH_READABLE_TEXT_SIZE_18_AND_THIN,'preset',{name='Readable text'}),row('compact',FS.L.M_WORKBENCH_COMPACT_SCREEN_SIZE_12_UNIT_FRAMES,'preset',{name='Compact screen'}),row('palette',FS.L.M_WORKBENCH_PALETTE..d.palette..FS.L.M_WORKBENCH_LABELS_REMAIN_VISIBLE,'palette')}
+        self.status=FS.L.M_WORKBENCH_PRESET_CHANGES_AFFECT_SUITE_TEXT_UNIT
     elseif view=='Alerts' then
-        labels={'Next sound','Next channel','Test sound','Display options'}
+        labels={FS.L.M_WORKBENCH_NEXT_SOUND,FS.L.M_WORKBENCH_NEXT_CHANNEL,FS.L.M_WORKBENCH_TEST_SOUND,FS.L.M_WORKBENCH_DISPLAY_OPTIONS}
         for _,name in ipairs(E.alertCategories) do
             local a=E:AlertOptions(name)
-            rows[#rows+1]=row(name,name..' | '..a.sound..' | '..a.channel..' | Popup '..(a.popup and 'On' or 'Off')..' | History '..(a.history and 'On' or 'Off'),'alert',{name=name})
+            rows[#rows+1]=row(name,name..' | '..a.sound..' | '..a.channel..FS.L.M_WORKBENCH_POPUP..(a.popup and FS.L.WORD_ON or FS.L.WORD_OFF)..FS.L.M_WORKBENCH_HISTORY..(a.history and FS.L.WORD_ON or FS.L.WORD_OFF),'alert',{name=name})
         end
-        self.status='Select a notification type to choose its sound, popup and history settings. Repeated notifications have a 10-second cooldown.'
+        self.status=FS.L.M_WORKBENCH_SELECT_A_NOTIFICATION_TYPE_TO_CHOOSE
     elseif view=='Rare sightings' then
         local options=d.discovery
-        labels={options.enabled and 'Disable tracking' or 'Enable tracking',options.elites and 'Elites: On' or 'Elites: Off',
-            'View details',options.portrait and 'Portrait: On' or 'Portrait: Off'}
+        labels={options.enabled and FS.L.M_WORKBENCH_DISABLE_TRACKING or FS.L.M_WORKBENCH_ENABLE_TRACKING,options.elites and FS.L.M_WORKBENCH_ELITES_ON or FS.L.M_WORKBENCH_ELITES_OFF,
+            FS.L.M_WORKBENCH_VIEW_DETAILS,options.portrait and FS.L.M_WORKBENCH_PORTRAIT_ON or FS.L.M_WORKBENCH_PORTRAIT_OFF}
         for i,sighting in ipairs(E.sightings) do
             rows[#rows+1]=row(i,sighting.kind..': '..sighting.name..' | '..sighting.source,'sighting',{sighting=sighting})
         end
-        self.status='Detects NPCs the game exposes through nameplates, target or mouseover. Use Alerts to choose sounds, popups and history.'
+        self.status=FS.L.M_WORKBENCH_DETECTS_NPCS_THE_GAME_EXPOSES_THROUGH
     elseif view=='Notification Center' then
-        labels={'Alert settings','Clear history','',''}
+        labels={FS.L.M_WORKBENCH_ALERT_SETTINGS,FS.L.M_WORKBENCH_CLEAR_HISTORY,'',''}
         for i,notice in ipairs(E.notifications) do
             local stamp=T:Call(date,'%H:%M:%S',notice.time) or ''
             local message=notice.message~='' and (' | '..notice.message) or ''
             rows[#rows+1]=row(i,stamp..' | '..notice.category..message,'notification')
         end
-        self.status='Up to 50 notifications from this session. Use search to filter by type.'
+        self.status=FS.L.M_WORKBENCH_UP_TO_50_NOTIFICATIONS_FROM_THIS
     elseif view=='NPC rules' then
-        owner='Nameplates'; labels={'Save target','Update rule','Remove rule'}
-        for id in pairs(d.npcRules) do rows[#rows+1]=row(id,'NPC '..id..' | saved nameplate design','npc',{npc=id}) end
-        self.status='Set a design in Nameplates first. Save target stores that design for the targeted NPC; alternatively enter its numeric NPC ID below.'
+        owner='Nameplates'; labels={FS.L.M_WORKBENCH_SAVE_TARGET,FS.L.M_WORKBENCH_UPDATE_RULE,FS.L.M_WORKBENCH_REMOVE_RULE}
+        for id in pairs(d.npcRules) do rows[#rows+1]=row(id,'NPC '..id..FS.L.M_WORKBENCH_SAVED_NAMEPLATE_DESIGN,'npc',{npc=id}) end
+        self.status=FS.L.M_WORKBENCH_SET_A_DESIGN_IN_NAMEPLATES_FIRST
     elseif view=='Important casts' then
-        owner='Nameplates'; labels={'Add spell ID','Show settings','Remove'}
-        for id in pairs(d.importantSpells) do rows[#rows+1]=row(id,'Spell '..id..' | orange emphasis and ! label','spell',{spell=id}) end
-        self.status='Enter a spell ID below. Emphasis uses readable cast IDs only and never casts or interrupts automatically.'
+        owner='Nameplates'; labels={FS.L.M_WORKBENCH_ADD_SPELL_ID,FS.L.M_WORKBENCH_SHOW_SETTINGS,FS.L.WORD_REMOVE}
+        for id in pairs(d.importantSpells) do rows[#rows+1]=row(id,FS.L.M_WORKBENCH_SPELL..id..FS.L.M_WORKBENCH_ORANGE_EMPHASIS_AND_LABEL,'spell',{spell=id}) end
+        self.status=FS.L.M_WORKBENCH_ENTER_A_SPELL_ID_BELOW_EMPHASIS
     elseif view=='Chat keywords' then
-        owner='Chat'; labels={'Add keyword',d.keywordsEnabled and 'Disable' or 'Enable','Remove'}
+        owner='Chat'; labels={FS.L.M_WORKBENCH_ADD_KEYWORD,d.keywordsEnabled and FS.L.WORD_DISABLE or FS.L.WORD_ENABLE,FS.L.WORD_REMOVE}
         for i,word in ipairs(d.keywords) do rows[#rows+1]=row(i,word,'keyword',{index=i}) end
-        self.status='Enter a literal keyword below (2–64 characters). Hyperlinks stay intact. Optional sound is configured in Alerts.'
+        self.status=FS.L.M_WORKBENCH_ENTER_A_LITERAL_KEYWORD_BELOW_2
     elseif view=='Chat history' then
-        owner='Chat'; labels={d.captureChat and 'Stop capture' or 'Start capture','Copy history','Clear history'}
-        rows={row('capture','Session capture: '..(d.captureChat and 'On' or 'Off')..' | '..#E.chat..' / 200 messages','capture')}
-        self.status='Opt-in, session-only capture. Copy opens selectable text; no clipboard or chat sending is automated.'
+        owner='Chat'; labels={d.captureChat and FS.L.M_WORKBENCH_STOP_CAPTURE or FS.L.M_WORKBENCH_START_CAPTURE,FS.L.M_WORKBENCH_COPY_HISTORY,FS.L.M_WORKBENCH_CLEAR_HISTORY}
+        rows={row('capture',FS.L.M_WORKBENCH_SESSION_CAPTURE..(d.captureChat and FS.L.WORD_ON or FS.L.WORD_OFF)..' | '..#E.chat..FS.L.M_WORKBENCH_200_MESSAGES,'capture')}
+        self.status=FS.L.M_WORKBENCH_OPT_IN_SESSION_ONLY_CAPTURE_COPY
     elseif view=='Guild notes' then
-        owner='Guild'; labels={'Star / unstar','Save note','Clear note'}
+        owner='Guild'; labels={FS.L.M_WORKBENCH_STAR_UNSTAR,FS.L.M_WORKBENCH_SAVE_NOTE,FS.L.M_WORKBENCH_CLEAR_NOTE}
         if entered then T:Call(C_GuildInfo and C_GuildInfo.GuildRoster or GuildRoster) end
         FS.modules.Guild:Build()
-        for _,r in ipairs(FS.modules.Guild.rows) do rows[#rows+1]=row(r.localKey,r.text..(not d.showPrivateNotes and d.guildNotes[r.localKey] and ' | Private: '..d.guildNotes[r.localKey] or ''),'guild',{key=r.localKey}) end
-        self.status='Select a guild member and enter a private note below. Notes stay in your SavedVariables and are never sent to the guild.'
+        for _,r in ipairs(FS.modules.Guild.rows) do rows[#rows+1]=row(r.localKey,r.text..(not d.showPrivateNotes and d.guildNotes[r.localKey] and FS.L.M_WORKBENCH_PRIVATE..d.guildNotes[r.localKey] or ''),'guild',{key=r.localKey}) end
+        self.status=FS.L.M_WORKBENCH_SELECT_A_GUILD_MEMBER_AND_ENTER
     elseif view=='Recent groups' then
-        owner='Social'; labels={d.trackGroups and 'Stop tracking' or 'Start tracking','Clear history','Forget member'}
-        for key,r in pairs(d.recentGroups) do rows[#rows+1]=row(key,r.name..' | last seen '..(T:Call(date,'%d %b %H:%M',r.time) or tostring(r.time)),'group',{key=key,time=r.time}) end
+        owner='Social'; labels={d.trackGroups and FS.L.M_WORKBENCH_STOP_TRACKING or FS.L.M_WORKBENCH_START_TRACKING,FS.L.M_WORKBENCH_CLEAR_HISTORY,FS.L.M_WORKBENCH_FORGET_MEMBER}
+        for key,r in pairs(d.recentGroups) do rows[#rows+1]=row(key,r.name..FS.L.M_WORKBENCH_LAST_SEEN..(T:Call(date,'%d %b %H:%M',r.time) or tostring(r.time)),'group',{key=key,time=r.time}) end
         table.sort(rows,function(a,b) return a.time>b.time end)
-        self.status='Optional group roster history, up to 100 members. Existing party/raid members are recorded after you start tracking.'
-    elseif view=='Item checklists' then owner='Bags'; labels={'Add item','Edit goal','Remove item'}; rows=E:ChecklistRows(); for _,r in ipairs(rows) do r.id=r.list..':'..r.id; r.item=tonumber(r.id:match(':(%d+)$')); r.kind='checklist' end
-        self.status='Lists show carried/missing stock. Goals never buy, sell or reserve items; Vendor keep-stock rules protect supplies. Select a bag item to prefill its ID.'
+        self.status=FS.L.M_WORKBENCH_OPTIONAL_GROUP_ROSTER_HISTORY_UP_TO
+    elseif view=='Item checklists' then owner='Bags'; labels={FS.L.M_WORKBENCH_ADD_ITEM,FS.L.M_WORKBENCH_EDIT_GOAL,FS.L.M_WORKBENCH_REMOVE_ITEM}; rows=E:ChecklistRows(); for _,r in ipairs(rows) do r.id=r.list..':'..r.id; r.item=tonumber(r.id:match(':(%d+)$')); r.kind='checklist' end
+        self.status=FS.L.M_WORKBENCH_LISTS_SHOW_CARRIED_MISSING_STOCK_GOALS
     elseif view=='Buyback' then
-        owner='Vendor'; labels={'Buy back','Open merchant tools','Refresh'}
+        owner='Vendor'; labels={FS.L.M_WORKBENCH_BUY_BACK,FS.L.M_WORKBENCH_OPEN_MERCHANT_TOOLS,FS.L.WORD_REFRESH}
         if FS.modules.Vendor.merchantOpen then for i=1,(T:Call(GetNumBuybackItems) or 0) do local name,_,price,count=T:Call(GetBuybackItemInfo,i); if T:Text(name)~='' and T:Number(price) then rows[#rows+1]=row(i,name..' x'..tostring(count or 1)..' | '..FS.modules.Vendor:Money(price),'buyback',{index=i}) end end end
-        self.status='Visit a merchant. Select an item and click Buy back to recover it manually; the current price and money are checked again.'
+        self.status=FS.L.M_WORKBENCH_VISIT_A_MERCHANT_SELECT_AN_ITEM
     elseif view=='Loot session' then
-        owner='Loot'; labels={'Reset session','Open Loot','Refresh'}
-        rows={row('count','Items received: '..E.loot.items),row('value','Known vendor value: '..FS.modules.Vendor:Money(E.loot.value)),row('unknown','Items with unknown vendor value: '..E.loot.unknown)}
-        self.status='Session-only summary of your own item loot. Unknown prices are excluded from value totals.'
+        owner='Loot'; labels={FS.L.M_WORKBENCH_RESET_SESSION,FS.L.M_WORKBENCH_OPEN_LOOT,FS.L.WORD_REFRESH}
+        rows={row('count',FS.L.M_WORKBENCH_ITEMS_RECEIVED..E.loot.items),row('value',FS.L.M_WORKBENCH_KNOWN_VENDOR_VALUE..FS.modules.Vendor:Money(E.loot.value)),row('unknown',FS.L.M_WORKBENCH_ITEMS_WITH_UNKNOWN_VENDOR_VALUE..E.loot.unknown)}
+        self.status=FS.L.M_WORKBENCH_SESSION_ONLY_SUMMARY_OF_YOUR_OWN
     elseif view=='Gathering runs' then
-        owner='Map'; labels={'Start run','Finish recording','View report','Route Library'}
+        owner='Map'; labels={FS.L.M_WORKBENCH_START_RUN,FS.L.M_WORKBENCH_FINISH_RECORDING,FS.L.M_WORKBENCH_VIEW_REPORT,FS.L.WORD_ROUTE_LIBRARY}
         local names={}
         for name in pairs(d.routes) do names[#names+1]=name end
         table.sort(names)
-        for _,name in ipairs(names) do rows[#rows+1]=row('route:'..name,'Start route: '..name,'gathering-route',{name=name}) end
+        for _,name in ipairs(names) do rows[#rows+1]=row('route:'..name,FS.L.M_WORKBENCH_START_ROUTE..name,'gathering-route',{name=name}) end
         for i,run in ipairs(d.gatheringRuns) do
             if type(run)=='table' and type(run.route)=='string' and T:Number(run.duration) and T:Number(run.total) then
-                rows[#rows+1]=row('run:'..i,('%s | %dm %02ds | %d looted'):format(run.route,math.floor(run.duration/60),run.duration%60,run.total),'gathering-history',{run=run,index=i})
+                rows[#rows+1]=row('run:'..i,(FS.L.M_WORKBENCH_S_DM_02DS_D_LOOTED):format(run.route,math.floor(run.duration/60),run.duration%60,run.total),'gathering-history',{run=run,index=i})
             end
         end
         local active=E.gathering
-        self.status=active and ('Recording '..active.route..'. Finish recording saves the run and keeps navigation active.')
-            or 'Select a saved route and start a run. Records your own item loot, including drops.'
+        self.status=active and (FS.L.M_WORKBENCH_RECORDING..active.route..FS.L.M_WORKBENCH_FINISH_RECORDING_SAVES_THE_RUN_AND)
+            or FS.L.M_WORKBENCH_SELECT_A_SAVED_ROUTE_AND_START
     elseif view=='Profession recommendations' then
-        owner='Map'; labels={'Read guide','Route Library'}
+        owner='Map'; labels={FS.L.M_WORKBENCH_READ_GUIDE,FS.L.WORD_ROUTE_LIBRARY}
         for i,entry in ipairs(professionRecommendations) do
             local title=entry.profession..' '..entry.skill..' | '..entry.zone
             rows[#rows+1]=row('recommendation:'..i,title,'profession-recommendation',{
                 recommendation=entry,searchText=title..' '..entry.tip,detailLine=entry.tip,
             })
         end
-        self.status='Search by profession, zone or material. Read guide shows the gathering area and a link to the source. These guides describe areas and routes without in-game waypoints.'
+        self.status=FS.L.M_WORKBENCH_SEARCH_BY_PROFESSION_ZONE_OR_MATERIAL
     elseif view=='Route Library' then
-        owner='Map'; labels={'Save queue','Load route','Share / import','Manage route'}
-        if self.selected and self.selected.kind=='route-recommendations' then labels[2]='Browse guides' end
+        owner='Map'; labels={FS.L.M_WORKBENCH_SAVE_QUEUE,FS.L.M_WORKBENCH_LOAD_ROUTE,FS.L.M_WORKBENCH_SHARE_IMPORT,FS.L.M_WORKBENCH_MANAGE_ROUTE_2}
+        if self.selected and self.selected.kind=='route-recommendations' then labels[2]=FS.L.M_WORKBENCH_BROWSE_GUIDES end
         local names={}
         for name in pairs(d.routes) do names[#names+1]=name end
         table.sort(names)
-        rows[1]=row('import','Import a route code','route-import')
-        rows[2]=row('gather','Open gathering runs','route-gathering')
-        rows[3]=row('import-waypoints','Import /way coordinates','route-waypoints')
-        rows[4]=row('recommendations','Browse profession recommendations','route-recommendations')
+        rows[1]=row('import',FS.L.M_WORKBENCH_IMPORT_A_ROUTE_CODE,'route-import')
+        rows[2]=row('gather',FS.L.M_WORKBENCH_OPEN_GATHERING_RUNS,'route-gathering')
+        rows[3]=row('import-waypoints',FS.L.M_WORKBENCH_IMPORT_WAY_COORDINATES_2,'route-waypoints')
+        rows[4]=row('recommendations',FS.L.M_WORKBENCH_BROWSE_PROFESSION_RECOMMENDATIONS,'route-recommendations')
         local mapNames={}
         for _,name in ipairs(names) do
             local stops=d.routes[name]
@@ -949,38 +1007,38 @@ function W:Build()
                 if not mapNames[map] then
                     local info=T:Call(C_Map and C_Map.GetMapInfo,map)
                     local zone=type(info)=='table' and T:Text(info.name) or ''
-                    mapNames[map]=zone~='' and zone or ('Map '..map)
+                    mapNames[map]=zone~='' and zone or (FS.L.M_WORKBENCH_MAP..map)
                 end
                 local zone=mapNames[map]
                 if not seen[zone] then zones[#zones+1]=zone; seen[zone]=true end
                 terms[#terms+1]=stop.name
             end
-            local caption=name..' | '..#stops..' stops | '..(zones[1] or 'Unknown zone')
-            if #zones>1 then caption=caption..' +'..(#zones-1)..' more' end
+            local caption=name..' | '..#stops..FS.L.M_WORKBENCH_STOPS..(zones[1] or FS.L.M_WORKBENCH_UNKNOWN_ZONE)
+            if #zones>1 then caption=caption..' +'..(#zones-1)..FS.L.M_WORKBENCH_MORE end
             local details=d.routeDetails[name]
             local tags=E:RouteTags(details)
             if tags~='' then caption=caption..' | '..tags end
             terms[#terms+1]=table.concat(zones,' ')
             if details then terms[#terms+1]=details.source end
             terms[#terms+1]=caption
-            local source=details and details.source~='' and ('Source: '..details.source) or nil
+            local source=details and details.source~='' and (FS.L.M_WORKBENCH_SOURCE..details.source) or nil
             rows[#rows+1]=row('route:'..name,caption,'route',{name=name,searchText=table.concat(terms,' '),detailLine=source})
         end
-        self.status='Search by route, zone, stop or profession. Use Manage route to set a profession, skill range and source. Loading a route replaces the current queue.'
+        self.status=FS.L.M_WORKBENCH_SEARCH_BY_ROUTE_ZONE_STOP_OR
     elseif view=='Waypoint queue' then
-        owner='Map'; labels={'Start / add','Move up','Remove / stop','Route Library'}
+        owner='Map'; labels={FS.L.M_WORKBENCH_START_ADD,FS.L.M_WORKBENCH_MOVE_UP,FS.L.M_WORKBENCH_REMOVE_STOP,FS.L.WORD_ROUTE_LIBRARY}
         for i,p in ipairs(d.waypointQueue) do rows[#rows+1]=row('queue:'..i,i..'. '..p.name,'queue',{index=i}) end
-        for i,p in ipairs(FS.db.map.pins) do rows[#rows+1]=row('pin:'..i,'Saved pin: '..p.name,'pin',{index=i}) end
-        self.status='Select a saved pin and Start / add to append it; select a queue entry to start. Arrival advances to the next pin. Direct guidance, not terrain routing.'
+        for i,p in ipairs(FS.db.map.pins) do rows[#rows+1]=row('pin:'..i,FS.L.M_WORKBENCH_SAVED_PIN..p.name,'pin',{index=i}) end
+        self.status=FS.L.M_WORKBENCH_SELECT_A_SAVED_PIN_AND_START
     elseif view=='Leveling session' then
-        owner='QoL'; labels={'Reset session','Open Leveling','Refresh'}
-        local gained,rate,eta=E:XPStats(); rows={row('gained','Session XP gained: '..gained),row('rate',rate and ('XP per hour: '..math.floor(rate)) or 'XP per hour: waiting for observed gains (10 seconds minimum)'),row('eta',eta and ('Estimated minutes to level: '..math.ceil(eta/60)) or 'Time to level: insufficient readable XP data')}
-        self.status='Rates use observed XP gains and session time. Reset when starting a new leveling session.'
+        owner='QoL'; labels={FS.L.M_WORKBENCH_RESET_SESSION,FS.L.M_WORKBENCH_OPEN_LEVELING,FS.L.WORD_REFRESH}
+        local gained,rate,eta=E:XPStats(); rows={row('gained',FS.L.M_WORKBENCH_SESSION_XP_GAINED..gained),row('rate',rate and (FS.L.M_WORKBENCH_XP_PER_HOUR..math.floor(rate)) or FS.L.M_WORKBENCH_XP_PER_HOUR_WAITING_FOR_OBSERVED),row('eta',eta and (FS.L.M_WORKBENCH_ESTIMATED_MINUTES_TO_LEVEL..math.ceil(eta/60)) or FS.L.M_WORKBENCH_TIME_TO_LEVEL_INSUFFICIENT_READABLE_XP)}
+        self.status=FS.L.M_WORKBENCH_RATES_USE_OBSERVED_XP_GAINS_AND
     elseif view=='Reputation Tracker' then
         owner='Character'
         local filter=self.repFilter or 'All'
         local sourceLabel=self.repChar and self.repChar or 'Live'
-        labels={'Record snapshot','Filter: '..filter,'Char: '..sourceLabel,'Refresh'}
+        labels={FS.L.M_WORKBENCH_RECORD_SNAPSHOT,FS.L.M_WORKBENCH_FILTER..filter,FS.L.M_WORKBENCH_CHAR..sourceLabel,FS.L.WORD_REFRESH}
         local snap,watchedName,snapTime
         if self.repChar then
             local rec=E:StockRecords()[self.repChar]
@@ -999,29 +1057,17 @@ function W:Build()
                 end
             end
         end
-        for _,item in ipairs(snap or {}) do
-            local standing=E.standingNames[item.standing] or ('Standing '..tostring(item.standing))
-            local isWatched=item.watched==true or (watchedName~=nil and item.name==watchedName)
-            local isExalted=item.standing==8
-            local keep=filter=='All' or (filter=='Watched' and isWatched) or (filter=='Exalted' and isExalted) or (filter=='In progress' and not isExalted)
-            if keep then
-                local progress
-                if isExalted and (not item.max or item.max<=0) then progress='Max'
-                elseif item.max and item.max>0 then
-                    local pct=math.floor(math.max(0,math.min(100,item.value/item.max*100))+.5)
-                    progress=item.value..' / '..item.max..' ('..pct..'%)'
-                else progress=tostring(item.value or 0) end
-                local prefix=isWatched and '[Watched] ' or ''
-                rows[#rows+1]=row('rep:'..tostring(item.id or item.name),prefix..item.name..' | '..standing..' | '..progress,'reputation',{item=item})
-            end
+        for _,item in ipairs(type(snap)=='table' and snap or {}) do
+            local label=reputationLine(item,watchedName,filter)
+            if label then rows[#rows+1]=row('rep:'..tostring(item.id or item.name),label,'reputation',{item=item}) end
         end
-        local stampNote=snapTime and snapTime>0 and (' | Saved '..(T:Call(date,'%d %b %H:%M',snapTime) or tostring(snapTime))) or ''
-        self.status=#rows>0 and ('Showing '..#rows..' factions ('..sourceLabel..', '..filter..')'..stampNote..'.')
-            or (self.repChar and ('No saved reputation snapshot for '..self.repChar..'.') or 'No reputation factions matched. Click Record snapshot to save your standings to DataHub.')
+        local stampNote=T:Number(snapTime) and snapTime>0 and (FS.L.M_WORKBENCH_SAVED..(T:Call(date,'%d %b %H:%M',snapTime) or tostring(snapTime))) or ''
+        self.status=#rows>0 and (FS.L.M_WORKBENCH_SHOWING..#rows..FS.L.M_WORKBENCH_FACTIONS..sourceLabel..', '..filter..')'..stampNote..'.')
+            or (self.repChar and (FS.L.M_WORKBENCH_NO_SAVED_REPUTATION_SNAPSHOT_FOR..self.repChar..'.') or FS.L.M_WORKBENCH_NO_REPUTATION_FACTIONS_MATCHED_CLICK_RECORD)
     elseif view=='Legacy Challenges' then
         owner='ActionBars'
         local filter=self.achFilter or 'All'
-        labels={'Record snapshot','Filter: '..filter,'Details','Refresh'}
+        labels={FS.L.M_WORKBENCH_RECORD_SNAPSHOT,FS.L.M_WORKBENCH_FILTER..filter,FS.L.WORD_DETAILS,FS.L.WORD_REFRESH}
         local data=E:ObservedAchievements()
         if data and #data.items>0 then
             local hasLegacy=false
@@ -1032,32 +1078,39 @@ function W:Build()
                     or (filter=='Completed' and item.completed)
                     or (filter=='In progress' and not item.completed)
                 if keep then
-                    local badge=item.completed and '[Done] ' or (item.totalCriteria>0 and ('['..item.doneCriteria..'/'..item.totalCriteria..'] ') or '[Open] ')
-                    rows[#rows+1]=row('ach:'..item.id,badge..item.name..' | '..item.category..' | '..item.points..' pts','achievement',{item=item})
+                    local badge=item.completed and FS.L.M_WORKBENCH_DONE or (item.totalCriteria>0 and ('['..item.doneCriteria..'/'..item.totalCriteria..'] ') or FS.L.M_WORKBENCH_OPEN)
+                    rows[#rows+1]=row('ach:'..item.id,badge..item.name..' | '..item.category..' | '..item.points..FS.L.M_WORKBENCH_PTS,'achievement',{item=item})
                 end
             end
-            self.status='Showing '..#rows..' entries ('..data.completed..' / '..data.total..' completed, '..data.points..' pts | Filter: '..filter..').'
+            self.status=FS.L.M_WORKBENCH_SHOWING..#rows..FS.L.M_WORKBENCH_ENTRIES..data.completed..' / '..data.total..FS.L.M_WORKBENCH_COMPLETED..data.points..FS.L.M_WORKBENCH_PTS_FILTER..filter..').'
         else
             for key,rec in pairs(E:StockRecords()) do
-                if type(rec)=='table' and type(rec.achievements)=='table' then
-                    local a=rec.achievements
-                    rows[#rows+1]=row('ach-char:'..key,key..' | '..(a.completed or 0)..' / '..(a.total or 0)..' completed | '..(a.points or 0)..' pts','achievement-summary',{char=key,data=a})
+                local summary=type(rec)=='table' and achievementSummary(rec.achievements)
+                if summary then
+                    rows[#rows+1]=row('ach-char:'..key,key..' | '..summary,'achievement-summary',{char=key,data=rec.achievements})
                 end
             end
-            self.status=#rows>0 and 'Showing recorded achievement summaries from DataHub.'
-                or 'No readable Legacy Challenges or achievements exposed on this client.'
+            self.status=#rows>0 and FS.L.M_WORKBENCH_SHOWING_RECORDED_ACHIEVEMENT_SUMMARIES_FROM_DATAHU
+                or FS.L.M_WORKBENCH_NO_READABLE_LEGACY_CHALLENGES_OR_ACHIEVEMENTS
         end
+    elseif view=='Guild Tools' then
+        owner='Guild'
+        rows,labels,self.status=FS.GuildTools:Report(self,entered)
+    elseif view=='Statistics Dashboard' then
+        rows,labels,self.status=FS.Statistics:Report(self)
+    elseif view=='Performance' then
+        rows,labels,self.status=FS.Performance:Report()
     else
-        labels={'Support report','Clear audit','Undo'}
+        labels={FS.L.M_WORKBENCH_SUPPORT_REPORT,FS.L.M_WORKBENCH_CLEAR_AUDIT,FS.L.WORD_UNDO}
         for i,r in ipairs(E.audit) do rows[#rows+1]=row(i,r.text,'audit') end
         for _,capability in ipairs(FS:ClientCapabilities()) do rows[#rows+1]=row('API:'..capability.label,capability.label..': '..(capability.available and 'Available' or FS.Text.unavailable),'capability') end
-        for _,definition in ipairs(FS.NativeWindows.definitions) do if not _G[definition[1]] then rows[#rows+1]=row(definition[1],definition[4]..': window not loaded; game fallback remains available','missing') end end
-        self.status='Preview a support report for troubleshooting. The snapshots below show the last 20 layout events.'
+        for _,definition in ipairs(FS.NativeWindows.definitions) do if not _G[definition[1]] then rows[#rows+1]=row(definition[1],definition[4]..FS.L.M_WORKBENCH_WINDOW_NOT_LOADED_GAME_FALLBACK_REMAINS,'missing') end end
+        self.status=FS.L.M_WORKBENCH_PREVIEW_A_SUPPORT_REPORT_FOR_TROUBLESHOOTING
     end
     self.rows=rows; self.activeOwner=owner
     self.actionLabels=labels
     if self.window then
-        self.window.section:SetText('Browse tools')
+        self.window.section:SetText(FS.L.M_WORKBENCH_BROWSE_TOOLS)
         for i,b in ipairs(self.window.actionButtons) do local label=labels[i] or ''; b:SetText(label); b:SetShown(label~='') end
         self.window.input:SetShown(view=='Profiles' or view=='Layout presets' or view=='Route Library' or (view=='Dungeon preparation' and not self.prepActivity) or view=='NPC rules' or view=='Important casts' or view=='Chat keywords' or view=='Guild notes')
         self.window.input:SetMaxLetters(({Profiles=32,['Layout presets']=32,['Route Library']=40,['Dungeon preparation']=32,['NPC rules']=10,['Important casts']=10,['Chat keywords']=64,['Guild notes']=256})[view] or 256)
@@ -1067,13 +1120,14 @@ function W:Build()
 end
 function W:OnSelect(selected)
     if not selected or not self.window then return end
+    if self:Data().view=='Statistics Dashboard' then FS.Statistics:Select(self,selected); return end
     if selected.kind=='guild' then self.window.input:SetText(E:Data().guildNotes[selected.key] or '') end
     if self:Data().view=='Route Library' then
-        self.window.actionButtons[2]:SetText(selected.kind=='route-recommendations' and 'Browse guides' or 'Load route')
+        self.window.actionButtons[2]:SetText(selected.kind=='route-recommendations' and FS.L.M_WORKBENCH_BROWSE_GUIDES or FS.L.M_WORKBENCH_LOAD_ROUTE)
     end
     if self:Data().view=='Dungeon & Raid Journal' and self.journalInstance then
-        self.window.actionButtons[1]:SetText(selected.kind=='journal-notes' and 'Open notes' or 'Boss details')
-        self.window.actionButtons[4]:SetText(selected.goalKey and 'View goal' or 'Add loot goal')
+        self.window.actionButtons[1]:SetText(selected.kind=='journal-notes' and FS.L.M_WORKBENCH_OPEN_NOTES or FS.L.M_WORKBENCH_BOSS_DETAILS)
+        self.window.actionButtons[4]:SetText(selected.goalKey and FS.L.M_WORKBENCH_VIEW_GOAL or FS.L.M_WORKBENCH_ADD_LOOT_GOAL)
     end
 end
 function W:Perform(action,text)
@@ -1090,7 +1144,7 @@ function W:Perform(action,text)
             local o=r.option; local current=r.ref[r.key]
             if o.values then local next=o.values[1]; for i,v in ipairs(o.values) do if current==v then next=o.values[i%#o.values+1]; break end end; r.ref[r.key]=next
             elseif o.min then r.ref[r.key]=current+(o.step or 1); if r.ref[r.key]>o.max then r.ref[r.key]=o.min end
-            elseif type(current)=='boolean' then r.ref[r.key]=not current else self.status='Open the module to edit this value.'; return end
+            elseif type(current)=='boolean' then r.ref[r.key]=not current else self.status=FS.L.M_WORKBENCH_OPEN_THE_MODULE_TO_EDIT_THIS; return end
             if r.key=='enabled' then FS:SetModuleEnabled(r.owner,r.ref[r.key])
             elseif r.owner=='Typography' then FS.Typography:Apply()
             elseif r.owner=='Bags' then FS.modules.Bags:NormalizeSettings(); FS.modules.Bags:Refresh(); FS:RefreshConfig()
@@ -1104,25 +1158,25 @@ function W:Perform(action,text)
             for _,candidate in ipairs(entry) do if candidate.id==r.presetId then preset=candidate.preset; break end end
             if not preset then return end
             if action==3 then
-                if P:RemoveCommunityPreset(r.presetId) then P:SettingsChanged(); self.status='Community preset removed.' end
+                if P:RemoveCommunityPreset(r.presetId) then P:SettingsChanged(); self.status=FS.L.M_WORKBENCH_COMMUNITY_PRESET_REMOVED end
             elseif action==1 then
                 local incoming,metadata=P:PreviewCommunityImport(preset.code)
-                if not incoming then self.status=metadata or 'This preset could not be previewed.'; return end
-                local review,message=P:ReviewSections(incoming,'This preset matches your current settings.')
-                if not review and message~='This preset matches your current settings.' then self.status=message or 'This preset could not be previewed.'; return end
-                local lines={'Name: '..preset.name,'Description: '..(preset.description~='' and preset.description or 'None'),'Author: '..(preset.author~='' and preset.author or 'Not specified'),'Version: '..(preset.version~='' and preset.version or 'Not specified')}
+                if not incoming then self.status=metadata or FS.L.M_WORKBENCH_THIS_PRESET_COULD_NOT_BE_PREVIEWED; return end
+                local review,message=P:ReviewSections(incoming,'This preset matches your current settings.',metadata.scope)
+                if not review and message~='This preset matches your current settings.' then self.status=message or FS.L.M_WORKBENCH_THIS_PRESET_COULD_NOT_BE_PREVIEWED; return end
+                local lines={FS.L.M_WORKBENCH_NAME..preset.name,FS.L.M_WORKBENCH_DESCRIPTION..(preset.description~='' and preset.description or 'None'),FS.L.M_WORKBENCH_AUTHOR..(preset.author~='' and preset.author or FS.L.M_WORKBENCH_NOT_SPECIFIED),FS.L.M_WORKBENCH_VERSION..(preset.version~='' and preset.version or FS.L.M_WORKBENCH_NOT_SPECIFIED)}
                 if review then
                     for _,section in ipairs(review.sections) do
                         local fields={}
                         for i,key in ipairs(section.changes) do fields[i]=settingLabel(key) end
-                        lines[#lines+1]=settingLabel(section.key)..': '..(#fields>0 and table.concat(fields,", ") or 'Value changed')
+                        lines[#lines+1]=settingLabel(section.key)..': '..(#fields>0 and table.concat(fields,", ") or FS.L.M_WORKBENCH_VALUE_CHANGED)
                     end
                 else
-                    lines[#lines+1]='Matches your current settings.'
+                    lines[#lines+1]=FS.L.M_WORKBENCH_MATCHES_YOUR_CURRENT_SETTINGS
                 end
-                E:TextDialog('Community preset preview',table.concat(lines,'\n'),true)
+                E:TextDialog(FS.L.M_WORKBENCH_COMMUNITY_PRESET_PREVIEW,table.concat(lines,'\n'),true)
             elseif action==2 then
-                E:TextDialog('Apply community preset: '..preset.name,'',false,function(code) return P:ReviewCommunityImport(code) end,
+                E:TextDialog(FS.L.M_WORKBENCH_APPLY_COMMUNITY_PRESET..preset.name,'',false,function(code) return P:ReviewCommunityImport(code) end,
                     function(review)
                         local presetName=review.preset and review.preset.name or preset.name
                         return P:ImportSelected(presetName,review)
@@ -1132,30 +1186,30 @@ function W:Perform(action,text)
             end
         elseif action==3 then P:AssignCharacter(r.kind=='profile' and r.name or nil)
         elseif action==2 then if r.kind=='profile' then P:Load(r.name) elseif r.kind=='backup' then P:RestoreBackup(r.index) end
-        elseif r.kind=='export' then local ok,code=pcall(P.Export,P); if ok then E:TextDialog('Export profile',code,true) else self.status=tostring(code) end
+        elseif r.kind=='export' then local ok,code=pcall(P.Export,P); if ok then E:TextDialog(FS.L.M_WORKBENCH_EXPORT_PROFILE,code,true) else self.status=tostring(code) end
         elseif r.kind=='import' then
             local name=text:match('^%s*(.-)%s*$'); if name=='' then name='Imported' end
-            E:TextDialog('Import into profile: '..name,'',false,function(code) return P:ReviewImport(code) end,
+            E:TextDialog(FS.L.M_WORKBENCH_IMPORT_INTO_PROFILE..name,'',false,function(code) return P:ReviewImport(code) end,
                 function(review) return P:ImportSelected(name,review) end,nil,true)
         elseif r.kind=='communityExport' then
             local name=text:match('^%s*(.-)%s*$')
-            E:Form('Export community preset',{
-                {label='Preset name',value=name~='' and name or FS.db.profiles.current,limit=32},
-                {label='Description (optional)',limit=256},
-                {label='Author (optional)',limit=64},
-                {label='Version (optional)',limit=32},
+            E:Form(FS.L.M_WORKBENCH_EXPORT_COMMUNITY_PRESET,{
+                {label=FS.L.M_WORKBENCH_PRESET_NAME,value=name~='' and name or FS.db.profiles.current,limit=32},
+                {label=FS.L.M_WORKBENCH_DESCRIPTION_OPTIONAL,limit=256},
+                {label=FS.L.M_WORKBENCH_AUTHOR_OPTIONAL,limit=64},
+                {label=FS.L.M_WORKBENCH_VERSION_OPTIONAL,limit=32},
             },function(presetName,description,author,version)
                 local code,message=P:ExportCommunity(presetName,description,author,version)
                 if not code then return false,message end
                 local saved,saveMessage=P:SaveCommunityPreset(code)
-                if not saved then FS:Print('Preset exported but not added to the local library: '..tostring(saveMessage)) end
-                E:TextDialog('Community preset: '..presetName,code,true)
+                if not saved then FS:Print(FS.L.M_WORKBENCH_PRESET_EXPORTED_BUT_NOT_ADDED_TO..tostring(saveMessage)) end
+                E:TextDialog(FS.L.M_WORKBENCH_COMMUNITY_PRESET..presetName,code,true)
                 return true
-            end,'Export preset')
+            end,FS.L.M_WORKBENCH_EXPORT_PRESET)
         elseif r.kind=='communityImport' then
             local name=text:match('^%s*(.-)%s*$'); if name=='' then name='Community preset' end
             local pastedCode
-            E:TextDialog('Import community preset: '..name,'',false,function(code)
+            E:TextDialog(FS.L.M_WORKBENCH_IMPORT_COMMUNITY_PRESET..name,'',false,function(code)
                 pastedCode=code
                 return P:ReviewCommunityImport(code)
             end,
@@ -1163,7 +1217,7 @@ function W:Perform(action,text)
                     local presetName=review.preset and review.preset.name or name
                     if pastedCode then
                         local saved,saveMessage=P:SaveCommunityPreset(pastedCode)
-                        if not saved then FS:Print('Preset imported but not added to the local library: '..tostring(saveMessage)) end
+                        if not saved then FS:Print(FS.L.M_WORKBENCH_PRESET_IMPORTED_BUT_NOT_ADDED_TO..tostring(saveMessage)) end
                     end
                     return P:ImportSelected(presetName,review)
                 end,nil,true)
@@ -1174,9 +1228,9 @@ function W:Perform(action,text)
             for _,section in ipairs(review.sections) do
                 local fields={}
                 for i,key in ipairs(section.changes) do fields[i]=settingLabel(key) end
-                lines[#lines+1]=settingLabel(section.key)..": "..(#fields>0 and table.concat(fields,", ") or "Value changed")
+                lines[#lines+1]=settingLabel(section.key)..": "..(#fields>0 and table.concat(fields,", ") or FS.L.M_WORKBENCH_VALUE_CHANGED)
             end
-            E:TextDialog('Differences from active profile: '..r.name,table.concat(lines,'\n'),true)
+            E:TextDialog(FS.L.M_WORKBENCH_DIFFERENCES_FROM_ACTIVE_PROFILE..r.name,table.concat(lines,'\n'),true)
         end
     elseif view=='Next steps' then
         if action==1 and r then
@@ -1209,23 +1263,23 @@ function W:Perform(action,text)
         local scope=self.notesInstance
         if action==1 then
             local fields={
-                {label='Boss name as shown in game',limit=80},
-                {label='Reminder or assignment',limit=200},
+                {label=FS.L.M_WORKBENCH_BOSS_NAME_AS_SHOWN_IN_GAME,limit=80},
+                {label=FS.L.M_WORKBENCH_REMINDER_OR_ASSIGNMENT,limit=200},
             }
             if scope then
-                E:Form('Add run note: '..scope.name,fields,
-                    function(boss,note) return E:SaveRunNote(scope.name,boss,note) end,'Save note')
+                E:Form(FS.L.M_WORKBENCH_ADD_RUN_NOTE_2..scope.name,fields,
+                    function(boss,note) return E:SaveRunNote(scope.name,boss,note) end,FS.L.M_WORKBENCH_SAVE_NOTE)
             else
-                table.insert(fields,1,{label='Dungeon or raid',limit=80})
-                E:Form('Add run note',fields,
-                    function(instance,boss,note) return E:SaveRunNote(instance,boss,note) end,'Save note')
+                table.insert(fields,1,{label=FS.L.M_WORKBENCH_DUNGEON_OR_RAID,limit=80})
+                E:Form(FS.L.M_WORKBENCH_ADD_RUN_NOTE,fields,
+                    function(instance,boss,note) return E:SaveRunNote(instance,boss,note) end,FS.L.M_WORKBENCH_SAVE_NOTE)
             end
         elseif action==2 and r then
             local note=r.note
-            E:Form(note.instance..' / '..note.boss,{{label='Reminder or assignment',value=note.note,limit=200}},
-                function(text) return E:SaveRunNote(note.instance,note.boss,text) end,'Save note')
+            E:Form(note.instance..' / '..note.boss,{{label=FS.L.M_WORKBENCH_REMINDER_OR_ASSIGNMENT,value=note.note,limit=200}},
+                function(text) return E:SaveRunNote(note.instance,note.boss,text) end,FS.L.M_WORKBENCH_SAVE_NOTE)
         elseif action==3 and r then
-            E:Form('Delete note for '..r.note.boss..'?',{},function() d.runNotes[r.id]=nil; self.selected=nil; return true end,'Delete note')
+            E:Form(FS.L.M_WORKBENCH_DELETE_NOTE_FOR..r.note.boss..'?',{},function() d.runNotes[r.id]=nil; self.selected=nil; return true end,FS.L.M_WORKBENCH_DELETE_NOTE)
         elseif action==4 then
             self.journalInstance=scope
             self:Choose('Dungeon & Raid Journal')
@@ -1233,16 +1287,16 @@ function W:Perform(action,text)
     elseif view=='Gear Planner' then
         local advisor=FS.modules.GearAdvisor
         if action==1 and r then
-            local lines={('Slot: %s | Required level: %d | Stat score: %.1f'):format(r.slotName,r.required,r.score)}
-            if r.equipped then lines[#lines+1]='Currently equipped.' end
+            local lines={(FS.L.M_WORKBENCH_SLOT_S_REQUIRED_LEVEL_D_STAT):format(r.slotName,r.required,r.score)}
+            if r.equipped then lines[#lines+1]=FS.L.M_WORKBENCH_CURRENTLY_EQUIPPED end
             local comparison=advisor:Compare(r.link)
             if comparison then
-                lines[#lines+1]=('Compared with equipped gear: %+.1f points'):format(comparison.delta)
+                lines[#lines+1]=(FS.L.M_WORKBENCH_COMPARED_WITH_EQUIPPED_GEAR_1F_POINTS):format(comparison.delta)
             end
             lines[#lines+1]=''
-            lines[#lines+1]=#r.sources>0 and 'Known sources' or 'Source unknown'
+            lines[#lines+1]=#r.sources>0 and FS.L.M_WORKBENCH_KNOWN_SOURCES or FS.L.M_WORKBENCH_SOURCE_UNKNOWN
             for _,source in ipairs(r.sources) do lines[#lines+1]=source.label end
-            lines[#lines+1]='\nCheck class requirements, set bonuses and special effects before equipping.'
+            lines[#lines+1]=FS.L.M_WORKBENCH_NCHECK_CLASS_REQUIREMENTS_SET_BONUSES_AND
             E:TextDialog(r.name,table.concat(lines,'\n'),true)
         elseif action==2 then
             self.plannerLevel=(self.plannerLevel or 1)%#plannerLevels+1
@@ -1254,7 +1308,7 @@ function W:Perform(action,text)
             end
             local source=r.sources[1]
             if source then self:WishlistForm(source.instance,source.boss,r.id)
-            else self.status='This equipped item has no recorded source.' end
+            else self.status=FS.L.M_WORKBENCH_THIS_EQUIPPED_ITEM_HAS_NO_RECORDED end
         elseif action==4 then advisor:ShowWindow() end
     elseif view=='Gear Wishlist' then
         if action==1 then self:WishlistForm()
@@ -1265,15 +1319,15 @@ function W:Perform(action,text)
         local instance=self.journalInstance or (r and r.instance)
         if action==1 and r and r.kind=='journal-loot' then
             local goal=E:WishlistGoalForDrop(instance.name,r.boss,r.item)
-            local hint=goal and 'Use View goal to open this entry in Gear Wishlist.' or 'Use Add loot goal to save this drop.'
+            local hint=goal and FS.L.M_WORKBENCH_USE_VIEW_GOAL_TO_OPEN_THIS or FS.L.M_WORKBENCH_USE_ADD_LOOT_GOAL_TO_SAVE
             if r.detailLine then hint=r.detailLine..'\n'..hint end
-            E:TextDialog('Observed loot',r.text..'\nItem ID: '..r.item..'\n'..hint,true)
+            E:TextDialog(FS.L.M_WORKBENCH_OBSERVED_LOOT,r.text..FS.L.M_WORKBENCH_NITEM_ID..r.item..'\n'..hint,true)
         elseif action==1 and r and r.kind=='journal-notes' then
             self:Choose('Run Notes',instance)
         elseif action==1 and self.journalInstance and r and r.name then
             local note=E:RunNote(instance.name,r.name)
-            local description=r.description~='' and r.description or 'The client supplied a boss name without a description.'
-            if note then description=description..'\n\nYour run note\n'..note.note end
+            local description=r.description~='' and r.description or FS.L.M_WORKBENCH_THE_CLIENT_SUPPLIED_A_BOSS_NAME
+            if note then description=description..FS.L.M_WORKBENCH_N_NYOUR_RUN_NOTE_N..note.note end
             E:TextDialog(r.name,description,true)
         elseif action==1 and instance then
             self.journalInstance=instance; self.selected=nil; self.page=1; self.window.search:SetText('')
@@ -1314,20 +1368,20 @@ function W:Perform(action,text)
             self.selected=nil; self.page=1; self.window.input:SetText('')
         elseif activity and action==2 then
             local target=E:PreparationTargets(activity)
-            E:Form('Preparation targets: '..activity,{
-                {label='Minimum durability (%)',value=target.durability,limit=5},
-                {label='Minimum free general bag slots',value=target.slots,limit=3},
-                {label='Minimum item level (0 = no goal)',value=target.itemLevel,limit=6},
+            E:Form(FS.L.M_WORKBENCH_PREPARATION_TARGETS..activity,{
+                {label=FS.L.M_WORKBENCH_MINIMUM_DURABILITY,value=target.durability,limit=5},
+                {label=FS.L.M_WORKBENCH_MINIMUM_FREE_GENERAL_BAG_SLOTS,value=target.slots,limit=3},
+                {label=FS.L.M_WORKBENCH_MINIMUM_ITEM_LEVEL_0_NO_GOAL,value=target.itemLevel,limit=6},
             },function(durability,slots,itemLevel) return E:SavePreparation(activity,durability,slots,itemLevel) end)
         elseif activity and action==3 then
-            E:Form('Supplies for '..activity,{
-                {label='Item ID',value=r and r.item or '',limit=9},
-                {label='Carried quantity to aim for (0 removes the item)',value=r and r.required or 1,limit=6},
+            E:Form(FS.L.M_WORKBENCH_SUPPLIES_FOR..activity,{
+                {label=FS.L.M_WORKBENCH_ITEM_ID,value=r and r.item or '',limit=9},
+                {label=FS.L.M_WORKBENCH_CARRIED_QUANTITY_TO_AIM_FOR_0,value=r and r.required or 1,limit=6},
             },function(id,count)
                 id,count=tonumber(id),tonumber(count)
                 local list=d.checklists[activity]
                 if count==0 and id and list and list[id] then list[id]=nil; return true end
-                return E:Checklist(activity,id,count),'Enter a valid item ID and quantity.'
+                return E:Checklist(activity,id,count),FS.L.M_WORKBENCH_ENTER_A_VALID_ITEM_ID_AND
             end)
         elseif activity and action==4 then
             self.prepActivity=nil; self.selected=nil; self.page=1
@@ -1335,7 +1389,7 @@ function W:Perform(action,text)
     elseif view=='Trainer preview' then
         if action==1 then self:Refresh() end
         if action==2 then self:ConfirmTraining() end
-        if action==3 then self:StopTraining('Stopped by player.') end
+        if action==3 then self:StopTraining(FS.L.M_WORKBENCH_STOPPED_BY_PLAYER) end
     elseif view=='Alt Tracker' then
         if action==1 then
             local _,message=E:RecordCharacter()
@@ -1343,24 +1397,24 @@ function W:Perform(action,text)
         elseif action==2 and r then
             E:TextDialog(r.id,self:CharacterRecordText(r.record),true)
         elseif action==3 and r then
-            if not FS.Hub:Writable() then self.status='Character data is read-only. Update the addon before removing records.';return end
+            if not FS.Hub:Writable() then self.status=FS.L.M_WORKBENCH_CHARACTER_DATA_IS_READ_ONLY_UPDATE;return end
             local key,record=r.id,r.record
-            E:Form('Forget '..key..'? Saved bags, gear and professions will be removed.',{},function()
-                if FS.Hub:Characters()[key]~=record then return false,'This record changed. Cancel and select it again.' end
+            E:Form(FS.L.M_WORKBENCH_FORGET..key..FS.L.M_WORKBENCH_ALL_SAVED_CHARACTER_RECORDS_FOR_THIS,{},function()
+                if FS.Hub:Characters()[key]~=record then return false,FS.L.M_WORKBENCH_THIS_RECORD_CHANGED_CANCEL_AND_SELECT end
                 local ok,message=FS.Hub:RemoveCharacter(key)
                 if not ok then return false,message end
-                self.selected=nil;self.notice='Character record removed.';self.noticeUntil=GetTime()+6
+                self.selected=nil;self.notice=FS.L.M_WORKBENCH_CHARACTER_RECORD_REMOVED;self.noticeUntil=GetTime()+6
                 return true
-            end,'Forget record')
+            end,FS.L.M_WORKBENCH_FORGET_RECORD)
         elseif action==4 then
             self.altSort=altSortNext[self.altSort or 'Name']; self.page=1
         end
     elseif view=='Layout presets' then
         if action==1 then
             local name=text:match('^%s*(.-)%s*$')
-            if E:SaveContext(name) then self.window.input:SetText('') else self.status='Enter a preset name. You can keep up to 12 presets.' end
+            if E:SaveContext(name) then self.window.input:SetText('') else self.status=FS.L.M_WORKBENCH_ENTER_A_PRESET_NAME_YOU_CAN end
         elseif r and action==2 then
-            if not E:UseContext(r.id) then self.status='This preset could not be applied.' end
+            if not E:UseContext(r.id) then self.status=FS.L.M_WORKBENCH_THIS_PRESET_COULD_NOT_BE_APPLIED end
         elseif r and action==3 then
             d.contexts[r.id]=nil; FS.modules.Profiles:PersistCurrent()
         end
@@ -1374,16 +1428,16 @@ function W:Perform(action,text)
         elseif action==4 then options.portrait=not options.portrait
         elseif action==3 and r and r.sighting then
             local sighting=r.sighting
-            local stamp=T:Call(date,'%d %b %Y %H:%M:%S',sighting.time) or 'Time unavailable'
-            local lines={sighting.kind,'NPC ID: '..sighting.id,'Detected via: '..sighting.source,stamp}
-            if sighting.level and sighting.level>0 then lines[#lines+1]='Level: '..sighting.level end
+            local stamp=T:Call(date,'%d %b %Y %H:%M:%S',sighting.time) or FS.L.M_WORKBENCH_TIME_UNAVAILABLE
+            local lines={sighting.kind,'NPC ID: '..sighting.id,FS.L.M_WORKBENCH_DETECTED_VIA..sighting.source,stamp}
+            if sighting.level and sighting.level>0 then lines[#lines+1]=FS.L.M_WORKBENCH_LEVEL..sighting.level end
             E:TextDialog(sighting.name,table.concat(lines,'\n'),true)
         end
     elseif view=='Notification Center' then
         if action==1 then self:Choose('Alerts') elseif action==2 then E.notifications={}; self.page=1 end
     elseif view=='Alerts' and r then
         local a=E:AlertOptions(r.name,true)
-        if action==3 then self.status=E:Alert(r.name,true) and 'Played on '..a.channel..'; volume follows the game channel.' or 'Silent, or audio API unavailable.'
+        if action==3 then self.status=E:Alert(r.name,true) and FS.L.M_WORKBENCH_PLAYED_ON..a.channel..FS.L.M_WORKBENCH_VOLUME_FOLLOWS_THE_GAME_CHANNEL or FS.L.M_WORKBENCH_SILENT_OR_AUDIO_API_UNAVAILABLE
         elseif action==4 then
             if a.popup then a.history=not a.history end
             a.popup=not a.popup
@@ -1394,32 +1448,32 @@ function W:Perform(action,text)
         if action==1 then local id=tonumber(text); if T:Number(id) and id>0 then d.importantSpells[math.floor(id)]=true end
         elseif action==2 then FS:ConfigureModule('Nameplates') elseif r then d.importantSpells[r.spell]=nil end
     elseif view=='Chat keywords' then
-        if action==1 then if not E:AddKeyword(text) then self.status='Enter a unique keyword of 2–64 characters (maximum 20).' end
+        if action==1 then if not E:AddKeyword(text) then self.status=FS.L.M_WORKBENCH_ENTER_A_UNIQUE_KEYWORD_OF_2 end
         elseif action==2 then d.keywordsEnabled=not d.keywordsEnabled elseif r then table.remove(d.keywords,r.index) end; E:UpdateFilters()
     elseif view=='Chat history' then
-        if action==1 then d.captureChat=not d.captureChat; E:UpdateFilters() elseif action==2 then E:TextDialog('Copy chat history',table.concat(E.chat,'\n'),true) else E.chat={} end
+        if action==1 then d.captureChat=not d.captureChat; E:UpdateFilters() elseif action==2 then E:TextDialog(FS.L.M_WORKBENCH_COPY_CHAT_HISTORY,table.concat(E.chat,'\n'),true) else E.chat={} end
     elseif view=='Guild notes' and r then
         if action==1 then toggle(d.guildFavorites,r.key) elseif action==2 then d.guildNotes[r.key]=text~='' and text:sub(1,256) or nil else d.guildNotes[r.key]=nil end
     elseif view=='Recent groups' then
         if action==1 then d.trackGroups=not d.trackGroups; E:GroupChanged() elseif action==2 then d.recentGroups={} elseif r then d.recentGroups[r.key]=nil end
     elseif view=='Item checklists' then
         if action==3 and r then d.checklists[r.list][r.item]=nil
-        else E:Form(action==1 and 'Add checklist item' or 'Edit checklist goal',{{label='Checklist name',value=r and r.list or '',limit=32},{label='Item ID',value=(action==1 and FS.modules.Bags.selected and FS.modules.Bags.selected.id) or (r and r.item) or ''},{label='Required quantity',value=r and r.required or 1}},function(name,id,count) return E:Checklist(name,tonumber(id),tonumber(count)) end) end
+        else E:Form(action==1 and FS.L.M_WORKBENCH_ADD_CHECKLIST_ITEM or FS.L.M_WORKBENCH_EDIT_CHECKLIST_GOAL,{{label=FS.L.M_WORKBENCH_CHECKLIST_NAME,value=r and r.list or '',limit=32},{label=FS.L.M_WORKBENCH_ITEM_ID,value=(action==1 and FS.modules.Bags.selected and FS.modules.Bags.selected.id) or (r and r.item) or ''},{label=FS.L.M_WORKBENCH_REQUIRED_QUANTITY,value=r and r.required or 1}},function(name,id,count) return E:Checklist(name,tonumber(id),tonumber(count)) end) end
     elseif view=='Buyback' then
-        if action==1 and r then if not E:Buyback(r.index) then self.status='Buyback unavailable, item changed or insufficient money.' end elseif action==2 then FS.modules.Bags:ShowTools() end
+        if action==1 and r then if not E:Buyback(r.index) then self.status=FS.L.M_WORKBENCH_BUYBACK_UNAVAILABLE_ITEM_CHANGED_OR_INSUFFICIENT end elseif action==2 then FS.modules.Bags:ShowTools() end
     elseif view=='Loot session' then if action==1 then E.loot={items=0,value=0,unknown=0} elseif action==2 then FS.modules.Loot:ShowWindow() end
     elseif view=='Gathering runs' then
         if action==1 and r and r.kind=='gathering-route' then
             if E:StartGathering(r.name) then self:Choose('Waypoint queue')
-            else self.status='Enable waypoint navigation in Map and finish any active run before starting another.' end
+            else self.status=FS.L.M_WORKBENCH_ENABLE_WAYPOINT_NAVIGATION_IN_MAP_AND end
         elseif action==2 then
-            if E:FinishGathering('Finished manually') then self.status='Run saved.' end
+            if E:FinishGathering(FS.L.M_WORKBENCH_FINISHED_MANUALLY) then self.status=FS.L.M_WORKBENCH_RUN_SAVED end
         elseif action==3 and r and r.run then
             local run=r.run
-            local stamp=T:Call(date,'%d %b %Y %H:%M',run.time) or 'Date unavailable'
+            local stamp=T:Call(date,'%d %b %Y %H:%M',run.time) or FS.L.M_WORKBENCH_DATE_UNAVAILABLE
             local lines={stamp,r.text,T:Text(run.result)}
             if not run.partial and run.duration>0 then
-                lines[#lines+1]=('Loot per hour: %.1f items'):format(run.total*3600/run.duration)
+                lines[#lines+1]=(FS.L.M_WORKBENCH_LOOT_PER_HOUR_1F_ITEMS):format(run.total*3600/run.duration)
             end
             local comparison
             for i=r.index+1,#d.gatheringRuns do
@@ -1428,11 +1482,11 @@ function W:Perform(action,text)
                     and previous.route==run.route and previous.result==run.result
                     and T:Number(previous.duration) and T:Number(previous.total) then
                     comparison=previous
-                    lines[#lines+1]=('Compared with previous run: %+.0f sec | %+.0f items'):format(run.duration-previous.duration,run.total-previous.total)
+                    lines[#lines+1]=(FS.L.M_WORKBENCH_COMPARED_WITH_PREVIOUS_RUN_0F_SEC):format(run.duration-previous.duration,run.total-previous.total)
                     break
                 end
             end
-            if run.partial then lines[#lines+1]='Some items were omitted after the run reached its item limit.' end
+            if run.partial then lines[#lines+1]=FS.L.M_WORKBENCH_SOME_ITEMS_WERE_OMITTED_AFTER_THE end
             local items,counts={},{}
             if type(run.items)=='table' then
                 for id,count in pairs(run.items) do
@@ -1449,59 +1503,59 @@ function W:Perform(action,text)
                 local name=T:Text(T:Call(C_Item and C_Item.GetItemInfo,id))
                 local prior=priorItems and priorItems[id]
                 local delta=priorItems and (' (%+.0f)'):format(count-(T:Number(prior) and prior or 0)) or ''
-                items[#items+1]=(name~='' and name or 'Item '..id)..' x'..count..delta
+                items[#items+1]=(name~='' and name or FS.L.M_WORKBENCH_ITEM..id)..' x'..count..delta
             end
             table.sort(items)
             for _,line in ipairs(items) do lines[#lines+1]=line end
-            E:TextDialog('Gathering run: '..run.route,table.concat(lines,'\n'),true)
+            E:TextDialog(FS.L.M_WORKBENCH_GATHERING_RUN..run.route,table.concat(lines,'\n'),true)
         elseif action==4 then self:Choose('Route Library') end
     elseif view=='Profession recommendations' then
         if action==1 and r then
             local entry=r.recommendation
-            E:TextDialog(r.text,entry.tip..'\n\nSource: WoW-professions (WoW Forever guide)\n'..guideRoot..entry.guide,true)
+            E:TextDialog(r.text,entry.tip..FS.L.M_WORKBENCH_N_NSOURCE_WOW_PROFESSIONS_WOW_FOREVER..guideRoot..entry.guide,true)
         elseif action==2 then self:Choose('Route Library') end
     elseif view=='Route Library' then
         local name=r and r.name
         if action==1 then
             local newName=text:match('^%s*(.-)%s*$')
             local ok,message=E:SaveRoute(newName,d.waypointQueue,newName==name)
-            self.status=ok and ('Saved route: '..newName) or message
+            self.status=ok and (FS.L.M_WORKBENCH_SAVED_ROUTE..newName) or message
         elseif action==2 then
             if r and r.kind=='route-recommendations' then self:Choose('Profession recommendations')
             elseif name and E:LoadRoute(name) then self:Choose('Waypoint queue') end
         elseif action==3 then
             if name then
                 local code=E:Encode({kind='route',version=1,name=name,stops=d.routes[name],details=d.routeDetails[name]})
-                E:TextDialog('Share route: '..name,code,true)
+                E:TextDialog(FS.L.M_WORKBENCH_SHARE_ROUTE..name,code,true)
             elseif r and r.kind=='route-import' then
-                E:TextDialog('Import route','',false,function(code) return E:PreviewRoute(code) end,
+                E:TextDialog(FS.L.M_WORKBENCH_IMPORT_ROUTE,'',false,function(code) return E:PreviewRoute(code) end,
                     function(data) return E:SaveRoute(data.name,data.stops,false,data.details) end)
             elseif r and r.kind=='route-waypoints' then
                 local newName=text:match('^%s*(.-)%s*$')
-                if newName=='' then self.status='Enter a route name before importing /way coordinates.'; return end
-                local dialog=E:TextDialog('Import /way coordinates: '..newName,'',false,
+                if newName=='' then self.status=FS.L.M_WORKBENCH_ENTER_A_ROUTE_NAME_BEFORE_IMPORTING; return end
+                local dialog=E:TextDialog(FS.L.M_WORKBENCH_IMPORT_WAY_COORDINATES..newName,'',false,
                     function(waypoints) return E:PreviewWaypointText(waypoints,newName) end,
                     function(data) return E:SaveRoute(data.name,data.stops) end)
-                dialog.status:SetText('Paste one /way waypoint per line, then click Preview. Lines without a zone use the last named zone or your current zone.')
+                dialog.status:SetText(FS.L.M_WORKBENCH_PASTE_ONE_WAY_WAYPOINT_PER_LINE)
                 dialog:Layout()
             elseif r and r.kind=='route-gathering' then self:Choose('Gathering runs')
             end
         elseif action==4 and name then
             local details=d.routeDetails[name] or {}
-            E:Form('Manage route: '..name,{
-                {label='Route name (clear to delete this route)',value=name,limit=40},
-                {label='Profession (optional)',value=details.profession,limit=32},
-                {label='Minimum skill (optional)',value=details.minimum,limit=4},
-                {label='Maximum skill (optional)',value=details.maximum,limit=4},
-                {label='Source or author (included in shared codes)',value=details.source,limit=100},
+            E:Form(FS.L.M_WORKBENCH_MANAGE_ROUTE..name,{
+                {label=FS.L.M_WORKBENCH_ROUTE_NAME_CLEAR_TO_DELETE_THIS,value=name,limit=40},
+                {label=FS.L.M_WORKBENCH_PROFESSION_OPTIONAL,value=details.profession,limit=32},
+                {label=FS.L.M_WORKBENCH_MINIMUM_SKILL_OPTIONAL,value=details.minimum,limit=4},
+                {label=FS.L.M_WORKBENCH_MAXIMUM_SKILL_OPTIONAL,value=details.maximum,limit=4},
+                {label=FS.L.M_WORKBENCH_SOURCE_OR_AUTHOR_INCLUDED_IN_SHARED,value=details.source,limit=100},
             },function(newName,profession,minimum,maximum,source)
                 return E:RenameRoute(name,newName,{profession=profession,minimum=minimum,maximum=maximum,source=source})
             end)
         end
     elseif view=='Waypoint queue' then
         if action==4 then self:Choose('Route Library')
-        elseif E.gathering and action~=1 then self.status='Finish recording the run before editing its stops.'
-        elseif E.gathering and r and r.kind=='pin' then self.status='Finish recording the run before adding stops.'
+        elseif E.gathering and action~=1 then self.status=FS.L.M_WORKBENCH_FINISH_RECORDING_THE_RUN_BEFORE_EDITING
+        elseif E.gathering and r and r.kind=='pin' then self.status=FS.L.M_WORKBENCH_FINISH_RECORDING_THE_RUN_BEFORE_ADDING
         elseif action==1 then if r and r.kind=='pin' then if #d.waypointQueue<50 then d.waypointQueue[#d.waypointQueue+1]=E.Copy(FS.db.map.pins[r.index]) end else E:StartQueue() end
         elseif action==2 and r and r.kind=='queue' and r.index>1 then local p=table.remove(d.waypointQueue,r.index); table.insert(d.waypointQueue,r.index-1,p); E.queueActive=false
         elseif action==3 then if r and r.kind=='queue' then table.remove(d.waypointQueue,r.index) end; E.queueActive=false; FS.modules.Map:ClearNavigation() end
@@ -1522,7 +1576,7 @@ function W:Perform(action,text)
             end
             table.sort(chars)
             if #chars==0 then
-                self.repChar=nil; self.status='No saved character reputation snapshots yet. Click Record snapshot first.'
+                self.repChar=nil; self.status=FS.L.M_WORKBENCH_NO_SAVED_CHARACTER_REPUTATION_SNAPSHOTS_YET
             elseif not self.repChar then
                 self.repChar=chars[1]
             else
@@ -1542,13 +1596,20 @@ function W:Perform(action,text)
             local item=r.item
             local lines={
                 item.name,
-                'Category: '..item.category..' | Points: '..item.points,
-                'Status: '..(item.completed and 'Completed' or (item.totalCriteria>0 and (item.doneCriteria..' / '..item.totalCriteria..' criteria complete') or 'In progress')),
+                FS.L.M_WORKBENCH_CATEGORY..item.category..FS.L.M_WORKBENCH_POINTS..item.points,
+                FS.L.M_WORKBENCH_STATUS..(item.completed and 'Completed' or (item.totalCriteria>0 and (item.doneCriteria..' / '..item.totalCriteria..FS.L.M_WORKBENCH_CRITERIA_COMPLETE) or 'In progress')),
             }
             if item.description and item.description~='' then lines[#lines+1]=''; lines[#lines+1]=item.description end
-            E:TextDialog('Legacy Challenge details',table.concat(lines,'\n'),true)
+            E:TextDialog(FS.L.M_WORKBENCH_LEGACY_CHALLENGE_DETAILS,table.concat(lines,'\n'),true)
         end
-    elseif view=='Maintenance' then if action==1 then E:TextDialog('Support report',FS:SupportReport(),true) elseif action==2 then E.audit={} else E:Undo() end end
+    elseif view=='Guild Tools' then
+        FS.GuildTools:Action(self,action,r)
+    elseif view=='Statistics Dashboard' then
+        FS.Statistics:Action(self,action)
+    elseif view=='Performance' then
+        FS.Performance:Action(action)
+        self.page=1; self.selected=nil
+    elseif view=='Maintenance' then if action==1 then E:TextDialog(FS.L.M_WORKBENCH_SUPPORT_REPORT,FS:SupportReport(),true) elseif action==2 then E.audit={} else E:Undo() end end
 end
 
 local trainerEvents=CreateFrame('Frame')
@@ -1558,7 +1619,7 @@ FS:RegisterClientEvent(trainerEvents,'TRAINER_CLOSED')
 trainerEvents:SetScript('OnEvent',function(_,event)
     if event~='TRAINER_UPDATE' then
         W.trainerRevision=(W.trainerRevision or 0)+1
-        if W.training then W:StopTraining('Trainer changed or closed.') end
+        if W.training then W:StopTraining(FS.L.M_WORKBENCH_TRAINER_CHANGED_OR_CLOSED) end
     end
     if W.window and W.window:IsShown() and W:Data().view=='Trainer preview' then
         C_Timer.After(0,function()

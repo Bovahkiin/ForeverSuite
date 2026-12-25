@@ -1,8 +1,8 @@
 local _,FS=...
 local T=FS.Tools
 local observationLimit=20000
-local A=T:Module("AuctionHouse","auctionHouse","Auction House","Save prices from loaded auction results and keep a shopping list. Enter an item ID to add it. Purchases stay in the auction window.",{record=true,prices={},shopping={},shoppingOnly=false,hideSatisfied=false,showDates=true,countBank=true,sort="Name"},{"AUCTION_HOUSE_SHOW","AUCTION_HOUSE_CLOSED","AUCTION_ITEM_LIST_UPDATE","AUCTION_HOUSE_BROWSE_RESULTS_UPDATED","AUCTION_HOUSE_BROWSE_RESULTS_ADDED","COMMODITY_SEARCH_RESULTS_UPDATED","ITEM_SEARCH_RESULTS_UPDATED"})
-A.options={{key="record",label="Record prices from loaded results"},{key="shoppingOnly",label="Shopping list only"},{key="hideSatisfied",label="Hide completed shopping goals"},{key="showDates",label="Show price observation date"},{key="countBank",label="Include bank stock in shopping goals"},{key="sort",label="Sort overview",values={"Name","Lowest price","Newest"}}}
+local A=T:Module("AuctionHouse","auctionHouse",FS.L.M_AUCTIONHOUSE_AUCTION_HOUSE,FS.L.M_AUCTIONHOUSE_SAVE_PRICES_FROM_LOADED_AUCTION_RESULTS,{record=true,prices={},shopping={},shoppingOnly=false,hideSatisfied=false,showDates=true,countBank=true,sort="Name"},{"AUCTION_HOUSE_SHOW","AUCTION_HOUSE_CLOSED","AUCTION_ITEM_LIST_UPDATE","AUCTION_HOUSE_BROWSE_RESULTS_UPDATED","AUCTION_HOUSE_BROWSE_RESULTS_ADDED","COMMODITY_SEARCH_RESULTS_UPDATED","ITEM_SEARCH_RESULTS_UPDATED"})
+A.options={{key="record",label=FS.L.M_AUCTIONHOUSE_RECORD_PRICES_FROM_LOADED_RESULTS},{key="shoppingOnly",label=FS.L.M_AUCTIONHOUSE_SHOPPING_LIST_ONLY},{key="hideSatisfied",label=FS.L.M_AUCTIONHOUSE_HIDE_COMPLETED_SHOPPING_GOALS},{key="showDates",label=FS.L.M_AUCTIONHOUSE_SHOW_PRICE_OBSERVATION_DATE},{key="countBank",label=FS.L.M_AUCTIONHOUSE_INCLUDE_BANK_STOCK_IN_SHOPPING_GOALS},{key="sort",label=FS.L.M_AUCTIONHOUSE_SORT_OVERVIEW,values={"Name","Lowest price","Newest"}}}
 function A:Scope() return (T:Call(GetRealmName) or "Realm")..":"..(T:Call(UnitFactionGroup,"player") or "Faction") end
 function A:PriceStore()
     if not FS.Hub:Writable() then return nil end
@@ -180,7 +180,7 @@ function A:Scan()
         end
     end
     self:StoreScan(scan,stamp)
-    self.status="Saved prices from the loaded page only. Browse more results in the auction window to record them."
+    self.status=FS.L.M_AUCTIONHOUSE_SAVED_PRICES_FROM_THE_LOADED_PAGE
 end
 function A:Event(event,key)
     if event=="AUCTION_HOUSE_SHOW" then self.open=true
@@ -205,14 +205,14 @@ function A:Event(event,key)
     else self:Scan() end
 end
 local function observedPrice(observation,showDate,scanTime)
-    if not observation then return "No observed price" end
+    if not observation then return FS.L.M_AUCTIONHOUSE_NO_OBSERVED_PRICE end
     local stamp=""
     local observedAt=A.TimeOf(observation,scanTime)
     if showDate and observedAt and observedAt>0 then
         local formatted=T:Call(date,"%d %b %H:%M",observedAt)
         if formatted then stamp=" ("..formatted..")" end
     end
-    return "Observed "..FS.modules.Vendor:Money(A.PriceOf(observation)).." "..A.KindOf(observation)..stamp
+    return FS.L.M_AUCTIONHOUSE_OBSERVED..FS.modules.Vendor:Money(A.PriceOf(observation)).." "..A.KindOf(observation)..stamp
 end
 function A:ShoppingQuantity(id,target)
     local bank=self:Data().countBank
@@ -227,16 +227,16 @@ function A:Build()
         local held,missing=self:ShoppingQuantity(id,count)
         local known=held~=nil
         if not db.hideSatisfied or not known or count>held then
-            local quantity=known and ("Have "..held.."/"..count.." | Need "..missing) or ("Stock unknown | Goal "..count)
+            local quantity=known and (FS.L.M_AUCTIONHOUSE_HAVE..held.."/"..count..FS.L.M_AUCTIONHOUSE_NEED..missing) or (FS.L.M_AUCTIONHOUSE_STOCK_UNKNOWN_GOAL..count)
             self.rows[#self.rows+1]={id=id,link=link,price=price and A.PriceOf(price) or math.huge,time=price and A.TimeOf(price,scanTime) or 0,
-                text="[Shopping] "..(name or "Item "..id).." | "..quantity.." | "..observedPrice(price,db.showDates,scanTime)}
+                text=FS.L.M_AUCTIONHOUSE_SHOPPING..(name or FS.L.M_AUCTIONHOUSE_ITEM..id).." | "..quantity.." | "..observedPrice(price,db.showDates,scanTime)}
         end
     end
     for id,price in pairs(prices) do
         if not db.shoppingOnly and not self.contextShoppingOnly and not included[id] then
             local name,link=T:Call(itemInfo,id)
             self.rows[#self.rows+1]={id=id,link=link,price=A.PriceOf(price),time=A.TimeOf(price,scanTime),
-                text=(name or "Item "..id).." | "..observedPrice(price,db.showDates,scanTime)}
+                text=(name or FS.L.M_AUCTIONHOUSE_ITEM..id).." | "..observedPrice(price,db.showDates,scanTime)}
         end
     end
     table.sort(self.rows,function(a,b)
@@ -244,41 +244,41 @@ function A:Build()
         if db.sort=="Newest" and a.time~=b.time then return a.time>b.time end
         return a.text<b.text
     end)
-    self.status="Prices are past observations for "..self:Scope()..". Enter itemID quantity to add a goal, or select a row and click Find item."
+    self.status=FS.L.M_AUCTIONHOUSE_PRICES_ARE_PAST_OBSERVATIONS_FOR..self:Scope()..FS.L.M_AUCTIONHOUSE_ENTER_ITEMID_QUANTITY_TO_ADD_A
 end
 function A:FindItem()
     local function unavailable(message)
         self.status=message
         return false
     end
-    if InCombatLockdown() then return unavailable("Leave combat before searching the auction house.") end
+    if InCombatLockdown() then return unavailable(FS.L.M_AUCTIONHOUSE_LEAVE_COMBAT_BEFORE_SEARCHING_THE_AUCTION) end
     local selected=self.selected
-    if not selected or not T:Number(selected.id) then return unavailable("Select an item first.") end
+    if not selected or not T:Number(selected.id) then return unavailable(FS.L.M_AUCTIONHOUSE_SELECT_AN_ITEM_FIRST) end
     local frame=AuctionHouseFrame
-    if not self.open then return unavailable("Speak to an auctioneer and open the Buy tab first.") end
+    if not self.open then return unavailable(FS.L.M_AUCTIONHOUSE_SPEAK_TO_AN_AUCTIONEER_AND_OPEN) end
     if not frame or (frame.IsForbidden and frame:IsForbidden()) or not frame:IsShown() then
-        return unavailable("The game's auction search is unavailable here.")
+        return unavailable(FS.L.M_AUCTIONHOUSE_THE_GAME_S_AUCTION_SEARCH_IS)
     end
     local search=frame.SearchBar
     if not search or type(search.SetSearchText)~="function" or type(search.StartSearch)~="function" then
-        return unavailable("This auction window does not expose the supported search controls.")
+        return unavailable(FS.L.M_AUCTIONHOUSE_THIS_AUCTION_WINDOW_DOES_NOT_EXPOSE)
     end
-    if not search:IsVisible() then return unavailable("Open the Buy tab before using Find item.") end
+    if not search:IsVisible() then return unavailable(FS.L.M_AUCTIONHOUSE_OPEN_THE_BUY_TAB_BEFORE_USING) end
     local ready=C_AuctionHouse and C_AuctionHouse.IsThrottledMessageSystemReady
-    if ready and T:Call(ready)~=true then return unavailable("Auction House is busy. Try again in a moment.") end
+    if ready and T:Call(ready)~=true then return unavailable(FS.L.M_AUCTIONHOUSE_AUCTION_HOUSE_IS_BUSY_TRY_AGAIN) end
     local name=T:Text(T:Call(C_Item and C_Item.GetItemInfo or GetItemInfo,selected.id))
-    if name=="" then return unavailable("Item name is still loading. Try again in a moment.") end
+    if name=="" then return unavailable(FS.L.M_AUCTIONHOUSE_ITEM_NAME_IS_STILL_LOADING_TRY) end
     local ok=pcall(function()
         search:SetSearchText(name)
         search:StartSearch()
     end)
-    if not ok then return unavailable("Search could not start. Use the Buy tab to search for "..name..".") end
+    if not ok then return unavailable(FS.L.M_AUCTIONHOUSE_SEARCH_COULD_NOT_START_USE_THE..name..".") end
     if self.window then self.window:Hide() end
     return true
 end
 A.actions={
-    {label="Add",run=function(self,text) local id,count=text:match("^(%d+)%s*(%d*)$"); id,count=tonumber(id),tonumber(count) or 1; if itemID(id) and count>0 and count<=100000 then self:Data().shopping[id]=count end end},
-    {label="Remove",run=function(self) if self.selected then self:Data().shopping[self.selected.id]=nil end end},
-    {label="Scan all",run=function(self) self:StartFullScan() end},
-    {label="Find item",run=function(self) self:FindItem() end},
+    {label=FS.L.M_AUCTIONHOUSE_ADD,run=function(self,text) local id,count=text:match("^(%d+)%s*(%d*)$"); id,count=tonumber(id),tonumber(count) or 1; if itemID(id) and count>0 and count<=100000 then self:Data().shopping[id]=count end end},
+    {label=FS.L.M_AUCTIONHOUSE_REMOVE,run=function(self) if self.selected then self:Data().shopping[self.selected.id]=nil end end},
+    {label=FS.L.M_AUCTIONHOUSE_SCAN_ALL,run=function(self) self:StartFullScan() end},
+    {label=FS.L.M_AUCTIONHOUSE_FIND_ITEM,run=function(self) self:FindItem() end},
 }

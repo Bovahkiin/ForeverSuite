@@ -40,12 +40,6 @@ function C:CombatLogAllowed()
     return type(CombatLogGetCurrentEventInfo)=="function" and not (C_DamageMeter and C_DamageMeter.GetCombatSessionFromType)
 end
 
-function C:HasRangedWeapon()
-    if not self:Data().swingRanged then return false end
-    local speed=T:Call(UnitRangedDamage,"player")
-    return T:Number(speed) and speed>0
-end
-
 local function readCVar(name)
     if C_CVar and type(C_CVar.GetCVar)=="function" then return T:Call(C_CVar.GetCVar,name) end
     if type(GetCVar)=="function" then return T:Call(GetCVar,name) end
@@ -59,26 +53,12 @@ end
 local function collectNativeSwingFrames()
     local found,seen={},{}
     local function add(frame)
-        if not frame or seen[frame] or frame==C.swingFrame then return end
+        if type(frame)~="table" or seen[frame] or frame==C.swingFrame then return end
         if frame.IsForbidden and frame:IsForbidden() then return end
         if not frame.SetAlpha or not frame.GetAlpha then return end
         seen[frame]=true; found[#found+1]=frame
     end
     for _,name in ipairs(NATIVE_SWING_FRAMES) do add(_G[name]) end
-    if UIParent and type(UIParent.GetChildren)=="function" then
-        local ok,children=pcall(function() return {UIParent:GetChildren()} end)
-        if ok and type(children)=="table" then
-            for _,child in ipairs(children) do
-                if child and child~=C.swingFrame and not (child.IsForbidden and child:IsForbidden()) then
-                    local cname=child.GetName and T:Call(child.GetName,child)
-                    local low=type(cname)=="string" and cname:lower() or ""
-                    if low~="" and not cname:find("^ForeverSuite") and (low:find("swingtimer",1,true) or low:find("swingbar",1,true)) then
-                        add(child)
-                    end
-                end
-            end
-        end
-    end
     return found
 end
 
@@ -86,7 +66,7 @@ function C:SuppressNativeSwingTimer(hide)
     if InCombatLockdown() then self.nativeSwingPending=true; return end
     self.nativeSwingPending=nil
     self.originalSwingCVars=self.originalSwingCVars or {}
-    if hide then
+    if hide and not self.nativeSwings then
         for _,cvar in ipairs(NATIVE_SWING_CVARS) do
             local val=readCVar(cvar)
             if val=="1" or val==1 or val==true then
@@ -128,6 +108,9 @@ function C:PaintSwingTimer()
     if f.SetBackdropBorderColor then f:SetBackdropBorderColor(p.border[1],p.border[2],p.border[3],.92) end
     f.mainBar:SetStatusBarColor(p.accent[1],p.accent[2],p.accent[3],1)
     f.mainBar.bg:SetColorTexture(p.slot[1],p.slot[2],p.slot[3],.95)
+    local off=p.secondary or p.accent
+    f.offBar:SetStatusBarColor(off[1],off[2],off[3],1)
+    f.offBar.bg:SetColorTexture(p.slot[1],p.slot[2],p.slot[3],.95)
     f.rangedBar:SetStatusBarColor(.22,.78,.94,1)
     f.rangedBar.bg:SetColorTexture(p.slot[1],p.slot[2],p.slot[3],.95)
 end
@@ -138,162 +121,281 @@ function C:EnsureSwingFrame()
     self.swingFrame=f; f.fsFontModule="Combat"
     H:Skin(f); f:SetClampedToScreen(true)
     f:SetSize(240,46); f:SetPoint("BOTTOM",UIParent,"BOTTOM",0,170)
-    f.mainBar=makeSwingBar(f,"Main Hand",-6)
-    f.rangedBar=makeSwingBar(f,"Ranged",-25)
+    f.mainBar=makeSwingBar(f,FS.L.M_COMBAT_MAIN_HAND,-6)
+    f.offBar=makeSwingBar(f,FS:Tr("SWING_OFF"),-25)
+    f.rangedBar=makeSwingBar(f,FS:Tr("SWING_RANGED"),-44)
+    f.offStart,f.offEnd,f.offSpeed=0,0,0
     f.mainStart,f.mainEnd,f.mainSpeed=0,0,0
     f.rangedStart,f.rangedEnd,f.rangedSpeed=0,0,0
     self:PaintSwingTimer()
     f:Hide()
-    if FS.Layout then FS.Layout:Register("SwingTimer",f,"Swing Timer") end
+    if FS.Layout then FS.Layout:Register("SwingTimer",f,FS.L.M_COMBAT_SWING_TIMER) end
     return f
 end
 
-function C:LayoutSwingBars()
-    local f=self.swingFrame; if not f then return end
-    local now=T:Call(GetTime) or 0
-    local showRanged=self:HasRangedWeapon() or (f.rangedEnd and f.rangedEnd>now) or self.autoRepeating==true
-    f.rangedBar:SetShown(showRanged)
-    f:SetHeight(showRanged and 46 or 28)
+local hands={"main","off","ranged"}
+local function validSpeed(speed)
+    if T:Number(speed) and speed>0 and speed<=60 then return speed end
 end
-
-local function updateSingleBar(bar,startTime,endTime,speed,now)
-    if endTime>now and speed>0 then
-        local remaining=math.max(0,endTime-now)
-        local elapsed=math.min(speed,math.max(0,now-startTime))
-        bar:SetMinMaxValues(0,speed)
-        bar:SetValue(elapsed)
-        bar.timer:SetText(string.format("%.1f",remaining))
-        return true
-    end
-    bar:SetMinMaxValues(0,1); bar:SetValue(0)
-    bar.timer:SetText("0.0")
-    return false
+-- UnitAttackSpeed and UnitRangedDamage can expose an unreadable secondary
+-- result even when the speed itself is public. Read only the value we need.
+local function handSpeed(kind)
+    if kind=="ranged" then return (UnitRangedDamage("player")) end
+    local main,off=UnitAttackSpeed("player")
+    if kind=="off" then return off end
+    return main
 end
-
-function C:TickSwingTimer()
-    local f=self.swingFrame; if not f then return end
-    if not self:SwingEnabled() then
-        f:SetScript("OnUpdate",nil); f:Hide(); return
+local function speedOf(kind) return validSpeed(T:Call(handSpeed,kind)) end
+local slots={main=16,off=17,ranged=18}
+local allowed={
+    main={INVTYPE_WEAPON=true,INVTYPE_WEAPONMAINHAND=true,INVTYPE_2HWEAPON=true},
+    off={INVTYPE_WEAPON=true,INVTYPE_WEAPONOFFHAND=true},
+    ranged={INVTYPE_RANGED=true,INVTYPE_RANGEDRIGHT=true,INVTYPE_THROWN=true},
+}
+local verifiedWeapons={}
+local function equipped(kind)
+    if not slots[kind] then return false end
+    local id=T:Call(GetInventoryItemID,"player",slots[kind])
+    if not T:Number(id) then
+        local link=T:Text(T:Call(GetInventoryItemLink,"player",slots[kind]))
+        id=tonumber((link:match("item:(%d+)")))
     end
-    local now=T:Call(GetTime) or 0
-    if not self:CombatLogAllowed() and self.autoAttacking and f.mainEnd<=now then
-        local speed=T:Call(UnitAttackSpeed,"player")
-        if T:Number(speed) and speed>0 then
-            f.mainStart=now; f.mainEnd=now+speed; f.mainSpeed=speed
-        end
+    if not id or id<=0 then return false end
+    if verifiedWeapons[kind]==id then return true end
+    local instant=C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+    local _,_,_,location,_,class=T:Call(instant,id)
+    if not location then
+        local _,_,_,_,_,_,_,_,equip,_,_,itemClass=T:Call(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
+        location,class=equip,itemClass
     end
-    if self.autoRepeating and self:Data().swingRanged and f.rangedEnd<=now then
-        local speed=T:Call(UnitRangedDamage,"player")
-        speed=T:Number(speed) and speed>0 and speed or (f.rangedSpeed>0 and f.rangedSpeed or nil)
-        if speed then
-            f.rangedStart=now; f.rangedEnd=now+speed; f.rangedSpeed=speed
-        end
-    end
-    local mainActive=updateSingleBar(f.mainBar,f.mainStart,f.mainEnd,f.mainSpeed,now)
-    local rangedActive=f.rangedBar:IsShown() and updateSingleBar(f.rangedBar,f.rangedStart,f.rangedEnd,f.rangedSpeed,now) or false
-    if not mainActive and not rangedActive then
-        f:SetScript("OnUpdate",nil)
-        local inCombat=(_G.UnitAffectingCombat and UnitAffectingCombat("player")) or InCombatLockdown()
-        local moving=FS.Layout and FS.Layout.active
-        if not inCombat and not moving then f:Hide() end
-    end
-end
-
-function C:TriggerSwing(kind,duration)
-    if not self:SwingEnabled() then return false end
-    local f=self:EnsureSwingFrame()
-    local now=T:Call(GetTime) or 0
-    if kind=="ranged" then
-        if not self:Data().swingRanged then return false end
-        local speed=T:Number(duration) and duration or T:Call(UnitRangedDamage,"player")
-        if not T:Number(speed) or speed<=0 then return false end
-        f.rangedStart=now; f.rangedEnd=now+speed; f.rangedSpeed=speed
-    else
-        local speed=T:Number(duration) and duration or T:Call(UnitAttackSpeed,"player")
-        if not T:Number(speed) or speed<=0 then return false end
-        f.mainStart=now; f.mainEnd=now+speed; f.mainSpeed=speed
-    end
-    self:LayoutSwingBars()
-    f:Show()
-    self:TickSwingTimer()
-    if not f:GetScript("OnUpdate") then
-        f:SetScript("OnUpdate",function() self:TickSwingTimer() end)
-    end
+    if not allowed[kind][location] or (class and class~=2) then return false end
+    if class==2 then verifiedWeapons[kind]=id end
     return true
 end
+local function clear(f,kind)
+    f[kind.."End"],f[kind.."Start"],f[kind.."Speed"]=0,0,0
+    local bar=f[kind.."Bar"]
+    bar.range=nil; bar:SetMinMaxValues(0,1); bar:SetValue(0)
+    H:Countdown(bar.timer,0)
+end
 
-function C:UpdateSwingTimer()
-    local enabled=self:SwingEnabled()
-    self:SuppressNativeSwingTimer(enabled)
+function C:LayoutSwingBars()
     local f=self.swingFrame
-    if not enabled then
-        self.autoAttacking=false; self.autoRepeating=false
-        if f then f:SetScript("OnUpdate",nil); f:Hide() end
-        return
-    end
-    f=self:EnsureSwingFrame()
-    self:PaintSwingTimer()
-    self:LayoutSwingBars()
-    local now=T:Call(GetTime) or 0
-    local active=(f.mainEnd>now) or (f.rangedEnd>now) or self.autoAttacking or self.autoRepeating
-    local inCombat=(_G.UnitAffectingCombat and UnitAffectingCombat("player")) or InCombatLockdown()
-    local moving=FS.Layout and FS.Layout.active
-    if active or inCombat or moving then
-        f:Show()
-        self:TickSwingTimer()
-        if active and not f:GetScript("OnUpdate") then
-            f:SetScript("OnUpdate",function() self:TickSwingTimer() end)
+    if not f then return end
+    local n=0
+    for _,kind in ipairs(hands) do
+        local bar=f[kind.."Bar"]
+        local active=f.preview or f[kind.."End"]>0
+        if active then
+            if bar.row~=n then
+                bar:ClearAllPoints()
+                bar:SetPoint("TOPLEFT",f,"TOPLEFT",6,-6-19*n)
+                bar.row=n
+            end
+            n=n+1
         end
-    else
+        bar:SetShown(active)
+    end
+    f:SetHeight(28+19*math.max(0,n-1))
+end
+
+local function advance(f,kind,now,repeatAttack)
+    local finish=f[kind.."End"]
+    local speed=f[kind.."Speed"]
+    if finish<=now then
+        -- Only legacy clients need a prediction. Forever reports actual
+        -- swings and may pause them for casts, movement or target changes.
+        if repeatAttack and equipped(kind) then
+            speed=speedOf(kind) or speed
+            finish=now+speed
+            f[kind.."Start"],f[kind.."End"],f[kind.."Speed"]=now,finish,speed
+        else
+            clear(f,kind)
+            return true
+        end
+    end
+    local bar=f[kind.."Bar"]
+    if bar.range~=speed then bar:SetMinMaxValues(0,speed); bar.range=speed end
+    bar:SetValue(math.max(0,speed-(finish-now)))
+    H:Countdown(bar.timer,finish-now)
+end
+local function update(f,elapsed)
+    local dt=(f.swingElapsed or 0)+(elapsed or 1/60)
+    if dt<1/60 then f.swingElapsed=dt; return end
+    f.swingElapsed=dt%(1/60)
+    C:TickSwingTimer()
+end
+function C:TickSwingTimer()
+    local f=self.swingFrame
+    if not f or f.preview then return end
+    if not self:SwingEnabled() then f:SetScript("OnUpdate",nil); f:Hide(); return end
+    local now=GetTime()
+    local main=f.mainEnd>0 and advance(f,"main",now,self.autoAttacking and not self.nativeSwings)
+    local off=f.offEnd>0 and advance(f,"off",now)
+    local ranged=f.rangedEnd>0 and advance(f,"ranged",now,self.autoRepeating and not self.nativeSwings)
+    if main or off or ranged then self:LayoutSwingBars() end
+    if f.mainEnd==0 and f.offEnd==0 and f.rangedEnd==0 then
+        f:SetScript("OnUpdate",nil)
         f:Hide()
     end
+end
+function C:TriggerSwing(kind,duration)
+    if not self:SwingEnabled() or (kind=="ranged" and not self:Data().swingRanged) then return false end
+    if not equipped(kind) then return false end
+    local speed=validSpeed(duration) or speedOf(kind)
+    if not speed then return false end
+    local f=self:EnsureSwingFrame()
+    local now=GetTime()
+    local new=f[kind.."End"]==0
+    if kind=="ranged" and (f.mainEnd>0 or f.offEnd>0) then
+        clear(f,"main"); clear(f,"off"); self.autoAttacking=false; new=true
+    elseif kind~="ranged" and f.rangedEnd>0 then
+        clear(f,"ranged"); self.autoRepeating=false; new=true
+    end
+    f[kind.."Start"],f[kind.."End"],f[kind.."Speed"]=now,now+speed,speed
+    if new then self:LayoutSwingBars() end
+    if f.preview then return true end
+    f:Show()
+    if not f:GetScript("OnUpdate") then f:SetScript("OnUpdate",update) end
+    self:TickSwingTimer()
+    return true
+end
+-- Samples never set live timestamps, even when the editor opens mid-swing.
+function C:SetSwingPreview(show)
+    local f=show and self:EnsureSwingFrame() or self.swingFrame
+    if not f then return end
+    f.preview=show
+    self:LayoutSwingBars()
+    if show then
+        f:SetScript("OnUpdate",nil)
+        self:DrawSwingSamples(f)
+        f:Show()
+    else
+        for _,kind in ipairs(hands) do f[kind.."Bar"].range=nil end
+        self:TickSwingTimer()
+        if f:IsShown() then f:SetScript("OnUpdate",update) end
+    end
+end
+function C:DrawSwingSamples(f,theme)
+    local p=FS.Themes:Palette(theme)
+    local colors={p.accent,p.secondary or p.accent,{.22,.78,.94}}
+    local labels={FS.L.M_COMBAT_MAIN_HAND,FS:Tr("SWING_OFF"),FS:Tr("SWING_RANGED")}
+    local times={.8,1.3,1.6}
+    for i,kind in ipairs(hands) do
+        local key=kind.."Bar"
+        local b=f[key] or makeSwingBar(f,labels[i],-6-19*(i-1))
+        f[key]=b
+        local c=colors[i]
+        b:SetStatusBarColor(c[1],c[2],c[3],1)
+        b.bg:SetColorTexture(p.slot[1],p.slot[2],p.slot[3],.95)
+        b:SetMinMaxValues(0,1); b:SetValue(1-times[i]/(i==2 and 1.8 or 2.8))
+        H:Countdown(b.timer,times[i])
+    end
+end
+local function rescale(f,kind)
+    local now=GetTime()
+    local finish=f[kind.."End"]
+    if finish<=now then return end
+    local old=f[kind.."Speed"]
+    local speed=speedOf(kind)
+    if not speed or speed==old then return end
+    local left=(finish-now)*speed/old
+    f[kind.."Start"],f[kind.."End"],f[kind.."Speed"]=now+left-speed,now+left,speed
 end
 
 local swingEvents=CreateFrame("Frame")
 C.swingEvents=swingEvents
-local swingEventList={
-    "PLAYER_ENTERING_WORLD","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED",
-    "PLAYER_ENTER_COMBAT","PLAYER_LEAVE_COMBAT",
-    "START_AUTOREPEAT_SPELL","STOP_AUTOREPEAT_SPELL",
-    "UNIT_ATTACK_SPEED","UNIT_RANGEDDAMAGE","UNIT_SPELLCAST_SUCCEEDED",
-}
-if C:CombatLogAllowed() then swingEventList[#swingEventList+1]="COMBAT_LOG_EVENT_UNFILTERED" end
-for _,event in ipairs(swingEventList) do
-    FS:RegisterClientEvent(swingEvents,event)
+local events={"PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED","PLAYER_DEAD","PLAYER_EQUIPMENT_CHANGED","UNIT_ATTACK_SPEED","UNIT_RANGEDDAMAGE","PLAYER_LEAVE_COMBAT","STOP_AUTOREPEAT_SPELL"}
+local legacy={"PLAYER_ENTER_COMBAT","START_AUTOREPEAT_SPELL","UNIT_SPELLCAST_SUCCEEDED"}
+local function register(list)
+    for _,event in ipairs(list) do FS:RegisterClientEvent(swingEvents,event) end
 end
-swingEvents:SetScript("OnEvent",function(_,event,unit,_,spellID)
-    if not FS.initialized then return end
-    if event=="PLAYER_ENTER_COMBAT" then
-        C.autoAttacking=true
-        if C:SwingEnabled() then C:TriggerSwing("main") end
-        return
-    elseif event=="PLAYER_LEAVE_COMBAT" then
-        C.autoAttacking=false
-        return
-    elseif event=="START_AUTOREPEAT_SPELL" then
-        C.autoRepeating=true
-        if C:SwingEnabled() then C:TriggerSwing("ranged") end
-        return
-    elseif event=="STOP_AUTOREPEAT_SPELL" then
-        C.autoRepeating=false
-        return
-    elseif event=="PLAYER_REGEN_ENABLED" then
-        C.autoAttacking=false; C.autoRepeating=false
-        if C.nativeSwingPending then C:SuppressNativeSwingTimer(C:SwingEnabled()) end
+local function reset(f)
+    C.autoAttacking=false; C.autoRepeating=false
+    if not f then return end
+    for _,kind in ipairs(hands) do clear(f,kind) end
+    f:SetScript("OnUpdate",nil)
+    f:Hide()
+end
+function C:UpdateSwingTimer()
+    local enabled=self:SwingEnabled()
+    if self.swingListening~=enabled then
+        self.swingListening=enabled
+        verifiedWeapons={}
+        for event in pairs(FS.client.frameEvents[swingEvents] or {}) do swingEvents:UnregisterEvent(event) end
+        FS.client.frameEvents[swingEvents]=nil
+        if enabled then
+            register(events)
+            self.nativeSwings=FS:RegisterClientEvent(swingEvents,"PLAYER_SWING") and
+                (Enum and Enum.PlayerSwingType~=nil or C_SwingTimer~=nil or FS.client.isForever)
+            if not self.nativeSwings then
+                register(legacy)
+                if self:CombatLogAllowed() then FS:RegisterClientEvent(swingEvents,"COMBAT_LOG_EVENT_UNFILTERED") end
+            end
+        end
     end
-    if not C:SwingEnabled() then return end
-    if event=="UNIT_SPELLCAST_SUCCEEDED" then
+    if enabled or self.nativeSwingFrames then self:SuppressNativeSwingTimer(enabled) end
+    if self.swingFrame and self.swingFrame.preview then return end
+    if not enabled then reset(self.swingFrame); return end
+    local f=self:EnsureSwingFrame()
+    if not self:Data().swingRanged then self.autoRepeating=false; clear(f,"ranged") end
+    self:PaintSwingTimer()
+    self:LayoutSwingBars()
+    self:TickSwingTimer()
+end
+local function playerSwing(duration,kind)
+    if not T:Number(kind) or not H:Safe(duration) then return end
+    local types=Enum and Enum.PlayerSwingType
+    local hand
+    if kind==(types and types.MainHand or 0) then hand="main"
+    elseif kind==(types and types.OffHand or 1) then hand="off"
+    elseif kind==(types and types.Ranged or 2) then hand="ranged" end
+    if not hand then return end
+    if T:Number(duration) and duration>=100 and duration<=60000 then duration=duration/1000 end
+    if duration==0 then
+        clear(C.swingFrame,hand); C:LayoutSwingBars(); C:TickSwingTimer()
+    elseif duration==nil or validSpeed(duration) then
+        C:TriggerSwing(hand,duration)
+    end
+end
+swingEvents:SetScript("OnEvent",function(frame,event,unit,detail,spellID)
+    if not FS.initialized or not C:SwingEnabled() then return end
+    local f=C.swingFrame
+    if event=="PLAYER_SWING" then
+        C.nativeSwings=true
+        playerSwing(unit,detail)
+    elseif event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_DEAD" or event=="PLAYER_REGEN_ENABLED" then
+        reset(f)
+        if event=="PLAYER_ENTERING_WORLD" then verifiedWeapons={} end
+        if event=="PLAYER_ENTERING_WORLD" or C.nativeSwingPending then C:UpdateSwingTimer() end
+    elseif event=="PLAYER_EQUIPMENT_CHANGED" then
+        if not T:Number(unit) then return end
+        local kind=hands[unit-15]
+        if not kind then return end
+        verifiedWeapons[kind]=nil
+        clear(f,kind)
+        C:LayoutSwingBars(); C:TickSwingTimer()
+    elseif event=="UNIT_ATTACK_SPEED" or event=="UNIT_RANGEDDAMAGE" then
         if not H:Safe(unit) or unit~="player" then return end
-        if H:Safe(spellID) and RANGED_SPELLS[spellID] then C:TriggerSwing("ranged")
-        elseif H:Safe(spellID) and MELEE_SWING_SPELLS[spellID] then C:TriggerSwing("main") end
+        if event=="UNIT_ATTACK_SPEED" then rescale(f,"main"); rescale(f,"off") else rescale(f,"ranged") end
+        C:TickSwingTimer()
+    elseif event=="PLAYER_LEAVE_COMBAT" then
+        C.autoAttacking=false; clear(f,"main"); clear(f,"off"); C:LayoutSwingBars(); C:TickSwingTimer()
+    elseif event=="STOP_AUTOREPEAT_SPELL" then
+        C.autoRepeating=false; clear(f,"ranged"); C:LayoutSwingBars(); C:TickSwingTimer()
+    elseif C.nativeSwings then return
+    elseif event=="PLAYER_ENTER_COMBAT" then C.autoAttacking=C:TriggerSwing("main")
+    elseif event=="START_AUTOREPEAT_SPELL" then C.autoRepeating=C:TriggerSwing("ranged")
+    elseif event=="UNIT_SPELLCAST_SUCCEEDED" then
+        if not H:Safe(unit) or unit~="player" or not H:Safe(spellID) then return end
+        if RANGED_SPELLS[spellID] then C:TriggerSwing("ranged")
+        elseif MELEE_SWING_SPELLS[spellID] then C:TriggerSwing("main") end
     elseif event=="COMBAT_LOG_EVENT_UNFILTERED" and C:CombatLogAllowed() then
-        local _,subevent,_,sourceGUID=T:Call(CombatLogGetCurrentEventInfo)
-        if not H:Safe(sourceGUID) or sourceGUID~=T:Call(UnitGUID,"player") then return end
-        if subevent=="SWING_DAMAGE" or subevent=="SWING_MISSED" then C:TriggerSwing("main")
+        local _,subevent,_,sourceGUID,_,_,_,_,_,_,_,_,missOff,_,_,_,_,_,_,_,hitOff=T:Call(CombatLogGetCurrentEventInfo)
+        if not sourceGUID or sourceGUID~=T:Call(UnitGUID,"player") then return end
+        if subevent=="SWING_DAMAGE" or subevent=="SWING_MISSED" then
+            local off=(subevent=="SWING_DAMAGE" and hitOff==true) or (subevent=="SWING_MISSED" and missOff==true)
+            C:TriggerSwing(off and "off" or "main")
         elseif subevent=="RANGE_DAMAGE" or subevent=="RANGE_MISSED" then C:TriggerSwing("ranged") end
-    elseif event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED" or event=="PLAYER_ENTERING_WORLD" then
-        C:UpdateSwingTimer()
-    elseif (event=="UNIT_ATTACK_SPEED" or event=="UNIT_RANGEDDAMAGE") and H:Safe(unit) and unit=="player" then
-        C:LayoutSwingBars()
     end
 end)

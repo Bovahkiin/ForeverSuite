@@ -1,12 +1,13 @@
 local _,FS=...
 local T=FS.Tools
-local G=T:Module('GearAdvisor','gearAdvisor','Gear Advisor','Stat-weight comparisons for your current gear. Starter presets are estimates: check class requirements, weapon setups, set bonuses and special effects yourself.',
-    {preset='Auto',role='Class default',view='Upgrades',tooltips=true,minimum=1,showAll=false,weights={},talentBuild=false}, {'BAG_UPDATE_DELAYED','PLAYER_EQUIPMENT_CHANGED','GET_ITEM_INFO_RECEIVED','PLAYER_LEVEL_UP','ADDON_LOADED'})
-G.options={{key='preset',label='Stat scale',values={'Auto','Strength','Agility','Caster','Healer','Tank','Custom'}},
-    {key='role',label='My build',values={'Class default','Physical damage','Spell damage','Healer','Tank'}},
-    {key='view',label='View',values={'Upgrades','Class guide','Weights'}},{key='tooltips',label='Show scores on item tooltips'},
-    {key='minimum',label='Minimum improvement percent',values={0,1,3,5,10}},{key='showAll',label='Also show comparable non-upgrades'},
-    {key='talentBuild',label='Follow selected Talent Advisor plan',help='Applies to Auto scales. Custom and manually selected stat scales are preserved.'}}
+local G=T:Module('GearAdvisor','gearAdvisor',FS.L.M_GEARADVISOR_GEAR_ADVISOR,FS.L.M_GEARADVISOR_COMPARE_STAT_SCORES_AND_CHECK_YOUR,
+    {preset='Auto',role='Class default',view='Upgrades',tooltips=true,ratingChanges=false,minimum=1,showAll=false,weights={},talentBuild=false}, {'BAG_UPDATE_DELAYED','PLAYER_EQUIPMENT_CHANGED','GET_ITEM_INFO_RECEIVED','PLAYER_LEVEL_UP','ADDON_LOADED'})
+G.options={{key='preset',label=FS.L.M_GEARADVISOR_STAT_SCALE,values={'Auto','Strength','Agility','Caster','Healer','Tank','Custom'}},
+    {key='role',label=FS.L.M_GEARADVISOR_MY_BUILD,values={'Class default','Physical damage','Spell damage','Healer','Tank'}},
+    {key='view',label=FS.L.M_GEARADVISOR_VIEW_2,values={'Upgrades','Class guide','Weights','Gear check'}},{key='tooltips',label=FS.L.M_GEARADVISOR_SHOW_SCORES_ON_ITEM_TOOLTIPS},
+    {key='ratingChanges',label=FS:Tr('QOL_RATINGS'),help=FS:Tr('QOL_RATINGS_HELP')},
+    {key='minimum',label=FS.L.M_GEARADVISOR_MINIMUM_IMPROVEMENT_PERCENT,values={0,1,3,5,10}},{key='showAll',label=FS.L.M_GEARADVISOR_ALSO_SHOW_COMPARABLE_NON_UPGRADES},
+    {key='talentBuild',label=FS.L.M_GEARADVISOR_FOLLOW_SELECTED_TALENT_ADVISOR_PLAN,help=FS.L.M_GEARADVISOR_APPLIES_TO_AUTO_SCALES_CUSTOM_AND}}
 G.stats={{'Strength','ITEM_MOD_STRENGTH_SHORT'},{'Agility','ITEM_MOD_AGILITY_SHORT'},{'Stamina','ITEM_MOD_STAMINA_SHORT'},
     {'Intellect','ITEM_MOD_INTELLECT_SHORT'},{'Spirit','ITEM_MOD_SPIRIT_SHORT'},{'Armor','RESISTANCE0_NAME'},
     {'AttackPower','ITEM_MOD_ATTACK_POWER_SHORT'},{'RangedAttackPower','ITEM_MOD_RANGED_ATTACK_POWER_SHORT'},
@@ -22,22 +23,22 @@ G.presets={Strength={Strength=2,Agility=.6,Stamina=.2,AttackPower=1,CritRating=.
     Healer={Intellect=1,Spirit=.8,Stamina=.15,SpellPower=1,Healing=2,CritRating=.5,HasteRating=.6,ManaRegen=2},
     Tank={Stamina=2,Armor=.05,Strength=.5,Agility=.5,DefenseRating=2,DodgeRating=1.5,ParryRating=1.5}}
 G.classGuides={
-    WARRIOR={'Strength','Strength helps physical attacks. Keep some Stamina for survival. Choose Tank for a defensive build.'},
-    PALADIN={'Strength','Strength is a starting point for melee damage. Choose Healer for healing or Tank for defensive equipment.'},
-    HUNTER={'Agility','Agility and ranged attack power are useful starting points for ranged damage. Your pet and special effects also matter.'},
-    ROGUE={'Agility','Agility and attack power are a starting point for physical damage. Compare weapon types and special effects separately.'},
-    PRIEST={'Caster','Intellect and spell power are a starting point for spell damage. Choose Healer if healing is your main role.'},
-    DEATHKNIGHT={'Strength','Strength and attack power support physical damage. Choose Tank for a defensive build.'},
-    SHAMAN={'Caster','Start with spell power and Intellect for casting. Choose Physical damage for a melee build or Healer for healing.'},
-    MAGE={'Caster','Spell power and Intellect support spell damage. Hit and critical ratings can also help; this guide does not model caps.'},
-    WARLOCK={'Caster','Spell power and Intellect support casting. Pet damage, spell interactions and special effects need a separate comparison.'},
-    DRUID={'Caster','Start with Intellect and spell power for casting. Choose Physical damage for feral damage, Tank for defense or Healer for healing.'},
-    MONK={'Agility','Agility is a starting point for physical damage. Choose Tank or Healer if that is your role.'},
-    DEMONHUNTER={'Agility','Agility is a starting point for physical damage. Choose Tank for a defensive build.'},
-    EVOKER={'Caster','Intellect and spell power are a starting point for casting. Choose Healer for a healing build.'}}
+    WARRIOR={'Strength',FS.L.M_GEARADVISOR_STRENGTH_HELPS_PHYSICAL_ATTACKS_KEEP_SOME},
+    PALADIN={'Strength',FS.L.M_GEARADVISOR_STRENGTH_IS_A_STARTING_POINT_FOR},
+    HUNTER={'Agility',FS.L.M_GEARADVISOR_AGILITY_AND_RANGED_ATTACK_POWER_ARE},
+    ROGUE={'Agility',FS.L.M_GEARADVISOR_AGILITY_AND_ATTACK_POWER_ARE_A},
+    PRIEST={'Caster',FS.L.M_GEARADVISOR_INTELLECT_AND_SPELL_POWER_ARE_A_2},
+    DEATHKNIGHT={'Strength',FS.L.M_GEARADVISOR_STRENGTH_AND_ATTACK_POWER_SUPPORT_PHYSICAL},
+    SHAMAN={'Caster',FS.L.M_GEARADVISOR_START_WITH_SPELL_POWER_AND_INTELLECT},
+    MAGE={'Caster',FS.L.M_GEARADVISOR_SPELL_POWER_AND_INTELLECT_SUPPORT_SPELL},
+    WARLOCK={'Caster',FS.L.M_GEARADVISOR_SPELL_POWER_AND_INTELLECT_SUPPORT_CASTING},
+    DRUID={'Caster',FS.L.M_GEARADVISOR_START_WITH_INTELLECT_AND_SPELL_POWER},
+    MONK={'Agility',FS.L.M_GEARADVISOR_AGILITY_IS_A_STARTING_POINT_FOR_2},
+    DEMONHUNTER={'Agility',FS.L.M_GEARADVISOR_AGILITY_IS_A_STARTING_POINT_FOR},
+    EVOKER={'Caster',FS.L.M_GEARADVISOR_INTELLECT_AND_SPELL_POWER_ARE_A}}
 function G:ClassGuide()
     local localized,class=T:Call(UnitClass,'player')
-    return self.classGuides[class],localized or class or 'Your class',class
+    return self.classGuides[class],localized or class or FS.L.M_GEARADVISOR_YOUR_CLASS,class
 end
 G.slots={INVTYPE_HEAD={1},INVTYPE_NECK={2},INVTYPE_SHOULDER={3},INVTYPE_CHEST={5},INVTYPE_ROBE={5},INVTYPE_WAIST={6},
     INVTYPE_LEGS={7},INVTYPE_FEET={8},INVTYPE_WRIST={9},INVTYPE_HAND={10},INVTYPE_FINGER={11,12},INVTYPE_TRINKET={13,14},
@@ -57,7 +58,7 @@ function G:Weights()
         local advisor=FS.modules.TalentAdvisor
         if self:Data().talentBuild and advisor and FS:IsModuleEnabled('TalentAdvisor') then
             local weights,label,fromPriority=advisor:GearWeights()
-            if weights then return weights,label..(fromPriority and ' (Icy Veins build weights)' or ' (planned build starter estimate)') end
+            if weights then return weights,label..(fromPriority and FS.L.M_GEARADVISOR_ICY_VEINS_BUILD_WEIGHTS or FS.L.M_GEARADVISOR_PLANNED_BUILD_STARTER_ESTIMATE) end
         end
         local guide,label,class=self:ClassGuide()
         name=guide and guide[1] or 'Strength'
@@ -65,9 +66,9 @@ function G:Weights()
         if role=='Healer' or role=='Tank' then name=role
         elseif role=='Spell damage' then name='Caster'
         elseif role=='Physical damage' then name=(class=='WARRIOR' or class=='PALADIN' or class=='DEATHKNIGHT') and 'Strength' or 'Agility' end
-        return self.presets[name],label..' - '..(role=='Class default' and name or role)..' (basic guide)'
+        return self.presets[name],label..' - '..(role=='Class default' and name or role)..FS.L.M_GEARADVISOR_BASIC_GUIDE
     end
-    return self.presets[name] or self.presets.Strength,name..' (starter estimate)'
+    return self.presets[name] or self.presets.Strength,name..FS.L.M_GEARADVISOR_STARTER_ESTIMATE
 end
 function G:Score(link,weights)
     if type(link)~='string' or not C_Item then return end
@@ -77,12 +78,13 @@ function G:Score(link,weights)
     local total=0
     for _,s in ipairs(self.stats) do
         local value=stats[s[2]]; local weight=weights[s[1]] or 0
+        if not FS.HUD:Safe(value) then return end
         if value~=nil then
             if not T:Number(value) then return end
             total=total+value*weight
         end
     end
-    return total
+    return total,stats
 end
 function G:Item(link)
     if (type(link)~='string' and not T:Number(link)) or not C_Item then return end
@@ -94,8 +96,8 @@ function G:Item(link)
     return {name=name,link=itemLink,location=location,required=required,setID=setID,subclassID=subclassID,classID=classID}
 end
 local plannerSlots={[1]='Head',[2]='Neck',[3]='Shoulders',[5]='Chest',[6]='Waist',[7]='Legs',
-    [8]='Feet',[9]='Wrists',[10]='Hands',[11]='Ring',[13]='Trinket',[15]='Back',[16]='Main hand',
-    [17]='Off hand',[18]='Ranged'}
+    [8]='Feet',[9]='Wrists',[10]='Hands',[11]='Ring',[13]='Trinket',[15]='Back',[16]=FS.L.M_GEARADVISOR_MAIN_HAND,
+    [17]=FS.L.M_GEARADVISOR_OFF_HAND,[18]='Ranged'}
 function G:LoadGearCatalog()
     if not FS.GearCatalog and not self.catalogAttempted and not InCombatLockdown() then
         self.catalogAttempted=true
@@ -112,7 +114,7 @@ function G:QueuePlannerRefresh(w)
     end)
 end
 function G:PlannerRows(targetLevel,query)
-    local candidates,pending={},{}
+    local candidates,pending,details={},{},{}
     local equipped={}
     for slot=1,18 do
         local id=T:Call(GetInventoryItemID,'player',slot)
@@ -121,15 +123,16 @@ function G:PlannerRows(targetLevel,query)
     local function add(id,instance,boss,kind)
         if not T:Number(id) or id<1 or id>100000000 or id%1~=0 or T:Text(instance)=='' then return end
         boss=T:Text(boss)
-        local candidate=candidates[id]
+        local candidate=details[id]
         if not candidate then
             candidate={sources={},seen={}}
-            candidates[id]=candidate
+            details[id]=candidate
+            if not candidates[id] then candidates[id]=true end
         end
         local key=(instance..(boss~='' and (' / '..boss) or '')):lower()
         if not candidate.seen[key] then
             candidate.seen[key]=true
-            local label=(kind=='Boss' and 'Boss: ' or '')..instance..(boss~='' and (' / '..boss) or '')
+            local label=(kind=='Boss' and FS.L.M_GEARADVISOR_BOSS or '')..instance..(boss~='' and (' / '..boss) or '')
             candidate.sources[#candidate.sources+1]={instance=instance,boss=boss,label=label}
         end
     end
@@ -141,7 +144,7 @@ function G:PlannerRows(targetLevel,query)
     end
     for _,goal in pairs(extras.wishlist) do add(goal.item,goal.instance,goal.boss) end
     for id in pairs(equipped) do
-        if not candidates[id] then candidates[id]={sources={},seen={}} end
+        candidates[id]=true
     end
     local catalog=self:LoadGearCatalog()
     local _,_,classID=T:Call(UnitClass,'player')
@@ -150,16 +153,31 @@ function G:PlannerRows(targetLevel,query)
         for id,item in pairs(catalog.items) do
             if item[1]<=targetLevel and (not classBit or math.floor(item[2]/classBit)%2==1) then
                 for _,index in ipairs(item[3]) do
-                    local source=catalog.sources[index]
-                    if source[4]<=targetLevel then
-                        local kind,name,boss=source[1],source[2],source[3]
-                        local location=kind=='Boss' and name or (kind..': '..name)
-                        add(id,location,boss,kind)
-                        candidates[id].catalog=true
+                    if catalog.sources[index][4]<=targetLevel then
+                        candidates[id]=item
+                        break
                     end
                 end
             end
         end
+    end
+    -- Keep catalog references intact during incremental loading. Expand source
+    -- labels only for a source search or for the six visible rows per slot.
+    local function sourcesFor(id)
+        local entry=candidates[id]
+        local detail=details[id]
+        if entry~=true and not (detail and detail.expanded) then
+            for _,index in ipairs(entry[3]) do
+                local source=catalog.sources[index]
+                if source[4]<=targetLevel then
+                    local kind,name,boss=source[1],source[2],source[3]
+                    add(id,kind=='Boss' and name or (kind..': '..name),boss,kind)
+                end
+            end
+            detail=details[id]
+            detail.expanded=true
+        end
+        return detail and detail.sources or {}
     end
     local slots={}
     local weights=self:Weights()
@@ -169,7 +187,7 @@ function G:PlannerRows(targetLevel,query)
     query=(query or ''):lower()
     for id,entry in pairs(candidates) do
         local record
-        if entry.catalog then
+        if entry~=true then
             record=cache[id]
             if not record then
                 if remaining>0 then
@@ -199,13 +217,25 @@ function G:PlannerRows(targetLevel,query)
                 local slotName=plannerSlots[slot]
                 local matches=query=='' or (slotName..' | '..item.name):lower():find(query,1,true)
                 if not matches then
-                    for _,source in ipairs(entry.sources) do
+                    for _,source in ipairs(sourcesFor(id)) do
                         if source.label:lower():find(query,1,true) then matches=true; break end
                     end
                 end
                 if matches then
-                    slots[slot]=slots[slot] or {}
-                    slots[slot][#slots[slot]+1]={id=id,score=score,item=item,sources=entry.sources,slot=slot,slotName=slotName}
+                    local best=slots[slot]
+                    if not best then best={}; slots[slot]=best end
+                    local rank=#best+1
+                    while rank>1 do
+                        local prev=best[rank-1]
+                        if prev.score>score or (prev.score==score and prev.id<id) then break end
+                        rank=rank-1
+                    end
+                    if rank<=6 then
+                        local row=best[6] or {slot=slot,slotName=slotName}
+                        for i=math.min(6,#best+1),rank+1,-1 do best[i]=best[i-1] end
+                        row.id,row.score,row.item=id,score,item
+                        best[rank]=row
+                    end
                 end
             end
         end
@@ -214,45 +244,47 @@ function G:PlannerRows(targetLevel,query)
     for slot=1,18 do
         local items=slots[slot]
         if items then
-            table.sort(items,function(a,b) if a.score~=b.score then return a.score>b.score end; return a.id<b.id end)
-            for rank=1,math.min(6,#items) do
-                local row=items[rank]
+            for rank,row in ipairs(items) do
+                row.sources=sourcesFor(row.id)
                 row.name,row.link,row.required=row.item.name,row.item.link,row.item.required
                 row.equipped=equipped[row.id]
-                row.text=row.slotName..' | '..(rank==1 and 'Top pick' or ('Alt '..(rank-1)))..' | '..row.name
-                    ..(row.equipped and ' (equipped)' or '')
+                row.text=row.slotName..' | '..(rank==1 and FS.L.M_GEARADVISOR_TOP_PICK or (FS.L.M_GEARADVISOR_ALT..(rank-1)))..' | '..row.name
+                    ..(row.equipped and FS.L.M_GEARADVISOR_EQUIPPED or '')
                 table.sort(row.sources,function(a,b) return a.label<b.label end)
                 local terms={row.text}
                 for _,source in ipairs(row.sources) do terms[#terms+1]=source.label end
                 row.searchText=table.concat(terms,' ')
                 local source=row.sources[1]
-                row.detailLine=('Requires level %d | %.1f points | %s'):format(row.required,row.score,source and source.label or 'Source unknown')
+                row.detailLine=(FS.L.M_GEARADVISOR_REQUIRES_LEVEL_D_1F_POINTS_S):format(row.required,row.score,source and source.label or FS.L.M_GEARADVISOR_SOURCE_UNKNOWN)
                 rows[#rows+1]=row
             end
         end
     end
     return rows,pending,catalog and catalog.build,more
 end
-function G:Compare(link)
+function G:Compare(link,withRatings)
     if type(GetInventoryItemLink)~='function' then return end
     local item=self:Item(link); if not item then return end
-    local score=self:Score(link); if not T:Number(score) then return end
+    local score,stats=self:Score(link); if not T:Number(score) then return end
     local playerLevel=T:Call(UnitLevel,'player')
     if T:Number(item.required) and T:Number(playerLevel) and item.required>playerLevel then return end
-    local base,bestSlot
+    local base,bestSlot,first,second
     local main=T:Call(GetInventoryItemLink,'player',16); local mainItem=main and self:Item(main)
     if item.location~='INVTYPE_2HWEAPON' and (self.slots[item.location][1]==16 or self.slots[item.location][1]==17)
         and mainItem and mainItem.location=='INVTYPE_2HWEAPON' then return end
     local unique=T:Call(C_Item.GetItemUniquenessByID,link)
     for _,slot in ipairs(self.slots[item.location]) do
         local equipped=T:Call(GetInventoryItemLink,'player',slot)
-        if equipped==link then base=score; bestSlot=slot; break end
+        if equipped==link then base=score; bestSlot=slot; first=stats; break end
         if unique and equipped and equipped:match('item:(%d+)')==link:match('item:(%d+)') then return end
-        local current=0; if equipped then current=self:Score(equipped) end
+        local current,values=0,nil; if equipped then current,values=self:Score(equipped) end
         if not T:Number(current) then return end
-        if item.location=='INVTYPE_2HWEAPON' then base=(base or 0)+current; bestSlot=16
-        elseif base==nil or current<base then base=current; bestSlot=slot end
+        if item.location=='INVTYPE_2HWEAPON' then
+            base=(base or 0)+current; bestSlot=16
+            if slot==16 then first=values else second=values end
+        elseif base==nil or current<base then base=current; bestSlot=slot; first=values end
     end
+    if withRatings then item.stats,item.first,item.second=stats,first,second end
     local delta=score-base; local percent=base>0 and delta/base*100 or nil
     item.score=score; item.base=base; item.delta=delta; item.percent=percent; item.slot=bestSlot
     item.upgrade=delta>0 and (percent==nil or percent>=self:Data().minimum)
@@ -266,33 +298,34 @@ function G:Indicator(row)
     return '|TInterface\\AddOns\\ForeverSuite\\Assets\\Indicators\\Gear-Down.png:16:16|t','Downgrade',1,.25,.25
 end
 function G:Build()
+    if self:Data().view=='Gear check' then self:BuildGearCheck(); return end
     self.rows={}; local weights,scale=self:Weights()
     if self:Data().view=='Class guide' then
         local guide,label=self:ClassGuide()
         local advisor=FS.modules.TalentAdvisor
         local plan=self:Data().preset=='Auto' and self:Data().talentBuild and advisor and FS:IsModuleEnabled('TalentAdvisor') and advisor:Selected() or nil
         if plan then
-            self.rows={{text='Selected build: '..plan.name..(plan.author and plan.author~='' and (' by '..plan.author) or '')}}
+            self.rows={{text=FS.L.M_GEARADVISOR_SELECTED_BUILD..plan.name..(plan.author and plan.author~='' and (' by '..plan.author) or '')}}
             if type(plan.priority)=='table' and #plan.priority>0 then
-                self.rows[#self.rows+1]={text='Icy Veins stat priority: '..table.concat(plan.priority,' > ')}
+                self.rows[#self.rows+1]={text=FS.L.M_GEARADVISOR_ICY_VEINS_STAT_PRIORITY..table.concat(plan.priority,' > ')}
             end
             for _,note in ipairs(advisor:GearNotes()) do self.rows[#self.rows+1]={text=note} end
-            if plan.source and plan.source~='' then self.rows[#self.rows+1]={text='Guide source: '..plan.source} end
-            self.rows[#self.rows+1]={text='Item tooltips and Gear Planner use this build\'s Icy Veins priority weights while Stat scale is Auto.'}
-            self.rows[#self.rows+1]={text='Procs, sockets, set bonuses, caps and unusual WoW Forever effects still need a separate check.'}
+            if plan.source and plan.source~='' then self.rows[#self.rows+1]={text=FS.L.M_GEARADVISOR_GUIDE_SOURCE..plan.source} end
+            self.rows[#self.rows+1]={text=FS.L.M_GEARADVISOR_ITEM_TOOLTIPS_AND_GEAR_PLANNER_USE}
+            self.rows[#self.rows+1]={text=FS.L.M_GEARADVISOR_USE_GEAR_CHECK_FOR_EQUIPPED_GEMS}
         else
-            self.rows={{text=label..': '..(guide and guide[2] or 'Select a role in settings to match your build.')},
-                {text='Automatic class advice is on by default. Choose My build in settings if you play a different role.'},
-                {text='A + percentage compares only the stats in this guide with your equipped item. It is not a damage simulation.'},
-                {text='Check required level, class and armor/weapon proficiency before equipping.'},
-                {text='Procs, sockets, set bonuses and unusual WoW Forever effects are not included.'},
-                {text='You can use this basic guide without editing any stat weights.'}}
+            self.rows={{text=label..': '..(guide and guide[2] or FS.L.M_GEARADVISOR_SELECT_A_ROLE_IN_SETTINGS_TO)},
+                {text=FS.L.M_GEARADVISOR_AUTOMATIC_CLASS_ADVICE_IS_ON_BY},
+                {text=FS.L.M_GEARADVISOR_A_PERCENTAGE_COMPARES_ONLY_THE_STATS},
+                {text=FS.L.M_GEARADVISOR_CHECK_REQUIRED_LEVEL_CLASS_AND_ARMOR},
+                {text=FS.L.M_GEARADVISOR_GEAR_CHECK_REVIEWS_GEMS_ENCHANTS_AND},
+                {text=FS.L.M_GEARADVISOR_YOU_CAN_USE_THIS_BASIC_GUIDE}}
         end
         self.status=scale; return
     end
     if self:Data().view=='Weights' then
         for _,s in ipairs(self.stats) do self.rows[#self.rows+1]={id=s[1],stat=s[1],text=s[1]..' = '..(weights[s[1]] or 0)} end
-        self.status=scale..'. Select a stat, enter a weight below, then Save weight. Editing starts a Custom scale.'; return
+        self.status=scale..FS.L.M_GEARADVISOR_SELECT_A_STAT_ENTER_A_WEIGHT; return
     end
     local V=FS.modules.Vendor; local unknown=0; local seen={}
     for bag=0,V:BagLimit() do
@@ -306,8 +339,10 @@ function G:Build()
                     if row and (row.upgrade or self:Data().showAll) then
                         row.id=info.hyperlink; row.bag=bag; row.bagSlot=slot
                         local indicator=self:Indicator(row)
-                        row.text=indicator..' '..row.name..' | '..string.format('%.1f',row.score)..' points | '..
-                            (row.percent and string.format('%+.1f%%',row.percent) or (row.delta>0 and 'Empty slot' or 'No improvement'))
+                        row.text=indicator..' '..row.name..' | '..string.format('%.1f',row.score)..FS.L.M_GEARADVISOR_POINTS..
+                            (row.percent and string.format('%+.1f%%',row.percent) or (row.delta>0 and FS.L.M_GEARADVISOR_EMPTY_SLOT or FS.L.M_GEARADVISOR_NO_IMPROVEMENT))
+                        local warning=self:SetWarning(row)
+                        if warning then row.detailLine=warning; row.text=row.text..' | '..warning end
                         self.rows[#self.rows+1]=row
                     elseif not row then unknown=unknown+1 end
                 end
@@ -315,36 +350,36 @@ function G:Build()
         end end
     end
     table.sort(self.rows,function(a,b) if a.delta~=b.delta then return a.delta>b.delta end; return a.name<b.name end)
-    self.status=scale..'. '..unknown..' items need data or manual comparison. Scores exclude procs, set bonuses and class restrictions.'
+    self.status=scale..'. '..unknown..FS.L.M_GEARADVISOR_ITEMS_NEED_DATA_OR_MANUAL_COMPARISON
 end
 function G:SetWeight(stat,text)
     local known=false; for _,s in ipairs(self.stats) do if s[1]==stat then known=true; break end end
     local value=tonumber(text)
-    if not known or not T:Number(value) or math.abs(value)>1000 then self.status='Select a stat and enter a number between -1000 and 1000.'; return false end
+    if not known or not T:Number(value) or math.abs(value)>1000 then self.status=FS.L.M_GEARADVISOR_SELECT_A_STAT_AND_ENTER_A; return false end
     if InCombatLockdown() then return false end
     local weights=self:Weights(); local copy={}; for key,v in pairs(weights) do copy[key]=v end
     copy[stat]=value; self:Data().weights=copy; self:Data().preset='Custom'; self:SettingsChanged(); return true
 end
 function G:ParseWeights(text)
-    if type(text)~='string' or #text>12000 then return false,'Scale text is too long.' end
+    if type(text)~='string' or #text>12000 then return false,FS.L.M_GEARADVISOR_SCALE_TEXT_IS_TOO_LONG end
     local weights={}; local known={}; for _,s in ipairs(self.stats) do known[s[1]]=true end
     local count=0
     for part in (text:gsub('\r','')..','):gmatch('(.-)[,\n]') do
         if part:match('%S') then
         local key,value=part:match('^%s*([%a]+)%s*=%s*([+-]?[%d%.]+)%s*$')
-        if not key then return false,'Use only Stat=number entries separated by commas or new lines.' end
-        if not known[key] then return false,'Unsupported stat: '..key end
+        if not key then return false,FS.L.M_GEARADVISOR_USE_ONLY_STAT_NUMBER_ENTRIES_SEPARATED end
+        if not known[key] then return false,FS.L.M_GEARADVISOR_UNSUPPORTED_STAT..key end
         value=tonumber(value)
-        if not T:Number(value) or math.abs(value)>1000 then return false,'Invalid weight.' end
-        if weights[key]~=nil then return false,'Duplicate stat: '..key end
+        if not T:Number(value) or math.abs(value)>1000 then return false,FS.L.M_GEARADVISOR_INVALID_WEIGHT end
+        if weights[key]~=nil then return false,FS.L.M_GEARADVISOR_DUPLICATE_STAT..key end
         weights[key]=value; count=count+1
         end
     end
-    if count==0 then return false,'Use Stat=number entries, for example Agility=2, Stamina=0.2.' end
+    if count==0 then return false,FS.L.M_GEARADVISOR_USE_STAT_NUMBER_ENTRIES_FOR_EXAMPLE end
     return weights
 end
 function G:ImportWeights(text)
-    if InCombatLockdown() then return false,'Leave combat first.' end
+    if InCombatLockdown() then return false,FS.L.M_GEARADVISOR_LEAVE_COMBAT_FIRST end
     local weights,message=self:ParseWeights(text); if not weights then return false,message end
     self:Data().weights=weights; self:Data().preset='Custom'; self:SettingsChanged(); return true
 end
@@ -352,20 +387,51 @@ function G:EditScale()
     local weights=self:Weights(); local values={}
     for _,s in ipairs(self.stats) do values[#values+1]=s[1]..'='..(weights[s[1]] or 0) end
     if not FS.Extensions.TextDialog then return end
-    FS.Extensions:TextDialog('Gear Advisor stat weights',table.concat(values,'\n'),false,function(text)
+    FS.Extensions:TextDialog(FS.L.M_GEARADVISOR_GEAR_ADVISOR_STAT_WEIGHTS,table.concat(values,'\n'),false,function(text)
         local weights,message=self:ParseWeights(text)
-        return weights and text or nil,message or 'Weights are valid. Apply to save this Custom scale.'
+        return weights and text or nil,message or FS.L.M_GEARADVISOR_WEIGHTS_ARE_VALID_APPLY_TO_SAVE
     end,function(text) return self:ImportWeights(text) end,function() self:ShowWindow() end)
 end
-G.actions={{label='View',run=function(self) local nextView={Upgrades='Class guide',['Class guide']='Weights',Weights='Upgrades'}; self:Data().view=nextView[self:Data().view]; self.selected=nil; self.page=1; self:SettingsChanged() end},
-    {label='Save weight',run=function(self,text) self:SetWeight(self.selected and self.selected.stat,text) end},
-    {label='Edit scale',run=function(self) self:EditScale() end},
-    {label='Gear planner',run=function() FS.modules.Workbench:Choose('Gear Planner') end}}
+G.actions={{label=FS.L.M_GEARADVISOR_VIEW_2,run=function(self) local nextView={Upgrades='Class guide',['Class guide']='Weights',Weights='Upgrades',['Gear check']='Upgrades'}; self:ChooseAdvisorView(nextView[self:Data().view]) end},
+    {label=FS.L.M_GEARADVISOR_SAVE_WEIGHT,run=function(self,text) self:SetWeight(self.selected and self.selected.stat,text) end},
+    {label=FS.L.M_GEARADVISOR_EDIT_SCALE,run=function(self) self:EditScale() end},
+    {label=FS.L.M_GEARADVISOR_GEAR_PLANNER,run=function() FS.modules.Workbench:Choose('Gear Planner') end}}
+-- Reuse the comparison's actual replacement slots. No extra item lookups
+-- or client rating conversions during inventory / planner scans.
+local ratings={'CRIT','HIT','HASTE'}
+function G:RatingLines(tooltip,row)
+    if not row.stats then return end
+    local guide,_,class=self:ClassGuide()
+    local data=self:Data()
+    local preset=data.preset
+    if preset=='Auto' then
+        if data.role=='Spell damage' or data.role=='Healer' then preset='Caster'
+        elseif data.role=='Class default' then preset=guide and guide[1] end
+    end
+    local mode=(preset=='Caster' or preset=='Healer') and 'SPELL' or class=='HUNTER' and 'RANGED' or 'MELEE'
+    for _,name in ipairs(ratings) do
+        local field='ITEM_MOD_'..name..'_RATING_SHORT'
+        local delta=(row.stats[field] or 0)-(row.first and row.first[field] or 0)-(row.second and row.second[field] or 0)
+        if delta~=0 then
+            local line=FS:Tr('QOL_'..name)..string.format('  %+.0f',delta)
+            local index=_G['CR_'..name..'_'..mode]
+            local current=T:Number(index) and T:Call(GetCombatRating,index)
+            if T:Number(current) and current>=0 and current+delta>=0 then
+                local before=T:Call(GetCombatRatingBonusForCombatRatingValue,index,current)
+                local after=T:Call(GetCombatRatingBonusForCombatRatingValue,index,current+delta)
+                if T:Number(before) and T:Number(after) and (after-before)*delta>0 then
+                    line=line..string.format('  (%+.2f%%)',after-before)
+                end
+            end
+            tooltip:AddLine(line,delta>0 and .5 or 1,delta>0 and .9 or .52,.52)
+        end
+    end
+end
 function G:Tooltip(tooltip)
     if not FS:IsModuleEnabled(self.name) or not self:Data().tooltips or not tooltip or not tooltip.GetItem then return end
     local _,link=T:Call(tooltip.GetItem,tooltip)
     if type(link)~='string' or tooltip.fsAdvisorLink==link then return end
-    local row=self:Compare(link); if not row then return end
+    local row=self:Compare(link,self:Data().ratingChanges); if not row then return end
     if tooltip.IsForbidden and tooltip:IsForbidden() then return end
     if not tooltip.fsAdvisorClearHook and tooltip.HasScript and tooltip:HasScript('OnTooltipCleared') then
         tooltip.fsAdvisorClearHook=true
@@ -373,10 +439,13 @@ function G:Tooltip(tooltip)
     end
     tooltip.fsAdvisorLink=link
     local _,scale=self:Weights()
-    tooltip:AddLine('ForeverSuite '..scale..': '..string.format('%.1f points',row.score),.71,.87,.49)
+    tooltip:AddLine(FS.L.M_GEARADVISOR_FOREVERSUITE..scale..': '..string.format(FS.L.M_GEARADVISOR_1F_POINTS,row.score),.71,.87,.49)
     local indicator,label,r,g,b=self:Indicator(row)
-    tooltip:AddLine(indicator..' '..label..(row.percent and string.format(' (%+.1f%% stat score)',row.percent) or ''),r,g,b)
-    tooltip:AddLine('Estimate only: check requirements, procs and set bonuses.',.7,.7,.7,true)
+    tooltip:AddLine(indicator..' '..label..(row.percent and string.format(FS.L.M_GEARADVISOR_1F_STAT_SCORE,row.percent) or ''),r,g,b)
+    self:RatingLines(tooltip,row)
+    local warning=self:SetWarning(row)
+    if warning then tooltip:AddLine(warning,1,.75,.2,true) end
+    tooltip:AddLine(FS.L.M_GEARADVISOR_ESTIMATE_ONLY_CHECK_REQUIREMENTS_PROCS_AND,.7,.7,.7,true)
 end
 function G:InstallTooltip()
     if self.tooltipInstalled then return end
@@ -395,6 +464,12 @@ function G:InstallTooltip()
 end
 function G:Apply() self:InstallTooltip() end
 function G:Event(event,id,success)
+    if self:Data().view=='Gear check' and self.window and self.window:IsShown() then
+        if event=='PLAYER_REGEN_ENABLED' then self:Refresh()
+        elseif event=='GET_ITEM_INFO_RECEIVED' and T:Number(id) and success~=false and self.checkPending and self.checkPending[id] then
+            self:QueueGearCheck()
+        end
+    end
     if event=='ADDON_LOADED' then self:InstallTooltip(); return end
     local w=FS.modules.Workbench
     if not w or not w.window or not w.window:IsShown() or w:Data().view~='Gear Planner' then return end
@@ -414,12 +489,12 @@ function G:Render()
     local f=self.window; if not f then return end
     local editing=self:Data().view=='Weights'
     f.input:SetShown(editing); f.actionButtons[2]:SetShown(editing)
-    f.actionButtons[1]:SetText('View: '..self:Data().view)
+    f.actionButtons[1]:SetText(FS.L.M_GEARADVISOR_VIEW..self:Data().view)
     for _,button in ipairs(f.cells) do if button.row then button:SetText(button.row.text) end end
     if f.LayoutText then f:LayoutText() end
 end
 function G:OnSelect(row)
     if self:Data().view=='Class guide' and row and FS.Extensions.TextDialog then
-        FS.Extensions:TextDialog('Gear Advisor - Class guide',row.text,true,nil,nil,function() self:ShowWindow() end)
+        FS.Extensions:TextDialog(FS.L.M_GEARADVISOR_GEAR_ADVISOR_CLASS_GUIDE,row.text,true,nil,nil,function() self:ShowWindow() end)
     end
 end

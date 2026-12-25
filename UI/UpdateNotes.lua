@@ -1,5 +1,14 @@
 local _,FS=...
 FS.patchNotes={
+    {version="1.0.29",lines={
+        "Layout Studio previews solo, party and 10, 20 or 40-player raids. Match frame widths, save spacing and check for overlaps.",
+        "Switch profiles by activity and explore community presets on Discord. Guildmates can review and exchange layouts and themes.",
+        "Weapon timers follow real main hand, off hand and ranged swings. Inactive bars disappear.",
+        "Pin up to six active cooldowns and enable interrupt feedback on the current target. Choose aura priorities and unit text formats.",
+        "Review encounter history, session statistics and performance. Explore Gear Advisor, Loot Feed, quest routing and guild tools in the Control Center.",
+        "Gear Planner now covers 3,543 items and uses less temporary memory. Updated Protection Warrior leveling and raid builds.",
+        "Optional party quest progress requires both players to opt in. New party dispel markers and automatic raid sizing are also available.",
+    }},
     {version="1.0.28",lines={
         "Replaced the 11 older themes with 4 bespoke RGBA themes (Celestial Titan default, Void Forge, Emerald Dream and Die-Hard Minimalist) plus Legacy fallback, with single-border 9-slice framing, centered window crests, custom minimap rings, an embedded Control Center Theme Picker and automatic migration for saved profiles.",
         "Unified Player, Target/Enemy, Target of Target, Focus and Pet unit frames with class-colored health bars, name top-left, level top-right, total health and % bottom-left, Mana/Energy/Rage totals centered on the power bar, the custom ZZZ moon rested icon, and an in-combat crossed-swords badge on the player frame.",

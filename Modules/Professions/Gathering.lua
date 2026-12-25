@@ -14,27 +14,27 @@ local professionColor={
 -- Minimal starter fallback used only if the on-demand ForeverSuite_ProfessionData addon is unavailable.
 local fallbackRoutes={
     Mining={
-        {min=1,max=65,map=1429,zone="Elwynn Forest",faction="Alliance",node="Copper Vein",
+        {min=1,max=65,map=1429,zone=FS.L.M_PROFESSIONS_ELWYNN_FOREST,faction="Alliance",node=FS.L.M_PROFESSIONS_COPPER_VEIN,
             stops={{0.39,0.52},{0.52,0.44},{0.61,0.52},{0.75,0.58},{0.81,0.66},{0.62,0.78},{0.46,0.82},{0.34,0.74}}},
-        {min=1,max=65,map=1411,zone="Durotar",faction="Horde",node="Copper Vein",
+        {min=1,max=65,map=1411,zone="Durotar",faction="Horde",node=FS.L.M_PROFESSIONS_COPPER_VEIN,
             stops={{0.42,0.24},{0.54,0.28},{0.52,0.42},{0.44,0.54},{0.39,0.68},{0.53,0.72},{0.58,0.58},{0.50,0.34}}},
     },
     Herbalism={
-        {min=1,max=70,map=1429,zone="Elwynn Forest",faction="Alliance",node="Peacebloom & Silverleaf",
+        {min=1,max=70,map=1429,zone=FS.L.M_PROFESSIONS_ELWYNN_FOREST,faction="Alliance",node=FS.L.M_PROFESSIONS_PEACEBLOOM_SILVERLEAF,
             stops={{0.32,0.58},{0.44,0.54},{0.54,0.64},{0.68,0.66},{0.76,0.74},{0.62,0.82},{0.42,0.78}}},
-        {min=1,max=70,map=1411,zone="Durotar",faction="Horde",node="Peacebloom & Silverleaf",
+        {min=1,max=70,map=1411,zone="Durotar",faction="Horde",node=FS.L.M_PROFESSIONS_PEACEBLOOM_SILVERLEAF,
             stops={{0.44,0.20},{0.53,0.30},{0.49,0.46},{0.41,0.58},{0.48,0.72},{0.56,0.62},{0.52,0.42}}},
     },
     Skinning={
-        {min=1,max=75,map=1429,zone="Elwynn Forest",faction="Alliance",node="Wolves & Boars",
+        {min=1,max=75,map=1429,zone=FS.L.M_PROFESSIONS_ELWYNN_FOREST,faction="Alliance",node=FS.L.M_PROFESSIONS_WOLVES_BOARS,
             stops={{0.36,0.62},{0.48,0.66},{0.62,0.68},{0.74,0.72},{0.54,0.78}}},
-        {min=1,max=75,map=1411,zone="Durotar",faction="Horde",node="Boars & Raptors",
+        {min=1,max=75,map=1411,zone="Durotar",faction="Horde",node=FS.L.M_PROFESSIONS_BOARS_RAPTORS,
             stops={{0.46,0.28},{0.52,0.44},{0.46,0.60},{0.54,0.72},{0.42,0.48}}},
     },
     Fishing={
-        {min=1,max=75,map=1429,zone="Elwynn Forest",faction="Alliance",node="Crystal Lake & River",
+        {min=1,max=75,map=1429,zone=FS.L.M_PROFESSIONS_ELWYNN_FOREST,faction="Alliance",node=FS.L.M_PROFESSIONS_CRYSTAL_LAKE_RIVER,
             stops={{0.53,0.66},{0.58,0.69},{0.44,0.74},{0.36,0.82}}},
-        {min=1,max=75,map=1411,zone="Durotar",faction="Horde",node="Southfury & Coast",
+        {min=1,max=75,map=1411,zone="Durotar",faction="Horde",node=FS.L.M_PROFESSIONS_SOUTHFURY_COAST,
             stops={{0.36,0.42},{0.36,0.62},{0.58,0.76},{0.60,0.56}}},
     },
 }
@@ -182,8 +182,8 @@ function P:BestGatheringRoute(profession,skill,currentMapID)
 end
 
 local function loadGatheringRouteEntry(profession,route,showNodes)
-    if not FS.Extensions or not FS.Extensions:Allowed() then return false,"Leave combat before loading a gathering route." end
-    if not route then return false,"No gathering route available for "..tostring(profession).."." end
+    if not FS.Extensions or not FS.Extensions:Allowed() then return false,FS.L.M_PROFESSIONS_LEAVE_COMBAT_BEFORE_LOADING_A_GATHERING end
+    if not route then return false,FS.L.M_PROFESSIONS_NO_GATHERING_ROUTE_AVAILABLE_FOR..tostring(profession).."." end
     local M=FS.modules.Map
     local stops={}
     for i,pt in ipairs(route.stops) do
@@ -208,7 +208,7 @@ local function loadGatheringRouteEntry(profession,route,showNodes)
         M.activeGatheringProfession=profession
         M:UpdatePins()
     end
-    FS:Print(("Loaded %s gathering route (%s, %d–%d) with %d stops."):format(profession,route.zone,route.min,route.max,#stops))
+    FS:Print((FS.L.M_PROFESSIONS_LOADED_S_GATHERING_ROUTE_S_D):format(profession,route.zone,route.min,route.max,#stops))
     return true,routeName,route
 end
 
@@ -220,14 +220,14 @@ function P:ApplyGatheringRoute(profession,skill,showNodes)
 end
 
 function P:ApplyZoneGatheringRoute(mapID,preferredProfession)
-    if not T:Number(mapID) then return false,"Open a zone map to load a gathering route." end
+    if not T:Number(mapID) then return false,FS.L.M_PROFESSIONS_OPEN_A_ZONE_MAP_TO_LOAD end
     local matches=self:GatheringRoutesForMap(mapID,gatheringNames[preferredProfession] and preferredProfession or nil)
     if #matches==0 then
         matches=self:GatheringRoutesForMap(mapID)
     end
     if #matches==0 then
-        FS:Print("No gathering route preset is available for this zone.")
-        return false,"No gathering route preset is available for this zone."
+        FS:Print(FS.L.M_PROFESSIONS_NO_GATHERING_ROUTE_PRESET_IS_AVAILABLE)
+        return false,FS.L.M_PROFESSIONS_NO_GATHERING_ROUTE_PRESET_IS_AVAILABLE
     end
     local known=self:KnownGatheringProfessions()
     local candidates={}
@@ -257,7 +257,7 @@ function P:ShowGatheringNodes(profession)
     local mode=gatheringNames[profession] and profession or "Auto"
     M:Data().worldNodes=mode
     M:UpdatePins()
-    FS:Print("World map gathering nodes set to: "..mode..".")
+    FS:Print(FS.L.M_PROFESSIONS_WORLD_MAP_GATHERING_NODES_SET_TO..mode..".")
     return true
 end
 
@@ -272,23 +272,23 @@ function P:ShowGatheringPrompt(profession,skill,maximum)
         H:Skin(f); f:SetSize(520,230); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
         f.heading=H:Label(f,"",20,-18,480)
         f.body=H:Label(f,"",20,-56,480)
-        f.loadBtn=H:Button(f,"Load route & show nodes",20,-145,232,function()
+        f.loadBtn=H:Button(f,FS.L.M_PROFESSIONS_LOAD_ROUTE_SHOW_NODES,20,-145,232,function()
             local prof,sk=f.profession,f.skill
             f:Hide()
             if prof then self:ApplyGatheringRoute(prof,sk,true) end
         end)
-        f.nodesBtn=H:Button(f,"Show nodes on map",268,-145,232,function()
+        f.nodesBtn=H:Button(f,FS.L.M_PROFESSIONS_SHOW_NODES_ON_MAP,268,-145,232,function()
             local prof=f.profession
             f:Hide()
             if prof then self:ShowGatheringNodes(prof) end
         end)
-        f.laterBtn=H:Button(f,"Not now",20,-184,480,function() f:Hide() end)
+        f.laterBtn=H:Button(f,FS.L.M_PROFESSIONS_NOT_NOW,20,-184,480,function() f:Hide() end)
         UISpecialFrames[#UISpecialFrames+1]="ForeverSuiteGatheringPrompt"
     end
     f.profession=profession; f.skill=skill or 1; f.maximum=maximum or 75
-    f.heading:SetText("Gathering helper: "..profession)
-    local routeLine=route and ("Recommended route: "..route.zone.." ("..route.node..", skill "..route.min.."–"..route.max..")") or ""
-    f.body:SetText(("You trained %s (skill %d/%d).\n%s\n\nLoad a gathering route into your waypoint queue or display %s nodes on the World Map?"):format(
+    f.heading:SetText(FS.L.M_PROFESSIONS_GATHERING_HELPER..profession)
+    local routeLine=route and (FS.L.M_PROFESSIONS_RECOMMENDED_ROUTE..route.zone.." ("..route.node..FS.L.M_PROFESSIONS_SKILL_2..route.min.."–"..route.max..")") or ""
+    f.body:SetText((FS.L.M_PROFESSIONS_YOU_TRAINED_S_SKILL_D_D):format(
         profession,f.skill,f.maximum,routeLine,profession))
     FS:FontTree(f)
     local color=professionColor[profession] or {0.2,0.8,0.5}

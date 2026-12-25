@@ -7,6 +7,7 @@ FS:RegisterClientEvent(events,"PLAYER_ENTERING_WORLD")
 FS:RegisterClientEvent(events,"PLAYER_REGEN_ENABLED")
 FS:RegisterClientEvent(events,"PLAYER_LOGOUT")
 FS:RegisterClientEvent(events,"PLAYER_LEVEL_UP")
+FS:RegisterClientEvent(events,"QUEST_TURNED_IN")
 FS:RegisterClientEvent(events,"ADDON_ACTION_BLOCKED")
 FS:RegisterClientEvent(events,"ADDON_ACTION_FORBIDDEN")
 -- Login may already have fired when an addon is enabled or loaded on demand.
@@ -34,6 +35,7 @@ end
 
 events:SetScript("OnEvent", function(self, event, name, action)
     if event=="PLAYER_LOGOUT" then
+        if FS.initialized then FS.Statistics:Checkpoint(true) end
         FS.startupPending=false
         if FS.Extensions then FS.Extensions:FinishGathering('Logged out') end
         if FS.initialized and FS.Hub then pcall(FS.Hub.RecordIdentity,FS.Hub) end
@@ -55,7 +57,10 @@ events:SetScript("OnEvent", function(self, event, name, action)
         if IsLoggedIn and IsLoggedIn() then FS:QueueStartup() end
     elseif event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
         if FS.initialized and FS.Hub then pcall(FS.Hub.RecordIdentity,FS.Hub) end
+        if FS.initialized then FS.Statistics:Checkpoint() end
         FS:QueueStartup()
+    elseif event=="QUEST_TURNED_IN" and FS.initialized and FS.Tools:Number(name) and name>0 then
+        FS.Statistics:Record("quests",1)
     elseif event == "PLAYER_LEVEL_UP" then
         if FS.initialized and FS.Hub then pcall(FS.Hub.RecordIdentity,FS.Hub,name) end
     elseif event == "PLAYER_REGEN_ENABLED" and FS.startupPending then

@@ -40,7 +40,7 @@ function B:BuildView(sharedPlan)
                     view.free = view.free + 1
                     used = used - 1
                     if FS.db.bags.showEmpty and FS.db.bags.category == "All" and self.search == "" then
-                        view.rows[#view.rows + 1] = { bag = bag, slot = slot, empty = true, name = "Empty slot" }
+                        view.rows[#view.rows + 1] = { bag = bag, slot = slot, empty = true, name = FS.L.M_BAGS_EMPTY_SLOT }
                     end
                 end
             end
@@ -98,9 +98,9 @@ function B:CurrentItem()
     return item
 end
 function B:Guard()
-    if InCombatLockdown() then self.status = "Item actions are unavailable in combat."; return false end
-    if V.busy or V.pending then self.status = "Wait for the vendor transaction to finish."; return false end
-    if InRepairMode() or (SpellIsTargeting and SpellIsTargeting()) then self.status = "Finish the current targeting action first."; return false end
+    if InCombatLockdown() then self.status = FS.L.M_BAGS_ITEM_ACTIONS_ARE_UNAVAILABLE_IN_COMBAT; return false end
+    if V.busy or V.pending then self.status = FS.L.M_BAGS_WAIT_FOR_THE_VENDOR_TRANSACTION_TO; return false end
+    if InRepairMode() or (SpellIsTargeting and SpellIsTargeting()) then self.status = FS.L.M_BAGS_FINISH_THE_CURRENT_TARGETING_ACTION_FIRST; return false end
     return true
 end
 function B:ItemForUse(row)
@@ -161,26 +161,26 @@ function B:Action(action, row)
         if action == "pickup" then C_Container.PickupContainerItem(item.bag, item.slot)
         elseif action == "use" and not CursorHasItem() then
             if MerchantFrame and MerchantFrame:IsShown() then
-                self.status = "Use Sell Selected at a vendor to preserve your rules."
-            else self.status = "Use the item button or right-click the item to use it." end
+                self.status = FS.L.M_BAGS_USE_SELL_SELECTED_AT_A_VENDOR
+            else self.status = FS.L.M_BAGS_USE_THE_ITEM_BUTTON_OR_RIGHT end
         elseif action == "sell" then
             local eligible,reason = V:AvailableSale(item,true)
             if eligible and V:CanTransact() then self.status=nil; V:StartSelling(eligible)
-            else self.status = reason or "Visit a merchant with an empty cursor to sell this item." end
+            else self.status = reason or FS.L.M_BAGS_VISIT_A_MERCHANT_WITH_AN_EMPTY end
         end
-    else self.status = "The item moved, is locked, or its data is unavailable. Select it again." end
+    else self.status = FS.L.M_BAGS_THE_ITEM_MOVED_IS_LOCKED_OR end
     V:QueueRefresh(); self:Refresh()
 end
 function B:Mark(kind)
     local item = self:CurrentItem()
     local id = item and item.id or (self.selected and self.selected.stock and self.selected.id)
-    if not id then self.status = "Select a current item first."; self:Refresh(); return end
+    if not id then self.status = FS.L.M_BAGS_SELECT_A_CURRENT_ITEM_FIRST; self:Refresh(); return end
     local db, rule = V:Settings(), V:Settings().rules[id]
     if kind == "keep" then V:KeepItem(id)
     elseif kind == "junk" then
         db.alwaysKeep[id] = nil
         V:SetRule(id, true, rule and rule.keep or 0, rule and rule.target or 0)
-        self.status = db.mode == "auto" and "Custom junk saved. Select Manual or Custom Rules in Vendor to apply it." or "Junk rule saved; protections and stock reserves still apply."
+        self.status = db.mode == "auto" and FS.L.M_BAGS_CUSTOM_JUNK_SAVED_SELECT_MANUAL_OR or FS.L.M_BAGS_JUNK_RULE_SAVED_PROTECTIONS_AND_STOCK
     elseif kind == "clear" then db.alwaysKeep[id] = nil; db.rules[id] = nil; V:SettingsChanged() end
     self:Refresh()
 end
@@ -190,11 +190,11 @@ function B:SaveStock(keep, target)
     local id = item and item.id or (s and s.stock and s.id)
     keep, target = tonumber(keep), tonumber(target)
     if not id or not V:ValidNumber(keep, 0, 100000) or not V:ValidNumber(target, 0, 100000) then
-        self.status = "Select an item and enter quantities from 0 to 100000."
+        self.status = FS.L.M_BAGS_SELECT_AN_ITEM_AND_ENTER_QUANTITIES
     else
         local rule = V:Settings().rules[id]
         V:SetRule(id, rule and rule.junk or false, math.floor(keep), math.floor(target))
-        self.status = "Stock rule saved. Target also reserves items from sale."
+        self.status = FS.L.M_BAGS_STOCK_RULE_SAVED_TARGET_ALSO_RESERVES
     end
     self:Refresh()
 end
@@ -206,7 +206,7 @@ function B:SortBags()
     FS.db.bags.viewMode = "categories"
     self.search, self.page = "", 1
     if self.window then self.window.search:SetText("") end
-    self.status = "Organized into categories. New items sort automatically."
+    self.status = FS.L.M_BAGS_ORGANIZED_INTO_CATEGORIES_NEW_ITEMS_SORT
     self:Refresh()
 end
 
@@ -222,14 +222,14 @@ end
 function B:AssignCategory(name)
     local item = self:CurrentItem()
     local id = item and item.id or (self.selected and self.selected.stock and self.selected.id)
-    if not id then self.status = "Select an item first."; self:Refresh(); return end
+    if not id then self.status = FS.L.M_BAGS_SELECT_AN_ITEM_FIRST; self:Refresh(); return end
     local allowed = name == "Automatic"
     for _, category in ipairs(self.assignable) do
         if name == category then allowed = true end
     end
     if not allowed then return end
     FS.db.bags.categoryOverrides[id] = name ~= "Automatic" and name or nil
-    self.status = "Category saved for every copy of this item. Quest and junk rules take priority."
+    self.status = FS.L.M_BAGS_CATEGORY_SAVED_FOR_EVERY_COPY_OF
     self:Refresh()
 end
 
@@ -267,7 +267,7 @@ function B:Layout(view)
         spec.group=function(row) return row.empty and "Free Slots" or self:Category(row,true) end
         local order={}; for i,name in ipairs(self.categories) do order[name]=i end
         spec.groupOrder=function(a,b) return (order[a] or 999)<(order[b] or 999) end
-        spec.groupLabel=function(name) return name=="Free Slots" and "Empty spaces" or self.categoryNames[name] or name end
+        spec.groupLabel=function(name) return name=="Free Slots" and FS.L.M_BAGS_EMPTY_SPACES or self.categoryNames[name] or name end
         spec.lanes=db.category=="All" and contentWidth>=450 and 2 or 1
         spec.wideGroup="Materials"
     elseif style=="Satchels" and db.category~="Stock" then
@@ -361,22 +361,22 @@ end
 -- in one click. Stops after 80 stacks so one click never runs away.
 function B:DepositMaterials()
     local V=FS.modules.Vendor
-    if not FS:IsModuleEnabled("Bags") then return 0,"Bags are disabled." end
+    if not FS:IsModuleEnabled("Bags") then return 0,FS.L.M_BAGS_BAGS_ARE_DISABLED end
     local bank=FS.modules.Bank
     local personal=bank and bank.open==true
     local guild=not personal and bank and bank.guildOpen==true
-    if not personal and not guild then return 0,"Open a bank or guild bank first." end
-    if personal and _G.BankFrame and _G.BankFrame.IsShown and not _G.BankFrame:IsShown() then return 0,"Open a bank first." end
-    if guild and _G.GuildBankFrame and _G.GuildBankFrame.IsShown and not _G.GuildBankFrame:IsShown() then return 0,"Open a guild bank first." end
-    if _G.MerchantFrame and _G.MerchantFrame.IsShown and _G.MerchantFrame:IsShown() then return 0,"Close the merchant first." end
-    if type(CursorHasItem)=="function" and CursorHasItem() then return 0,"Put down the item on your cursor first." end
-    if InCombatLockdown() then return 0,"Leave combat to deposit." end
+    if not personal and not guild then return 0,FS.L.M_BAGS_OPEN_A_BANK_OR_GUILD_BANK end
+    if personal and _G.BankFrame and _G.BankFrame.IsShown and not _G.BankFrame:IsShown() then return 0,FS.L.M_BAGS_OPEN_A_BANK_FIRST end
+    if guild and _G.GuildBankFrame and _G.GuildBankFrame.IsShown and not _G.GuildBankFrame:IsShown() then return 0,FS.L.M_BAGS_OPEN_A_GUILD_BANK_FIRST end
+    if _G.MerchantFrame and _G.MerchantFrame.IsShown and _G.MerchantFrame:IsShown() then return 0,FS.L.M_BAGS_CLOSE_THE_MERCHANT_FIRST end
+    if type(CursorHasItem)=="function" and CursorHasItem() then return 0,FS.L.M_BAGS_PUT_DOWN_THE_ITEM_ON_YOUR end
+    if InCombatLockdown() then return 0,FS.L.M_BAGS_LEAVE_COMBAT_TO_DEPOSIT end
     if guild and type(GetCurrentGuildBankTab)=="function" and type(GetGuildBankTabInfo)=="function" then
         local okTab,tab=pcall(GetCurrentGuildBankTab)
         if okTab and type(tab)=="number" and tab>0 then
             local okInfo,_,_,isViewable,canDeposit=pcall(GetGuildBankTabInfo,tab)
             if okInfo and (isViewable==false or canDeposit==false) then
-                return 0,"You cannot deposit into this guild bank tab."
+                return 0,FS.L.M_BAGS_YOU_CANNOT_DEPOSIT_INTO_THIS_GUILD
             end
         end
     end
@@ -390,15 +390,15 @@ function B:DepositMaterials()
             if craft and not item.locked and not item.quest and (not guild or not isBoundBagItem(bag,slot,item)) then
                 C_Container.UseContainerItem(bag,slot); moved=moved+1
                 if moved>=80 then
-                    return moved,guild and "Deposited 80 stacks to the guild bank. Click again for more." or "Deposited 80 stacks. Click again for more."
+                    return moved,guild and FS.L.M_BAGS_DEPOSITED_80_STACKS_TO_THE_GUILD or FS.L.M_BAGS_DEPOSITED_80_STACKS_CLICK_AGAIN_FOR
                 end
             end
         end
     end
     if moved==0 then
-        return 0,guild and "No tradable crafting materials in your bags." or "No crafting materials in your bags."
+        return 0,guild and FS.L.M_BAGS_NO_TRADABLE_CRAFTING_MATERIALS_IN_YOUR or FS.L.M_BAGS_NO_CRAFTING_MATERIALS_IN_YOUR_BAGS
     end
-    return moved,guild and ("Deposited "..moved.." crafting material stacks to the guild bank.") or ("Deposited "..moved.." crafting material stacks.")
+    return moved,guild and (FS.L.M_BAGS_DEPOSITED..moved..FS.L.M_BAGS_CRAFTING_MATERIAL_STACKS_TO_THE_GUILD) or (FS.L.M_BAGS_DEPOSITED..moved..FS.L.M_BAGS_CRAFTING_MATERIAL_STACKS)
 end
 
 -- While a bank or guild bank is open, the bags window sits to its right so it never

@@ -55,13 +55,13 @@ function F:Parse(event,message)
         local link=T:Text(value[1]):match("(|Hitem:.-|h.-|h)")
         local id=link and tonumber(link:match("item:(%d+)")); local quantity=value[2] or 1
         if not id or not positive(quantity) then return end
-        return {kind="item",id=id,link=link,name=link:match("|h%[(.-)%]|h") or ("Item "..id),quantity=quantity,key="item:"..link,message=message}
+        return {kind="item",id=id,link=link,name=link:match("|h%[(.-)%]|h") or (FS.L.M_LOOTFEED_ITEM..id),quantity=quantity,key="item:"..link,message=message,crafted=definition[3]}
     elseif event=="CHAT_MSG_CURRENCY" and data.currencies then
         value=matching(currencies,message); if not value then return end
         local link=T:Text(value[1]):match("(|Hcurrency:.-|h.-|h)")
         local id=link and tonumber(link:match("currency:(%d+)")); local quantity=value[2] or 1
         if not id or not positive(quantity) then return end
-        return {kind="currency",id=id,link=link,name=link:match("|h%[(.-)%]|h") or ("Currency "..id),quantity=quantity,key="currency:"..id,message=message}
+        return {kind="currency",id=id,link=link,name=link:match("|h%[(.-)%]|h") or (FS.L.M_LOOTFEED_CURRENCY..id),quantity=quantity,key="currency:"..id,message=message}
     elseif event=="CHAT_MSG_COMBAT_FACTION_CHANGE" and data.reputation then
         value=matching(reputation,message)
         if value and T:Text(value[1])~="" and positive(value[2]) then
@@ -73,13 +73,13 @@ function F:Parse(event,message)
             return {kind="skill",name=value[1]:sub(1,160),rank=value[2],quantity=1,key="skill:"..value[1],message=message}
         end
     elseif event=="CHAT_MSG_MONEY" and data.money then
-        value=matching({{"YOU_LOOT_MONEY","You loot %s."},{"LOOT_MONEY_SPLIT","Your share of the loot is %s."},{"YOU_LOOT_MONEY_GUILD"},{"LOOT_MONEY_SPLIT_GUILD"}},message)
+        value=matching({{"YOU_LOOT_MONEY","You loot %s."},{"LOOT_MONEY_SPLIT",FS.L.M_LOOTFEED_YOUR_SHARE_OF_THE_LOOT_IS},{"YOU_LOOT_MONEY_GUILD"},{"LOOT_MONEY_SPLIT_GUILD"}},message)
         if not value then return end
         local quantity=0
         for _,coin in ipairs({{GOLD_AMOUNT or "%d Gold",10000},{SILVER_AMOUNT or "%d Silver",100},{COPPER_AMOUNT or "%d Copper",1}}) do
             local amount=self:Match(coin[1],value[1],true); if amount and positive(amount[1]) then quantity=quantity+amount[1]*coin[2] end
         end
-        if positive(quantity) then return {kind="money",name="Money looted",quantity=quantity,key="money",icon=133784,message=message} end
+        if positive(quantity) then return {kind="money",name=FS.L.M_LOOTFEED_MONEY_LOOTED,quantity=quantity,key="money",icon=133784,message=message} end
     end
 end
 F.chatEvents={"CHAT_MSG_LOOT","CHAT_MSG_MONEY","CHAT_MSG_CURRENCY","CHAT_MSG_COMBAT_FACTION_CHANGE","CHAT_MSG_SKILL"}

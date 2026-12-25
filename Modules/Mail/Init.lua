@@ -1,11 +1,11 @@
 local _,FS=...
 local T=FS.Tools
-local M=T:Module('Mail','mail','Mail','Read your inbox and collect mail at a mailbox. COD and GM mail are always left for manual handling.',
+local M=T:Module('Mail','mail',FS.L.M_MAIL_MAIL,FS.L.M_MAIL_READ_YOUR_INBOX_AND_COLLECT_MAIL,
     {styleWindow=true,collectMoney=true,collectItems=true,sort='Newest',showExpiry=true},
     {'MAIL_SHOW','MAIL_CLOSED','MAIL_INBOX_UPDATE','MAIL_FAILED','PLAYER_REGEN_DISABLED'})
-M.options={{key='styleWindow',label='Theme the game mailbox'},
-    {key='collectMoney',label='Collect attached money'},{key='collectItems',label='Collect attached items'},
-    {key='sort',label='Inbox order',values={'Newest','Sender','Expiry'}},{key='showExpiry',label='Show days until expiry'}}
+M.options={{key='styleWindow',label=FS.L.M_MAIL_THEME_THE_GAME_MAILBOX},
+    {key='collectMoney',label=FS.L.M_MAIL_COLLECT_ATTACHED_MONEY},{key='collectItems',label=FS.L.M_MAIL_COLLECT_ATTACHED_ITEMS},
+    {key='sort',label=FS.L.M_MAIL_INBOX_ORDER,values={'Newest','Sender','Expiry'}},{key='showExpiry',label=FS.L.M_MAIL_SHOW_DAYS_UNTIL_EXPIRY}}
 local function num(value) return T:Number(value) and value>=0 and value or 0 end
 function M:Header(index)
     local _,_,sender,subject,money,cod,days,count,read,returned,created,reply,gm=T:Call(GetInboxHeaderInfo,index)
@@ -38,7 +38,7 @@ function M:Matches(row,query)
 end
 function M:Build()
     self.rows={}
-    if not self.atMailbox then self.status='Visit a mailbox to read or collect mail.'; return end
+    if not self.atMailbox then self.status=FS.L.M_MAIL_VISIT_A_MAILBOX_TO_READ_OR; return end
     self.rows=self:Inbox()
     table.sort(self.rows,function(a,b)
         local sort=self:Data().sort
@@ -47,13 +47,13 @@ function M:Build()
         return a.index<b.index
     end)
     for _,r in ipairs(self.rows) do
-        r.text=(r.unread and '* ' or '')..r.sender..' - '..r.subject..' | '..r.count..' items'
+        r.text=(r.unread and '* ' or '')..r.sender..' - '..r.subject..' | '..r.count..FS.L.M_MAIL_ITEMS
         if r.money>0 then r.text=r.text..' | '..FS.modules.Vendor:Money(r.money) end
-        if r.cod>0 then r.text=r.text..' | COD (manual)' end
-        if r.gm then r.text=r.text..' | GM (manual)' end
-        if self:Data().showExpiry then r.text=r.text..' | '..math.floor(r.days)..' days' end
+        if r.cod>0 then r.text=r.text..FS.L.M_MAIL_COD_MANUAL end
+        if r.gm then r.text=r.text..FS.L.M_MAIL_GM_MANUAL end
+        if self:Data().showExpiry then r.text=r.text..' | '..math.floor(r.days)..FS.L.M_MAIL_DAYS end
     end
-    self.status=self.collecting and 'Collecting... Stop cancels the remaining queue.' or 'Select mail to read. Collect all uses the current search and collection settings.'
+    self.status=self.collecting and FS.L.M_MAIL_COLLECTING_STOP_CANCELS_THE_REMAINING_QUEUE or FS.L.M_MAIL_SELECT_MAIL_TO_READ_COLLECT_ALL
 end
 function M:SelectedHeader()
     if not self.selected then return end
@@ -74,7 +74,7 @@ function M:OnSelect()
     local row=self:SelectedHeader(); if not row then return end
     local body=T:Text(T:Call(GetInboxText,row.index))
     if FS.Extensions.TextDialog then
-        FS.Extensions:TextDialog(row.sender..' - '..row.subject,body~='' and body or '(No message text)',true,nil,nil,function() if self.atMailbox then self:ShowWindow() end end)
+        FS.Extensions:TextDialog(row.sender..' - '..row.subject,body~='' and body or FS.L.M_MAIL_NO_MESSAGE_TEXT,true,nil,nil,function() if self.atMailbox then self:ShowWindow() end end)
     end
 end
 function M:Stop(message)
@@ -91,12 +91,12 @@ function M:Schedule()
 end
 function M:Step()
     if not self.collecting then return end
-    if not self.atMailbox or InCombatLockdown() or not FS:IsModuleEnabled(self.name) then self:Stop('Mail collection stopped.'); return end
+    if not self.atMailbox or InCombatLockdown() or not FS:IsModuleEnabled(self.name) then self:Stop(FS.L.M_MAIL_MAIL_COLLECTION_STOPPED); return end
     local now=GetTime()
-    if self.waiting and now-self.waiting.at>10 then self:Stop('Mail did not update. Try again after the mailbox responds.'); return end
+    if self.waiting and now-self.waiting.at>10 then self:Stop(FS.L.M_MAIL_MAIL_DID_NOT_UPDATE_TRY_AGAIN); return end
     if T:Call(C_Mail and C_Mail.IsCommandPending) then
         self.pendingSince=self.pendingSince or now
-        if now-self.pendingSince>10 then self:Stop('The mailbox is still busy. Try again after it responds.')
+        if now-self.pendingSince>10 then self:Stop(FS.L.M_MAIL_THE_MAILBOX_IS_STILL_BUSY_TRY)
         else self:Schedule() end
         return
     end
@@ -111,7 +111,7 @@ function M:Step()
     local candidates=rows
     if self.collecting.identity then
         local matches={}; for _,r in ipairs(rows) do if r.identity==self.collecting.identity then matches[#matches+1]=r end end
-        if #matches~=1 then self:Stop('Selected mail changed or is ambiguous. Select it again.'); return end
+        if #matches~=1 then self:Stop(FS.L.M_MAIL_SELECTED_MAIL_CHANGED_OR_IS_AMBIGUOUS); return end
         candidates=matches
     end
     for i=#candidates,1,-1 do
@@ -121,30 +121,30 @@ function M:Step()
             if self:Data().collectMoney and r.money>0 then action=TakeInboxMoney
             elseif self:Data().collectItems and r.count>0 then
                 local free=T:Call(C_Container and C_Container.CalculateTotalNumberOfFreeBagSlots)
-                if not T:Number(free) then self:Stop('Free bag space is unavailable.'); return end
-                if free<=0 then self:Stop('Your bags are full. Free space before collecting more.'); return end
+                if not T:Number(free) then self:Stop(FS.L.M_MAIL_FREE_BAG_SPACE_IS_UNAVAILABLE); return end
+                if free<=0 then self:Stop(FS.L.M_MAIL_YOUR_BAGS_ARE_FULL_FREE_SPACE); return end
                 for j=16,1,-1 do if T:Call(GetInboxItemLink,r.index,j) then action=TakeInboxItem; slot=j; break end end
             end
             if type(action)=='function' then
                 self.waiting={at=now,signature=signature or self:Signature(rows)}
                 local ok,accepted=pcall(action,r.index,slot)
-                if not ok or accepted==false then self:Stop('The game could not collect this attachment.'); return end
+                if not ok or accepted==false then self:Stop(FS.L.M_MAIL_THE_GAME_COULD_NOT_COLLECT_THIS); return end
                 self:Schedule(); return
             end
         end
     end
-    self:Stop('Collection finished. COD and GM mail were left untouched.'); self:Refresh()
+    self:Stop(FS.L.M_MAIL_COLLECTION_FINISHED_COD_AND_GM_MAIL); self:Refresh()
 end
 function M:Collect(all)
-    if not self.atMailbox or InCombatLockdown() or not FS:IsModuleEnabled(self.name) then self.status='Visit a mailbox outside combat first.'; return end
+    if not self.atMailbox or InCombatLockdown() or not FS:IsModuleEnabled(self.name) then self.status=FS.L.M_MAIL_VISIT_A_MAILBOX_OUTSIDE_COMBAT_FIRST; return end
     if self.collecting then return end
     local r=not all and self:SelectedHeader()
-    if not all and not r then self.status='Select an unambiguous mail first.'; return end
+    if not all and not r then self.status=FS.L.M_MAIL_SELECT_AN_UNAMBIGUOUS_MAIL_FIRST; return end
     self.generation=(self.generation or 0)+1
     self.collecting={identity=r and r.identity,query=all and (self.window and self.window.search:GetText() or '') or ''}
     self:Step()
 end
-M.actions={{label='Collect',run=function(self) self:Collect(false) end},{label='Collect all',run=function(self) self:Collect(true) end},{label='Stop',run=function(self) self:Stop('Collection stopped.') end}}
+M.actions={{label=FS.L.M_MAIL_COLLECT,run=function(self) self:Collect(false) end},{label=FS.L.M_MAIL_COLLECT_ALL,run=function(self) self:Collect(true) end},{label=FS.L.M_MAIL_STOP,run=function(self) self:Stop(FS.L.M_MAIL_COLLECTION_STOPPED) end}}
 -- Shows money as gold, silver and copper with the game's coin icons. Amounts are in copper.
 local function coinText(copper)
     copper=math.floor(tonumber(copper) or 0)
@@ -171,15 +171,15 @@ function M:DecorateSend()
     end
     removeOldLabel(amount,"fsMoneyLabel")
     removeOldLabel(cost,"fsPostageLabel")
-    hover(cost,"Postage",function() return "The fee for sending this mail. It is charged when you send: "..coinText(price())..". " end)
-    hover(amount,"Amount to send",function() return "Gold, silver and copper you attach to this mail. You have "..coinText(money())..". " end)
+    hover(cost,"Postage",function() return FS.L.M_MAIL_THE_FEE_FOR_SENDING_THIS_MAIL..coinText(price())..". " end)
+    hover(amount,FS.L.M_MAIL_AMOUNT_TO_SEND,function() return FS.L.M_MAIL_GOLD_SILVER_AND_COPPER_YOU_ATTACH..coinText(money())..". " end)
     -- Keep Blizzard's native money labels. Extra text under these frames collided with
     -- the subject row and the mailbox tabs at the bottom of the send panel.
 end
 function M:Event(event)
     if event=='MAIL_SHOW' then self.atMailbox=true; self:Apply(); self.selected=nil; self:DecorateSend()
     elseif event=='MAIL_CLOSED' then self.atMailbox=false; self:Stop(); if self.window then self.window:Hide() end
-    elseif event=='MAIL_FAILED' or event=='PLAYER_REGEN_DISABLED' then self:Stop('Collection stopped. Check mailbox, bag space and game messages.')
+    elseif event=='MAIL_FAILED' or event=='PLAYER_REGEN_DISABLED' then self:Stop(FS.L.M_MAIL_COLLECTION_STOPPED_CHECK_MAILBOX_BAG_SPACE)
     elseif event=='MAIL_INBOX_UPDATE' then self:Schedule() end
 end
 function M:Apply()

@@ -10,23 +10,23 @@ N.designDefaults={width=190,height=22,fontSize=13,valueFontSize=11,castHeight=16
     positions={name={x=0,y=17},healthText={x=4,y=-2},level={x=4,y=-3},threat={x=0,y=32},cast={x=0,y=-4},auras={x=0,y=-45}}}
 for key,value in pairs(N.designDefaults) do FS.defaults.nameplates[key]=value end
 N.designGroups={
-    {name="Bars",options={{key="width",label="Health width",min=80,max=360,step=10},{key="height",label="Health height",min=8,max=50,step=2},
-        {key="scale",label="Overall size",min=.6,max=1.4,step=.05},{key="targetScale",label="Target size multiplier",min=1,max=1.5,step=.05},
-        {key="otherOpacity",label="Other plates opacity",min=.2,max=1,step=.1},{key="showCast",label="Show cast bar"},
-        {key="castHeight",label="Cast height",min=8,max=32,step=2},{key="castIcon",label="Cast spell icon"},
-        {key="castTime",label="Cast time remaining"},{key="showHealth",label="Show health text"}}},
-    {name="Text",options={{key="showName",label="Show name"},{key="fontSize",label="Name font size",min=8,max=24,step=1},
-        {key="valueFontSize",label="Detail font size",min=8,max=20,step=1},{key="outline",label="Text outline"},
-        {key="showLevel",label="Show level"},{key="showThreat",label="Show threat text"},
-        {key="showQuest",label="Quest target marker",help="A gold ! marks needed quest enemies and item droppers reported by the game. Completed objectives are hidden when objective progress is available."},
-        {key="healthFormat",label="Health format",values={"Value + percent","Percent","Value","Current / maximum"}},
-        {key="nameAlign",label="Name alignment",values={"CENTER","LEFT","RIGHT"}},{key="healthAlign",label="Health alignment",values={"RIGHT","CENTER","LEFT"}}}},
-    {name="Colors",options={{key="classColors",label="Player class colors"},{key="threatColors",label="Enemy threat colors",help="Aggro colors override hostile and neutral colors while you have threat. Turn off to keep reaction colors."},
-        {key="enemyColor",label="Hostile color",values=N.colorNames,help="NPCs hostile to you. Uses your previous Enemy color setting."},
-        {key="neutralColor",label="Neutral NPC color",values=N.colorNames,help="NPCs you can attack that are not currently hostile to you, such as an unengaged Plainstrider. They normally leave you alone until attacked."},
-        {key="friendlyColor",label="Friendly color",values=N.colorNames},
-        {key="borderColor",label="Border color",values={"Cyan","Gold","Red","Green","Blue","Purple","Pink","Orange","White","Gray","None"}},
-        {key="targetColor",label="Target outline color",values=N.colorNames},{key="targetHighlight",label="Highlight your target"},{key="castColor",label="Cast color",values=N.colorNames}}},
+    {name="Bars",options={{key="width",label=FS.L.M_NAMEPLATES_HEALTH_WIDTH,min=80,max=360,step=10},{key="height",label=FS.L.M_NAMEPLATES_HEALTH_HEIGHT,min=8,max=50,step=2},
+        {key="scale",label=FS.L.M_NAMEPLATES_OVERALL_SIZE,min=.6,max=1.4,step=.05},{key="targetScale",label=FS.L.M_NAMEPLATES_TARGET_SIZE_MULTIPLIER,min=1,max=1.5,step=.05},
+        {key="otherOpacity",label=FS.L.M_NAMEPLATES_OTHER_PLATES_OPACITY,min=.2,max=1,step=.1},{key="showCast",label=FS.L.M_NAMEPLATES_SHOW_CAST_BAR},
+        {key="castHeight",label=FS.L.M_NAMEPLATES_CAST_HEIGHT,min=8,max=32,step=2},{key="castIcon",label=FS.L.M_NAMEPLATES_CAST_SPELL_ICON},
+        {key="castTime",label=FS.L.M_NAMEPLATES_CAST_TIME_REMAINING},{key="showHealth",label=FS.L.M_NAMEPLATES_SHOW_HEALTH_TEXT}}},
+    {name="Text",options={{key="showName",label=FS.L.M_NAMEPLATES_SHOW_NAME},{key="fontSize",label=FS.L.M_NAMEPLATES_NAME_FONT_SIZE,min=8,max=24,step=1},
+        {key="valueFontSize",label=FS.L.M_NAMEPLATES_DETAIL_FONT_SIZE,min=8,max=20,step=1},{key="outline",label=FS.L.M_NAMEPLATES_TEXT_OUTLINE},
+        {key="showLevel",label=FS.L.M_NAMEPLATES_SHOW_LEVEL},{key="showThreat",label=FS.L.M_NAMEPLATES_SHOW_THREAT_TEXT},
+        {key="showQuest",label=FS.L.M_NAMEPLATES_QUEST_TARGET_MARKER,help=FS.L.M_NAMEPLATES_A_GOLD_MARKS_NEEDED_QUEST_ENEMIES},
+        {key="healthFormat",label=FS.L.M_NAMEPLATES_HEALTH_FORMAT,values={"Value + percent","Percent","Value","Current / maximum"}},
+        {key="nameAlign",label=FS.L.M_NAMEPLATES_NAME_ALIGNMENT,values={"CENTER","LEFT","RIGHT"}},{key="healthAlign",label=FS.L.M_NAMEPLATES_HEALTH_ALIGNMENT,values={"RIGHT","CENTER","LEFT"}}}},
+    {name="Colors",options={{key="classColors",label=FS.L.M_NAMEPLATES_PLAYER_CLASS_COLORS},{key="threatColors",label=FS.L.M_NAMEPLATES_ENEMY_THREAT_COLORS,help=FS.L.M_NAMEPLATES_AGGRO_COLORS_OVERRIDE_HOSTILE_AND_NEUTRAL},
+        {key="enemyColor",label=FS.L.M_NAMEPLATES_HOSTILE_COLOR,values=N.colorNames,help=FS.L.M_NAMEPLATES_NPCS_HOSTILE_TO_YOU_USES_YOUR},
+        {key="neutralColor",label=FS.L.M_NAMEPLATES_NEUTRAL_NPC_COLOR,values=N.colorNames,help=FS.L.M_NAMEPLATES_NPCS_YOU_CAN_ATTACK_THAT_ARE},
+        {key="friendlyColor",label=FS.L.M_NAMEPLATES_FRIENDLY_COLOR,values=N.colorNames},
+        {key="borderColor",label=FS.L.M_NAMEPLATES_BORDER_COLOR,values={"Cyan","Gold","Red","Green","Blue","Purple","Pink","Orange","White","Gray","None"}},
+        {key="targetColor",label=FS.L.M_NAMEPLATES_TARGET_OUTLINE_COLOR,values=N.colorNames},{key="targetHighlight",label=FS.L.M_NAMEPLATES_HIGHLIGHT_YOUR_TARGET},{key="castColor",label=FS.L.M_NAMEPLATES_CAST_COLOR,values=N.colorNames}}},
 }
 function N:CopyDesign(value)
     if type(value)~="table" then return value end
@@ -34,8 +34,7 @@ function N:CopyDesign(value)
 end
 function N:NormalizeDesign()
     local db=FS.db.nameplates; FS:ApplyDefaults(db,self.designDefaults)
-    -- The nameplate code still reads these aura numbers, so keep them valid even though their settings are hidden.
-    for key,range in pairs({auraCount={1,8},auraSize={12,36},auraSpacing={0,12}}) do
+    for key,range in pairs({auraSize={12,36},auraSpacing={0,12}}) do
         local v=FS.modules.Vendor:ValidNumber(db[key],range[1],range[2])
         db[key]=math.floor((v or self.designDefaults[key])+.5)
     end
@@ -116,12 +115,13 @@ function N:StyleCanvas(f,db)
     self:PartPoint(f.auraAnchor,f,"auras",nil,db); f.auraAnchor:SetSize(db.auraCount*(db.auraSize+db.auraSpacing)-db.auraSpacing,db.auraSize)
     self:StyleAuras(f,db)
 end
+function N:StyleAura(f,db,i,cell)
+    cell:ClearAllPoints(); cell:SetPoint("TOPLEFT",f.auraAnchor,"TOPLEFT",(i-1)*(db.auraSize+db.auraSpacing),0); cell:SetSize(db.auraSize,db.auraSize)
+    if cell.cooldown.SetHideCountdownNumbers then cell.cooldown:SetHideCountdownNumbers(not db.auraCountdown) end
+end
 function N:StyleAuras(f,db)
     if not f.auras then return end
-    for i,cell in ipairs(f.auras) do
-        cell:ClearAllPoints(); cell:SetPoint("TOPLEFT",f.auraAnchor,"TOPLEFT",(i-1)*(db.auraSize+db.auraSpacing),0); cell:SetSize(db.auraSize,db.auraSize)
-        if cell.cooldown.SetHideCountdownNumbers then cell.cooldown:SetHideCountdownNumbers(not db.auraCountdown) end
-    end
+    for i,cell in ipairs(f.auras) do self:StyleAura(f,db,i,cell) end
 end
 function N:HealthColor(unit,threat,db)
     local enemy=UnitCanAttack("player",unit)
@@ -139,27 +139,26 @@ function N:HealthColor(unit,threat,db)
     end
     return unpack(self.colors[H:Safe(enemy) and enemy and db.enemyColor or db.friendlyColor])
 end
-function N:Paint(f,unit,selected,threat,db)
+function N:Paint(f,unit,selected,threat,db,hasTarget)
     f.health:SetStatusBarColor(self:HealthColor(unit,threat,db))
     local color=self.colors[selected and db.targetHighlight and db.targetColor or db.borderColor]
     f:SetBackdropBorderColor(color[1],color[2],color[3],db.borderColor=="None" and not (selected and db.targetHighlight) and 0 or 1)
-    f:SetScale(db.scale*(selected and db.targetScale or 1)); f:SetAlpha((selected or not UnitExists("target")) and 1 or db.otherOpacity)
+    f:SetScale(db.scale*(selected and db.targetScale or 1)); f:SetAlpha((selected or not hasTarget) and 1 or db.otherOpacity)
 end
 function N:CastAppearance(f,unit,db)
-    local bar=f.cast; bar.fsShowTime=db.castTime; bar.fsEnd=nil; bar.icon:Hide(); bar.time:SetText("")
-    if not db.showCast then bar:Hide(); return end
-    if not bar:IsShown() then return end
-    local name,_,icon,_,ending,_,_,locked=FS.Tools:Call(UnitCastingInfo,unit)
-    if not name then name,_,icon,_,ending,_,locked=FS.Tools:Call(UnitChannelInfo,unit) end
+    local bar=f.cast; bar.fsShowTime=db.castTime; bar.fsEnd=nil; bar.icon:Hide()
+    if not db.showCast then bar:Hide() end
+    if not bar:IsShown() then H:Countdown(bar.time,nil); return end
+    local name,_,icon,startMS,ending,_,_,locked,id=FS.Tools:Call(UnitCastingInfo,unit)
+    if not name then name,_,icon,startMS,ending,_,locked,id=FS.Tools:Call(UnitChannelInfo,unit) end
     local color=self.colors[locked and "Gray" or db.castColor]; bar:SetStatusBarColor(unpack(color))
     if H:Safe(icon) and icon and db.castIcon then bar.icon:SetTexture(icon); bar.icon:Show() end
-    if H:Safe(ending) and type(ending)=="number" then
-        bar.fsEnd=ending
-        if bar.fsShowTime then bar.time:SetText(string.format("%.1fs",math.max(0,ending/1000-GetTime()))) end
-    end
+    if H:Safe(ending) and type(ending)=="number" then bar.fsEnd=ending end
+    H:Countdown(bar.time,bar.fsShowTime and bar.fsEnd and bar.fsEnd/1000-GetTime(),true)
+    return id,startMS
 end
 function N:ApplyPreset(name)
-    if InCombatLockdown() then FS:Print("Leave combat to change the nameplate design."); return end
+    if InCombatLockdown() then FS:Print(FS.L.M_NAMEPLATES_LEAVE_COMBAT_TO_CHANGE_THE_NAMEPLATE); return end
     local db=FS.db.nameplates
     for key,value in pairs(self.designDefaults) do db[key]=self:CopyDesign(value) end
     db.scale=1

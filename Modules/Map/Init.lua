@@ -1,7 +1,7 @@
 local _,FS=...
 local T=FS.Tools
-local M=T:Module("Map","map","Map","Saved location pins, explored regions and dungeon or raid lockouts. Save a pin at your current location.",{coordinates=true,pins={},worldControls=true,worldPins=true,worldRoute=true,worldNodes="Off",minimapRoute=true,minimapStyle="Theme"},{"ZONE_CHANGED_NEW_AREA","MAP_EXPLORATION_UPDATED","UPDATE_INSTANCE_INFO","PLAYER_ENTERING_WORLD"})
-M.options={{key="minimapStyle",label="Minimap style",values={"Theme","Dark Fantasy"},help="Theme follows your ForeverSuite theme. Dark Fantasy uses a square, Diablo-inspired iron frame."}}
+local M=T:Module("Map","map",FS.L.M_MAP_MAP_3,FS.L.M_MAP_SAVED_LOCATION_PINS_EXPLORED_REGIONS_AND,{coordinates=true,pins={},worldControls=true,worldPins=true,worldRoute=true,worldNodes="Off",minimapRoute=true,minimapStyle="Theme"},{"ZONE_CHANGED_NEW_AREA","MAP_EXPLORATION_UPDATED","UPDATE_INSTANCE_INFO","PLAYER_ENTERING_WORLD"})
+M.options={{key="minimapStyle",label=FS.L.M_MAP_MINIMAP_STYLE,values={"Theme","Dark Fantasy"},help=FS.L.M_MAP_THEME_FOLLOWS_YOUR_FOREVERSUITE_THEME_DARK}}
 M.pinFrames={}; M.routeFrames={}; M.routeLines={}; M.nodeFrames={}
 function M:GetOpenMapAPI()
     local api=OpenMapAPI
@@ -39,8 +39,8 @@ function M:ConnectOpenMap()
         })
     end
     if type(api.RegisterMenuToggle)=="function" then
-        menuToggle("worldPins","ForeverSuite saved pins")
-        menuToggle("worldRoute","ForeverSuite route stops")
+        menuToggle("worldPins",FS.L.M_MAP_FOREVERSUITE_SAVED_PINS)
+        menuToggle("worldRoute",FS.L.M_MAP_FOREVERSUITE_ROUTE_STOPS)
     end
 end
 local function worldMarkerPosition(pin,map,api)
@@ -70,14 +70,14 @@ function M:Position()
     if T:Number(x) and T:Number(y) and x>=0 and y>=0 and x<=1 and y<=1 then return id,x,y end
 end
 function M:SavePin(name)
-    local id,x,y=self:Position(); if not id then self.status="Your position is unavailable in this area."; return end
+    local id,x,y=self:Position(); if not id then self.status=FS.L.M_MAP_YOUR_POSITION_IS_UNAVAILABLE_IN_THIS; return end
     name=T:Text(name):match("^%s*(.-)%s*$")
     if name=="" then
         name=T:Text(T:Call(GetSubZoneText))
         if name=="" then name=T:Text(T:Call(GetZoneText)) end
-        if name=="" then name="Saved location" end
+        if name=="" then name=FS.L.M_MAP_SAVED_LOCATION end
     end
-    if #self:Data().pins>=100 then self.status="Remove a saved pin before adding more (100 maximum)."; return end
+    if #self:Data().pins>=100 then self.status=FS.L.M_MAP_REMOVE_A_SAVED_PIN_BEFORE_ADDING; return end
     table.insert(self:Data().pins,{map=id,x=x,y=y,name=name:sub(1,60)})
     self.selected={pin=#self:Data().pins}
     if self.window then self.window.input:SetText("") end
@@ -90,21 +90,21 @@ function M:Waypoint(row)
     if self.SetNavigation then self:SetNavigation(p); return end
     if C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
         T:Call(C_Map.SetUserWaypoint,UiMapPoint.CreateFromCoordinates(p.map,p.x,p.y)); T:Call(C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint,true)
-    else self.status=p.name..": "..string.format("%.1f, %.1f",p.x*100,p.y*100).." (map "..p.map..")" end
+    else self.status=p.name..": "..string.format("%.1f, %.1f",p.x*100,p.y*100)..FS.L.M_MAP_MAP_2..p.map..")" end
 end
 function M:Build()
     self.rows={}; local id,x,y=self:Position()
-    self.status=id and string.format("Your location: %.1f, %.1f (map %d)",x*100,y*100,id) or "Coordinates are unavailable in this area."
+    self.status=id and string.format(FS.L.M_MAP_YOUR_LOCATION_1F_1F_MAP_D,x*100,y*100,id) or FS.L.M_MAP_COORDINATES_ARE_UNAVAILABLE_IN_THIS_AREA
     if id then
         local regions=T:Call(C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures,id)
-        if regions then self.status=self.status.." | "..#regions.." explored regions" end
+        if regions then self.status=self.status.." | "..#regions..FS.L.M_MAP_EXPLORED_REGIONS end
     end
-    for i,p in ipairs(self:Data().pins) do self.rows[#self.rows+1]={pin=i,text=p.name..string.format(" - %.1f, %.1f",p.x*100,p.y*100).." | map "..p.map} end
+    for i,p in ipairs(self:Data().pins) do self.rows[#self.rows+1]={pin=i,text=p.name..string.format(" - %.1f, %.1f",p.x*100,p.y*100)..FS.L.M_MAP_MAP..p.map} end
     local name,kind,difficulty,difficultyName,_,_,_,instanceID=T:Call(GetInstanceInfo)
-    if name and kind~="none" then self.rows[#self.rows+1]={text="Instance: "..name.." - "..(difficultyName or kind)} end
+    if name and kind~="none" then self.rows[#self.rows+1]={text=FS.L.M_MAP_INSTANCE..name.." - "..(difficultyName or kind)} end
     for i=1,(T:Call(GetNumSavedInstances) or 0) do
         local n,_,reset,_,locked,_,_,raid,_,d,_,encounters,killed=T:Call(GetSavedInstanceInfo,i)
-        if n and locked then self.rows[#self.rows+1]={text="[Lockout] "..n.." | "..(killed or 0).."/"..(encounters or 0).." bosses | "..math.ceil((reset or 0)/3600).."h until reset"} end
+        if n and locked then self.rows[#self.rows+1]={text=FS.L.M_MAP_LOCKOUT..n.." | "..(killed or 0).."/"..(encounters or 0)..FS.L.M_MAP_BOSSES..math.ceil((reset or 0)/3600)..FS.L.M_MAP_H_UNTIL_RESET} end
     end
 end
 local function layoutWorldControls(toolbar,viewport)
@@ -143,7 +143,7 @@ function M:UpdateWorldControls(world)
         f.fsSuiteStyle=true; f.ignoreInLayout=true; f:SetClampedToScreen(true)
         H:Skin(f); f:SetSize(832,36)
         f:SetFrameLevel(world:GetFrameLevel()+12)
-        f.zone=H:Button(f,"My zone",4,-3,94,function()
+        f.zone=H:Button(f,FS.L.M_MAP_MY_ZONE,4,-3,94,function()
             if InCombatLockdown() then return end
             local api=self:GetStitchedMap()
             if api then
@@ -166,7 +166,7 @@ function M:UpdateWorldControls(world)
             self:Data().worldNodes=nextVal
             self:UpdatePins()
         end)
-        f.zoneRoute=H:Button(f,"Zone route",488,-3,112,function()
+        f.zoneRoute=H:Button(f,FS.L.M_MAP_ZONE_ROUTE,488,-3,112,function()
             if InCombatLockdown() then return end
             local prof=FS.modules.Professions
             if not prof or not prof.ApplyZoneGatheringRoute then return end
@@ -176,7 +176,7 @@ function M:UpdateWorldControls(world)
         end)
         f.zoneRoute:SetScript("OnEnter",function(b)
             GameTooltip:SetOwner(b,"ANCHOR_TOP")
-            GameTooltip:AddLine("Zone gathering route",1,0.85,0.4)
+            GameTooltip:AddLine(FS.L.M_MAP_ZONE_GATHERING_ROUTE,1,0.85,0.4)
             local prof=FS.modules.Professions
             local id=T:Call(world.GetMapID,world) or self:Position()
             local list=prof and prof.GatheringRoutesForMap and prof:GatheringRoutesForMap(id) or {}
@@ -185,9 +185,9 @@ function M:UpdateWorldControls(world)
                     local r=entry.route
                     GameTooltip:AddLine(("%s: %s (%d–%d)"):format(entry.profession,r.node,r.min,r.max),0.9,0.95,1)
                 end
-                GameTooltip:AddLine("Click to load the best route for this zone (click again to cycle).",0.7,0.8,0.9,true)
+                GameTooltip:AddLine(FS.L.M_MAP_CLICK_TO_LOAD_THE_BEST_ROUTE,0.7,0.8,0.9,true)
             else
-                GameTooltip:AddLine("No gathering route preset for this map.",0.8,0.8,0.8,true)
+                GameTooltip:AddLine(FS.L.M_MAP_NO_GATHERING_ROUTE_PRESET_FOR_THIS,0.8,0.8,0.8,true)
             end
             GameTooltip:Show()
         end)
@@ -195,12 +195,12 @@ function M:UpdateWorldControls(world)
         f.minimap=H:Button(f,"",604,-3,134,function() self:ToggleWorldLayer("minimapRoute") end)
         f.minimap:SetScript("OnEnter",function(b)
             GameTooltip:SetOwner(b,"ANCHOR_TOP")
-            GameTooltip:AddLine("Minimap route & nodes",1,0.85,0.4)
-            GameTooltip:AddLine("Toggle displaying gathering node icons and connecting route lines on the minimap.",0.9,0.95,1,true)
+            GameTooltip:AddLine(FS.L.M_MAP_MINIMAP_ROUTE_NODES,1,0.85,0.4)
+            GameTooltip:AddLine(FS.L.M_MAP_TOGGLE_DISPLAYING_GATHERING_NODE_ICONS_AND,0.9,0.95,1,true)
             GameTooltip:Show()
         end)
         f.minimap:SetScript("OnLeave",function() GameTooltip:Hide() end)
-        f.routes=H:Button(f,"Routes",742,-3,86,function() FS.modules.Workbench:Choose("Route Library") end)
+        f.routes=H:Button(f,FS.L.M_MAP_ROUTES,742,-3,86,function() FS.modules.Workbench:Choose("Route Library") end)
         f.barButtons={
             {btn=f.zone,minW=94},{btn=f.pins,minW=96},{btn=f.stops,minW=104},
             {btn=f.nodes,minW=174},{btn=f.zoneRoute,minW=112},{btn=f.minimap,minW=134},{btn=f.routes,minW=86},
@@ -209,10 +209,10 @@ function M:UpdateWorldControls(world)
             if self.worldControls==f and f.viewport and world:IsShown() and not InCombatLockdown() then layoutWorldControls(f,f.viewport) end
         end)
     end
-    local pins=db.worldPins and "Pins: On" or "Pins: Off"
-    local stops=db.worldRoute and "Stops: On" or "Stops: Off"
-    local nodes="Nodes: "..tostring(db.worldNodes or "Off")
-    local mini=db.minimapRoute and "Minimap: On" or "Minimap: Off"
+    local pins=db.worldPins and FS.L.M_MAP_PINS_ON or FS.L.M_MAP_PINS_OFF
+    local stops=db.worldRoute and FS.L.M_MAP_STOPS_ON or FS.L.M_MAP_STOPS_OFF
+    local nodes=FS.L.M_MAP_NODES..tostring(db.worldNodes or "Off")
+    local mini=db.minimapRoute and FS.L.M_MAP_MINIMAP_ON or FS.L.M_MAP_MINIMAP_OFF
     if f.pins:GetText()~=pins then f.pins:SetText(pins) end
     if f.stops:GetText()~=stops then f.stops:SetText(stops) end
     if f.nodes and f.nodes:GetText()~=nodes then f.nodes:SetText(nodes) end
@@ -287,12 +287,12 @@ function M:UpdatePins()
                     if InCombatLockdown() then return end
                     if IsShiftKeyDown and IsShiftKeyDown() then
                         local E=FS.Extensions; local queue=E:Data().waypointQueue; local pin=self:Data().pins[b.pin]
-                        if E.gathering then FS:Print("Finish recording the run before adding stops.")
-                        elseif pin and #queue<50 then queue[#queue+1]=E.Copy(pin); self:UpdatePins(); FS:Print("Added stop: "..pin.name)
-                        elseif pin then FS:Print("The waypoint queue is full.") end
+                        if E.gathering then FS:Print(FS.L.M_MAP_FINISH_RECORDING_THE_RUN_BEFORE_ADDING)
+                        elseif pin and #queue<50 then queue[#queue+1]=E.Copy(pin); self:UpdatePins(); FS:Print(FS.L.M_MAP_ADDED_STOP..pin.name)
+                        elseif pin then FS:Print(FS.L.M_MAP_THE_WAYPOINT_QUEUE_IS_FULL) end
                     else self:Waypoint({pin=b.pin}) end
                 end)
-                f:SetScript("OnEnter",function(b) local pin=self:Data().pins[b.pin]; if pin then GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:AddLine(pin.name); GameTooltip:AddLine("Shift-click to add a route stop."); GameTooltip:Show() end end)
+                f:SetScript("OnEnter",function(b) local pin=self:Data().pins[b.pin]; if pin then GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:AddLine(pin.name); GameTooltip:AddLine(FS.L.M_MAP_SHIFT_CLICK_TO_ADD_A_ROUTE); GameTooltip:Show() end end)
                 f:SetScript("OnLeave",function() GameTooltip:Hide() end); f:SetSize(20,20); self.pinFrames[count]=f
             end
             f.pin=i; positionMarker(f,canvas,x*width,-y*height,"CENTER",level)
@@ -392,8 +392,8 @@ function M:UpdatePins()
                     local n=b.node
                     if IsShiftKeyDown and IsShiftKeyDown() then
                         local E=FS.Extensions; local queue=E:Data().waypointQueue
-                        if E.gathering then FS:Print("Finish recording the run before adding stops.")
-                        elseif #queue<50 then queue[#queue+1]={map=n.map,x=n.x,y=n.y,name=n.name}; self:UpdatePins(); FS:Print("Added stop: "..n.name) end
+                        if E.gathering then FS:Print(FS.L.M_MAP_FINISH_RECORDING_THE_RUN_BEFORE_ADDING)
+                        elseif #queue<50 then queue[#queue+1]={map=n.map,x=n.x,y=n.y,name=n.name}; self:UpdatePins(); FS:Print(FS.L.M_MAP_ADDED_STOP..n.name) end
                     elseif self.SetNavigation then
                         self:SetNavigation({map=n.map,x=n.x,y=n.y,name=n.name})
                     end
@@ -404,7 +404,7 @@ function M:UpdatePins()
                     GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
                     GameTooltip:AddLine(n.name,n.color[1],n.color[2],n.color[3])
                     GameTooltip:AddLine(("%s (%d–%d) | %.1f, %.1f"):format(n.profession,n.min,n.max,n.x*100,n.y*100),1,1,1)
-                    GameTooltip:AddLine("Click to navigate. Shift-click to add to waypoint queue.",.7,.8,.9,true)
+                    GameTooltip:AddLine(FS.L.M_MAP_CLICK_TO_NAVIGATE_SHIFT_CLICK_TO,.7,.8,.9,true)
                     GameTooltip:Show()
                 end)
                 marker:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -431,7 +431,7 @@ function M:Tick()
 end
 local base=M.SettingsChanged
 function M:SettingsChanged() base(self); self:UpdatePins(); if self.UpdateNavigation then self:UpdateNavigation() end; if self.UpdateMinimapOverlay then self:UpdateMinimapOverlay() end; if FS.Style and not InCombatLockdown() then FS.Style:Minimap() end end
-M.actions={{label="Save location",run=function(self,text) self:SavePin(text) end},
-    {label="Navigate to pin",run=function(self) self:Waypoint(self.selected) end},
-    {label="Remove pin",run=function(self) if self.selected and self.selected.pin then table.remove(self:Data().pins,self.selected.pin); self.selected=nil; self:UpdatePins() end end},
-    {label="Route Library",run=function() FS.modules.Workbench:Choose("Route Library") end}}
+M.actions={{label=FS.L.M_MAP_SAVE_LOCATION,run=function(self,text) self:SavePin(text) end},
+    {label=FS.L.M_MAP_NAVIGATE_TO_PIN,run=function(self) self:Waypoint(self.selected) end},
+    {label=FS.L.M_MAP_REMOVE_PIN,run=function(self) if self.selected and self.selected.pin then table.remove(self:Data().pins,self.selected.pin); self.selected=nil; self:UpdatePins() end end},
+    {label=FS.L.M_MAP_ROUTE_LIBRARY,run=function() FS.modules.Workbench:Choose("Route Library") end}}

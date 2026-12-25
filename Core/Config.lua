@@ -18,9 +18,34 @@ SlashCmdList.FOREVERSUITE = function(message)
     if type(message)=="string" and message:lower():match("^%s*status%s*$") then FS:PrintClientStatus(); return end
     if type(message)=="string" and message:lower():match("^%s*diag%s*$") then FS:ShowDiagnostics(); return end
     if not FS.initialized then return end
+    if type(message)=="string" then
+        local command=message:lower():match("^%s*(%a+)%s*$")
+        if command=="themes" then FS.Community:ShowThemes(); return end
+        if command=="guildprofiles" then FS.Community:ShowGuild(); return end
+    end
+    if type(message)=="string" and message:lower():match("^%s*guild%s*$") then
+        if InCombatLockdown() then FS:Print(FS.Text.leaveCombat) else FS.modules.Workbench:Choose("Guild Tools") end
+        return
+    end
+    if type(message)=="string" and message:lower():match("^%s*stats%s*$") then
+        if InCombatLockdown() then FS:Print(FS.Text.leaveCombat) else FS.modules.Workbench:Choose("Statistics Dashboard") end
+        return
+    end
+    if type(message)=="string" and message:lower():match("^%s*history%s*$") then FS.modules.Combat:ShowHistory(); return end
+    if type(message)=="string" and message:lower():match("^%s*gearcheck%s*$") then
+        local advisor=FS.modules.GearAdvisor
+        if FS:IsModuleEnabled("GearAdvisor") then advisor:ChooseAdvisorView("Gear check") end
+        advisor:ShowWindow()
+        return
+    end
+    if type(message)=="string" and message:lower():match("^%s*monitor%s*$") then
+        if InCombatLockdown() then FS:Print(FS.Text.leaveCombat) else FS.modules.Workbench:Choose("Performance") end
+        return
+    end
     local performanceLabel=type(message)=="string" and message:match("^%s*[Pp][Ee][Rr][Ff]%s+(.-)%s*$")
     if performanceLabel and performanceLabel~="" then FS.Performance:Capture(performanceLabel); return end
     if type(message)=="string" and message:lower():match("^%s*perf%s*$") then FS.Performance:Show(); return end
+    if type(message)=='string' and message:lower():match('^%s*lootfeed%s+runs%s*$') then FS.modules.LootFeed:ShowRuns();return end
     if type(message)=='string' and message:lower():match('^%s*lootfeed%s+history%s*$') then FS.modules.LootFeed:ShowWindow();return end
     if type(message)=='string' and message:lower():match('^%s*lootfeed%s+settings%s*$') then FS.Beginner:ShowModule('LootFeed');return end
     if type(message)=='string' and message:lower():match('^%s*lootfeed%s*$') then FS.modules.LootFeed:Preview();return end

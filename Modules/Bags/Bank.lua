@@ -1,11 +1,11 @@
 local _,FS=...
 local T=FS.Tools
 local B,V,H=FS.modules.Bags,FS.modules.Vendor,FS.HUD
-local K=T:Module("Bank","bank","Bank","Search and organize bank items while visiting a banker.",
+local K=T:Module("Bank","bank",FS.L.M_BAGS_BANK,FS.L.M_BAGS_SEARCH_AND_ORGANIZE_BANK_ITEMS_WHILE,
     {account=false,showEmpty=true},
     {"BANKFRAME_OPENED","BANKFRAME_CLOSED","GUILDBANKFRAME_OPENED","GUILDBANKFRAME_CLOSED","BANK_TABS_CHANGED","PLAYERBANKSLOTS_CHANGED",
         "PLAYERBANKBAGSLOTS_CHANGED","PLAYER_MONEY","BAG_UPDATE_DELAYED","GET_ITEM_INFO_RECEIVED","PLAYER_REGEN_ENABLED"})
-K.options={{key="account",label="Show account bank"},{key="showEmpty",label="Show empty bank spaces"}}
+K.options={{key="account",label=FS.L.M_BAGS_SHOW_ACCOUNT_BANK},{key="showEmpty",label=FS.L.M_BAGS_SHOW_EMPTY_BANK_SPACES}}
 function K:BankType() return Enum and Enum.BankType and (self:Data().account and Enum.BankType.Account or Enum.BankType.Character) end
 function K:BagIDs()
     local ids={}; local kind=self:BankType()
@@ -25,31 +25,31 @@ function K:BankSlotState()
     if not (C_Bank and C_Bank.CanPurchaseBankTab and C_Bank.FetchNextPurchasableBankTabData and C_Bank.PurchaseBankTab)
         or type(_G.StaticPopup_Show)~="function" or type(_G.StaticPopupDialogs)~="table"
         or not _G.StaticPopupDialogs.CONFIRM_BUY_BANK_TAB then
-        return nil,"This client does not offer bank tab purchases."
+        return nil,FS.L.M_BAGS_THIS_CLIENT_DOES_NOT_OFFER_BANK
     end
     local kind=self:BankType()
-    if not kind then return nil,"Bank tab purchases are not available for this bank." end
-    if InCombatLockdown() then return nil,"Leave combat to buy bank tabs." end
+    if not kind then return nil,FS.L.M_BAGS_BANK_TAB_PURCHASES_ARE_NOT_AVAILABLE end
+    if InCombatLockdown() then return nil,FS.L.M_BAGS_LEAVE_COMBAT_TO_BUY_BANK_TABS end
     if T:Call(C_Bank.HasMaxBankTabs,kind)==true then return nil end
-    if not T:Call(C_Bank.CanPurchaseBankTab,kind) then return nil,"You cannot buy another bank tab right now." end
+    if not T:Call(C_Bank.CanPurchaseBankTab,kind) then return nil,FS.L.M_BAGS_YOU_CANNOT_BUY_ANOTHER_BANK_TAB end
     local data=T:Call(C_Bank.FetchNextPurchasableBankTabData,kind)
     local cost=type(data)=="table" and (data.tabCost or data.cost) or nil
-    if not V:ValidNumber(cost,0,999999998) or cost~=math.floor(cost) then return nil,"The next bank tab cost is unavailable right now." end
+    if not V:ValidNumber(cost,0,999999998) or cost~=math.floor(cost) then return nil,FS.L.M_BAGS_THE_NEXT_BANK_TAB_COST_IS end
     return cost,nil,kind
 end
 -- Blizzard only lets the original bank window buy bank tabs; addon code that starts the
 -- purchase is blocked. So the button hands off to that window and reports why otherwise.
 function K:ShowNativeTabPurchase()
-    if InCombatLockdown() then self.transferStatus="Leave combat to buy bank tabs."; self:Refresh(); return end
+    if InCombatLockdown() then self.transferStatus=FS.L.M_BAGS_LEAVE_COMBAT_TO_BUY_BANK_TABS; self:Refresh(); return end
     self.switchingPane=true; self.switchingPane=false
     self.hideNative=false; self:Native(false)
-    self.transferStatus="Buy the tab in the original bank window."
+    self.transferStatus=FS.L.M_BAGS_BUY_THE_TAB_IN_THE_ORIGINAL
     FS:Print(self.transferStatus)
 end
 function K:BuyBankSlot()
     local cost,reason=self:BankSlotState()
     if cost then self:ShowNativeTabPurchase(); return end
-    self.transferStatus=reason or "Bank tab purchase is not available right now."
+    self.transferStatus=reason or FS.L.M_BAGS_BANK_TAB_PURCHASE_IS_NOT_AVAILABLE
     FS:Print(self.transferStatus)
     self:Refresh()
 end
@@ -102,7 +102,7 @@ end
 function B:PlaceBankTools(f)
     local button=f.fsContextLauncher
     if not button then return end
-    button:SetText("Bank tools"); button:SetWidth(104); H:FitButton(button,1,25)
+    button:SetText(FS.L.M_BAGS_BANK_TOOLS); button:SetWidth(104); H:FitButton(button,1,25)
     button:ClearAllPoints(); button:SetPoint("RIGHT",f.toolSettings,"LEFT",-8,0)
     if not button.fsStorageControl then B:StorageSkin(button,"button"); button.fsStorageControl=true end
 end

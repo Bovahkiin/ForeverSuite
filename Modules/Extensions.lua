@@ -6,7 +6,7 @@ local function npcID(guid)
     local id=tonumber(parts[6]); return T:Number(id) and id>0 and id or nil
 end
 function E:NPCID(unit) return npcID(T:Text(T:Call(UnitGUID,unit))) end
-local classificationNames={rare='Rare',rareelite='Rare elite',elite='Elite',worldboss='World boss'}
+local classificationNames={rare='Rare',rareelite=FS.L.M_EXTENSIONS_RARE_ELITE,elite='Elite',worldboss=FS.L.M_EXTENSIONS_WORLD_BOSS}
 E.sightings={}
 function E:ObserveNPC(unit,source)
     local options=self:Data().discovery
@@ -52,7 +52,9 @@ function E:SaveNPCRule(id)
 end
 local N=FS.modules.Nameplates
 function N:UnitDesign(unit)
-    local base=self:Design(); local id=E:NPCID(unit); local rule=id and E:Data().npcRules[id]
+    local base=self:Design(); local rules=E:Data().npcRules
+    if not next(rules) then return base end
+    local id=E:NPCID(unit); local rule=id and rules[id]
     if type(rule)~="table" then return base end
     self.ruleCache=self.ruleCache or setmetatable({},{__mode='k'}); local cached=self.ruleCache[rule]
     if cached and cached.base==base then return cached.design end
@@ -75,10 +77,8 @@ local nameplateSettings=N.SettingsChanged
 function N:SettingsChanged() self.ruleCache=setmetatable({},{__mode='k'}); return nameplateSettings(self) end
 local cast=N.CastAppearance
 function N:CastAppearance(frame,unit,db)
-    cast(self,frame,unit,db)
+    local id,startMS=cast(self,frame,unit,db)
     if not frame.cast:IsShown() then frame.fsImportantCastKey=nil; return end
-    local info={T:Call(UnitCastingInfo,unit)}; local id=info[9]; local startMS=info[4]
-    if not info[1] then info={T:Call(UnitChannelInfo,unit)}; id=info[8]; startMS=info[4] end
     if T:Number(id) and E:Data().importantSpells[id] then
         frame.cast:SetStatusBarColor(1,.55,.08)
         local text=T:Text(frame.cast.label:GetText()); if text~="" and text:sub(1,2)~="! " then frame.cast.label:SetText('! '..text) end
@@ -172,12 +172,18 @@ end
 function E:GroupChanged()
     if not self:Data().trackGroups or not FS:IsModuleEnabled('Social') then return end
     local raid=T:Call(IsInRaid); local max=raid and 40 or 4; local prefix=raid and 'raid' or 'party'
+    local recent,stamp=self:Data().recentGroups,T:Call(time) or 0
     for i=1,max do local unit=prefix..i
         if T:Call(UnitExists,unit) and not T:Call(UnitIsUnit,unit,'player') then
             local name,realm=T:Call(UnitName,unit); local key=T:Text(name)~="" and self:PlayerKey(name..(T:Text(realm)~="" and '-'..realm or ''))
-            if key then self:Data().recentGroups[key]={name=key,time=T:Call(time) or 0} end
+            if key then
+                local entry=recent[key]
+                if type(entry)=="table" then entry.name,entry.time=key,stamp
+                else recent[key]={name=key,time=stamp} end
+            end
         end
-    end; self:Trim(self:Data().recentGroups,100)
+    end
+    self:Trim(recent,100)
 end
 function E:SyncEvents()
     if not self.events then return end
@@ -194,8 +200,8 @@ function G:Build()
     for _,row in ipairs(self.rows) do
         local key=E:PlayerKey(row.name); row.localKey=key
         row.favorite=key and E:Data().guildFavorites[key] or false
-        if row.favorite then row.text='[Star] '..row.text end
-        if E:Data().showPrivateNotes and key and E:Data().guildNotes[key] then row.text=row.text..' | Private: '..E:Data().guildNotes[key] end
+        if row.favorite then row.text=FS.L.M_EXTENSIONS_STAR..row.text end
+        if E:Data().showPrivateNotes and key and E:Data().guildNotes[key] then row.text=row.text..FS.L.M_EXTENSIONS_PRIVATE..E:Data().guildNotes[key] end
     end
     table.sort(self.rows,function(a,b)
         if a.favorite~=b.favorite then return a.favorite==true end
@@ -214,7 +220,7 @@ function E:ChecklistRows()
     local rows={}; local totals=select(2,FS.modules.Vendor:Snapshot())
     for name,list in pairs(self:Data().checklists) do for id,required in pairs(list) do
         local item=T:Call(C_Item and C_Item.GetItemInfo,id); local owned=totals[id] or 0
-        rows[#rows+1]={list=name,id=id,required=required,owned=owned,text=name..' | '..(item or 'Item '..id)..' | '..owned..' / '..required..' | Missing '..math.max(0,required-owned)}
+        rows[#rows+1]={list=name,id=id,required=required,owned=owned,text=name..' | '..(item or FS.L.M_EXTENSIONS_ITEM..id)..' | '..owned..' / '..required..FS.L.M_EXTENSIONS_MISSING..math.max(0,required-owned)}
     end end
     table.sort(rows,function(a,b) if a.list~=b.list then return a.list<b.list end; return a.id<b.id end); return rows
 end
@@ -228,21 +234,26 @@ function E:PreparationTargets(name)
         itemLevel=vendor:ValidNumber(raw.itemLevel,0,1000) or prepDefaults.itemLevel,
     }
 end
-function E:SavePreparation(name,durability,slots,itemLevel)
-    name=T:Text(name):match('^%s*(.-)%s*$')
-    if not self:Allowed() or #name==0 or #name>32 or name:find('[|%c]') then return false,'Enter an activity name of 1 to 32 characters.' end
+function E:ValidatePreparation(durability,slots,itemLevel)
     local vendor=FS.modules.Vendor
     durability=vendor:ValidNumber(tonumber(durability),0,100)
     slots=vendor:ValidNumber(tonumber(slots),0,200)
     itemLevel=vendor:ValidNumber(tonumber(itemLevel),0,1000)
-    if not durability or not slots or not itemLevel or slots%1~=0 then return false,'Use durability 0–100, whole bag slots 0–200, and item level 0–1000.' end
+    if not durability or not slots or not itemLevel or slots%1~=0 then return false,FS.L.M_EXTENSIONS_USE_DURABILITY_0_100_WHOLE_BAG end
+    return {durability=durability,slots=slots,itemLevel=itemLevel}
+end
+function E:SavePreparation(name,durability,slots,itemLevel)
+    name=T:Text(name):match('^%s*(.-)%s*$')
+    if not self:Allowed() or #name==0 or #name>32 or name:find('[|%c]') then return false,FS.L.M_EXTENSIONS_ENTER_AN_ACTIVITY_NAME_OF_1 end
+    local targets,message=self:ValidatePreparation(durability,slots,itemLevel)
+    if not targets then return false,message end
     local all=self:Data().preparation
     if not all[name] then
         local count=0
         for _ in pairs(all) do count=count+1 end
-        if count>=20 then return false,'You can keep up to 20 preparation activities.' end
+        if count>=20 then return false,FS.L.M_EXTENSIONS_YOU_CAN_KEEP_UP_TO_20 end
     end
-    all[name]={durability=durability,slots=slots,itemLevel=itemLevel}
+    all[name]=targets
     return true
 end
 local function instanceContext()
@@ -297,7 +308,7 @@ function E:CompleteWishlistDrop(context,itemID,recipient)
     end
     if changed then
         local item=T:Text(T:Call(C_Item and C_Item.GetItemInfo,itemID))
-        self:Alert('Wishlist acquired',false,(item~='' and item or ('Item '..itemID))..' from '..context.boss)
+        self:Alert('Wishlist acquired',false,(item~='' and item or (FS.L.M_EXTENSIONS_ITEM..itemID))..FS.L.M_EXTENSIONS_FROM..context.boss)
     end
     return changed
 end
@@ -351,7 +362,7 @@ function E:JournalInstances()
             for index=1,500 do
                 local id,name,_,_,_,_,_,_,_,_,map=T:Call(EJ_GetInstanceByIndex,index,raid)
                 if not T:Number(id) or id<=0 then break end
-                add(name,kind,'Game journal',id,map)
+                add(name,kind,FS.L.M_EXTENSIONS_GAME_JOURNAL,id,map)
             end
         end
         local api=C_LFGList
@@ -360,16 +371,16 @@ function E:JournalInstances()
             for _,id in ipairs(T:Call(api.GetAvailableActivities,category) or {}) do
                 local entry=T:Call(api.GetActivityInfoTable,id)
                 if type(entry)=='table' then
-                    add(entry.fullName,kind,'Group Finder',nil,entry.mapID,entry.minLevelSuggestion,entry.maxLevelSuggestion)
+                    add(entry.fullName,kind,FS.L.M_EXTENSIONS_GROUP_FINDER,nil,entry.mapID,entry.minLevelSuggestion,entry.maxLevelSuggestion)
                 end
             end
         end
     end
     local name,kind,map=instanceContext()
-    if name then add(name,kind,'Current instance',nil,map) end
+    if name then add(name,kind,FS.L.M_EXTENSIONS_CURRENT_INSTANCE,nil,map) end
     for _,record in pairs(self:Data().encounterLoot) do
         if type(record)=='table' and (record.kind=='Dungeon' or record.kind=='Raid') then
-            add(record.instance,record.kind,'Observed encounters',nil,record.map)
+            add(record.instance,record.kind,FS.L.M_EXTENSIONS_OBSERVED_ENCOUNTERS,nil,record.map)
         end
     end
     table.sort(rows,function(a,b) if a.kind~=b.kind then return a.kind<b.kind end; return a.name<b.name end)
@@ -395,7 +406,7 @@ function E:JournalEncounters(instance)
     for key,record in pairs(self:Data().encounterLoot) do
         if type(record)=='table' and record.kind==instance.kind and T:Text(record.instance):lower()==instance.name:lower()
             and T:Text(record.boss)~='' and type(record.items)=='table' then
-            local boss=add(record.boss,'This encounter was reported by the game. Its loot list contains observed drops.',key)
+            local boss=add(record.boss,FS.L.M_EXTENSIONS_THIS_ENCOUNTER_WAS_REPORTED_BY_THE,key)
             for id in pairs(record.items) do if T:Number(id) and id>0 then boss.items[id]=true end end
         end
     end
@@ -409,33 +420,33 @@ function E:EncounterRunNote(boss)
     self:Alert('Run note',false,note.boss..': '..note.note)
     return true
 end
-function E:PreparationRows(name)
+function E:PreparationRows(name,targets,supplies)
     local rows={}
     local function add(id,label,status,detail)
         rows[#rows+1]={id=id,text='['..status..'] '..label..' | '..detail,status=status}
         return rows[#rows]
     end
-    local target=self:PreparationTargets(name)
+    local target=targets or self:PreparationTargets(name)
     local vendor=FS.modules.Vendor
     local gear=FS.modules.Gear:Snapshot()
     local lowest,level=gear.lowest,gear.averageItemLevel
     if T:Number(lowest) then
         add('durability','Durability',(gear.broken>0 or lowest<target.durability) and 'Check' or 'Ready',
-            ('Lowest %.0f%% / goal %.0f%% | %d broken'):format(lowest,target.durability,gear.broken))
-    else add('durability','Durability','Unknown','No readable durability data') end
+            (FS.L.M_EXTENSIONS_LOWEST_0F_GOAL_0F_D_BROKEN):format(lowest,target.durability,gear.broken))
+    else add('durability','Durability','Unknown',FS.L.M_EXTENSIONS_NO_READABLE_DURABILITY_DATA) end
     if T:Number(level) then
-        add('gear','Average equipped item level',target.itemLevel==0 and 'Info' or level>=target.itemLevel and 'Ready' or 'Check',
-            ('%.1f%s'):format(level,target.itemLevel>0 and (' / goal '..target.itemLevel) or ''))
-    else add('gear','Average equipped item level','Unknown','No readable item levels') end
+        add('gear',FS.L.M_EXTENSIONS_AVERAGE_EQUIPPED_ITEM_LEVEL,target.itemLevel==0 and 'Info' or level>=target.itemLevel and 'Ready' or 'Check',
+            ('%.1f%s'):format(level,target.itemLevel>0 and (FS.L.M_EXTENSIONS_GOAL..target.itemLevel) or ''))
+    else add('gear',FS.L.M_EXTENSIONS_AVERAGE_EQUIPPED_ITEM_LEVEL,'Unknown',FS.L.M_EXTENSIONS_NO_READABLE_ITEM_LEVELS) end
     local free=0
     for bag=0,vendor:BagLimit() do
         local slots,family=T:Call(C_Container and C_Container.GetContainerNumFreeSlots,bag)
         if not T:Number(slots) or (slots>0 and not T:Number(family)) then free=nil; break end
         if family==0 then free=free+slots end
     end
-    if free then add('bags','Free general bag slots',free>=target.slots and 'Ready' or 'Check',free..' / goal '..target.slots)
-    else add('bags','Free general bag slots','Unknown','Bag space is unreadable') end
-    local list=self:Data().checklists[name] or {}
+    if free then add('bags',FS.L.M_EXTENSIONS_FREE_GENERAL_BAG_SLOTS,free>=target.slots and 'Ready' or 'Check',free..FS.L.M_EXTENSIONS_GOAL..target.slots)
+    else add('bags',FS.L.M_EXTENSIONS_FREE_GENERAL_BAG_SLOTS,'Unknown',FS.L.M_EXTENSIONS_BAG_SPACE_IS_UNREADABLE) end
+    local list=supplies or self:Data().checklists[name] or {}
     if next(list) then
         local ok,_,totals,unknown=pcall(vendor.Snapshot,vendor)
         local ids={}
@@ -446,8 +457,8 @@ function E:PreparationRows(name)
             local owned=ok and type(totals)=='table' and (totals[id] or 0)
             local item,link=T:Call(C_Item and C_Item.GetItemInfo,id)
             local known=T:Number(owned) and (owned>=required or unknown==0)
-            local line=add('supply:'..id,item or 'Item '..id,known and (owned>=required and 'Ready' or 'Check') or 'Unknown',
-                known and (owned..' / '..required..' carried') or ('Stock unreadable / goal '..required))
+            local line=add('supply:'..id,item or FS.L.M_EXTENSIONS_ITEM..id,known and (owned>=required and 'Ready' or 'Check') or 'Unknown',
+                known and (owned..' / '..required..FS.L.M_EXTENSIONS_CARRIED) or (FS.L.M_EXTENSIONS_STOCK_UNREADABLE_GOAL..required))
             line.item=id; line.link=link; line.required=required
         end
     end
@@ -491,7 +502,10 @@ function E:ObserveXP()
         local delta=now-x.current
         if level==x.level+1 and T:Number(x.maximum) then delta=x.maximum-x.current+now
         elseif level~=x.level then delta=0 end
-        if delta>0 then x.gained=x.gained+delta end
+        if delta>0 then
+            x.gained=x.gained+delta
+            FS.Statistics:Record("xp",delta)
+        end
     end
     x.current,x.maximum,x.level=now,max,level
 end
@@ -529,8 +543,8 @@ local wayCoordinates='(%d+%.?%d*)%s+(%d+%.?%d*)%s+(.-)%s*$'
 function E:PreviewWaypointText(text,name)
     text=T:Text(text)
     name=T:Text(name):match('^%s*(.-)%s*$')
-    if #name==0 or #name>40 or name:find('[|%c]') then return nil,'Enter a route name of 1 to 40 characters.' end
-    if #text>12000 then return nil,'Waypoint text is too long.' end
+    if #name==0 or #name>40 or name:find('[|%c]') then return nil,FS.L.M_EXTENSIONS_ENTER_A_ROUTE_NAME_OF_1 end
+    if #text>12000 then return nil,FS.L.M_EXTENSIONS_WAYPOINT_TEXT_IS_TOO_LONG end
     local maps=C_Map or {}
     local current=T:Call(maps.GetBestMapForUnit,'player')
     if not waypointMapID(current) then current=nil end
@@ -540,10 +554,10 @@ function E:PreviewWaypointText(text,name)
         lineNumber=lineNumber+1
         line=line:match('^%s*(.-)%s*$')
         if line~='' then
-            if #stops>=50 then return nil,'A route can contain up to 50 stops.' end
-            local prefix='Line '..lineNumber..': '
+            if #stops>=50 then return nil,FS.L.M_EXTENSIONS_A_ROUTE_CAN_CONTAIN_UP_TO end
+            local prefix=FS.L.M_EXTENSIONS_LINE..lineNumber..': '
             local body=line:match('^/[Ww][Aa][Yy]%s+(.+)$')
-            if not body or #line>300 then return nil,prefix..'enter a /way line with two coordinates.' end
+            if not body or #line>300 then return nil,prefix..FS.L.M_EXTENSIONS_ENTER_A_WAY_LINE_WITH_TWO end
             body=body..' '
             local x,y,label=body:match('^'..wayCoordinates)
             if not x then
@@ -553,25 +567,25 @@ function E:PreviewWaypointText(text,name)
                     map=tonumber(id)
                     local info=waypointMapID(map) and T:Call(maps.GetMapInfo,map)
                     if type(info)~='table' then
-                        return nil,prefix..'this map ID is unavailable in the game client.'
+                        return nil,prefix..FS.L.M_EXTENSIONS_THIS_MAP_ID_IS_UNAVAILABLE_IN
                     end
                 else
                     local zone
                     zone,x,y,label=body:match('^([^#].-)%s+'..wayCoordinates)
-                    if not zone then return nil,prefix..'enter two coordinates separated by a space.' end
+                    if not zone then return nil,prefix..FS.L.M_EXTENSIONS_ENTER_TWO_COORDINATES_SEPARATED_BY_A end
                     names=names or waypointMapNames(current)
                     map=names[zone:lower()]
-                    if not map then return nil,prefix..'use an exact zone name from your game client or #MapID.' end
+                    if not map then return nil,prefix..FS.L.M_EXTENSIONS_USE_AN_EXACT_ZONE_NAME_FROM end
                 end
             end
-            if not map then return nil,prefix..'include a zone name or #MapID.' end
+            if not map then return nil,prefix..FS.L.M_EXTENSIONS_INCLUDE_A_ZONE_NAME_OR_MAPID end
             x,y=tonumber(x),tonumber(y)
-            if x>100 or y>100 then return nil,prefix..'coordinates must be between 0 and 100.' end
-            if #label>60 or label:find('[|%c]') then return nil,prefix..'use a plain label of up to 60 characters.' end
+            if x>100 or y>100 then return nil,prefix..FS.L.M_EXTENSIONS_COORDINATES_MUST_BE_BETWEEN_0_AND end
+            if #label>60 or label:find('[|%c]') then return nil,prefix..FS.L.M_EXTENSIONS_USE_A_PLAIN_LABEL_OF_UP end
             stops[#stops+1]={map=map,x=x/100,y=y/100,name=label}
         end
     end
-    if #stops==0 then return nil,'Paste at least one /way line.' end
+    if #stops==0 then return nil,FS.L.M_EXTENSIONS_PASTE_AT_LEAST_ONE_WAY_LINE end
     return self:PreviewRoute(self:Encode({kind='route',version=1,name=name,stops=stops}))
 end
 local gatheringEvents=CreateFrame('Frame')
@@ -632,7 +646,7 @@ function E:QueueArrival()
     if not self.queueActive or M.navUpdating then return end
     local p=M.destination; local target=self.queueTarget
     if not p or not target or p.map~=target.map or p.x~=target.x or p.y~=target.y then
-        self.queueActive=false; self:FinishGathering('Navigation changed'); return
+        self.queueActive=false; self:FinishGathering(FS.L.M_EXTENSIONS_NAVIGATION_CHANGED); return
     end
     local east,north
     if M.lastNavDest==p and T:Number(M.lastNavEast) and T:Number(M.lastNavNorth) then
@@ -644,13 +658,13 @@ function E:QueueArrival()
     table.remove(self:Data().waypointQueue,1); self:Alert('Waypoint arrival',false,target.name)
     self.queueActive=false
     if self:Data().waypointQueue[1] then self:StartQueue()
-    else self.queueTarget=nil; self:FinishGathering('Route completed'); M:ClearNavigation() end
+    else self.queueTarget=nil; self:FinishGathering(FS.L.M_EXTENSIONS_ROUTE_COMPLETED); M:ClearNavigation() end
 end
 local render=M.RenderNavigation
 function M:RenderNavigation() render(self); E:QueueArrival() end
 local clearNavigation=M.ClearNavigation
 function M:ClearNavigation()
-    if E.gathering then E:FinishGathering('Navigation stopped') end
+    if E.gathering then E:FinishGathering(FS.L.M_EXTENSIONS_NAVIGATION_STOPPED) end
     return clearNavigation(self)
 end
 function E:Audit(event)
@@ -662,17 +676,18 @@ function E:Audit(event)
 end
 function E:Initialize()
     self:Normalize(); self:ResetXP(); self:Refresh()
-    local assigned=FS.db.profiles.characters[self:CharacterKey() or '']
-    if assigned and assigned~=FS.db.profiles.current and FS.db.profiles.saved[assigned] then FS.modules.Profiles:Load(assigned) end
+    FS.modules.Profiles:StartSwitching()
     if self.events then return end; self.events=CreateFrame('Frame')
     for _,event in ipairs({'GROUP_ROSTER_UPDATE','PLAYER_XP_UPDATE','PLAYER_LEVEL_UP','PLAYER_ENTERING_WORLD','PLAYER_REGEN_DISABLED','PLAYER_REGEN_ENABLED','PLAYER_TARGET_CHANGED','ENCOUNTER_START','ENCOUNTER_END','ENCOUNTER_LOOT_RECEIVED'}) do FS:RegisterClientEvent(self.events,event) end
-    self.events:SetScript('OnEvent',function(_,event,unit,encounterName,_,_,recipient)
+    self.events:SetScript('OnEvent',function(_,event,unit,encounterName,_,_,resultOrRecipient)
         if event=='GROUP_ROSTER_UPDATE' then self:GroupChanged()
         elseif event=='PLAYER_XP_UPDATE' and (not unit or unit=='player') and FS:IsModuleEnabled('QoL') then self:ObserveXP()
         elseif event=='PLAYER_LEVEL_UP' then if FS:IsModuleEnabled('QoL') then self:Alert('Level up') end
         elseif event=='ENCOUNTER_START' then self:RememberEncounter(unit,encounterName); self:EncounterRunNote(encounterName)
-        elseif event=='ENCOUNTER_END' then self:RememberEncounter(unit,encounterName)
-        elseif event=='ENCOUNTER_LOOT_RECEIVED' then self:ObserveEncounterLoot(unit,encounterName,recipient)
+        elseif event=='ENCOUNTER_END' then
+            self:RememberEncounter(unit,encounterName)
+            if T:Number(resultOrRecipient) and resultOrRecipient==1 then FS.Statistics:Record("bosses",1) end
+        elseif event=='ENCOUNTER_LOOT_RECEIVED' then self:ObserveEncounterLoot(unit,encounterName,resultOrRecipient)
         elseif event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED' then self:UpdateFilters()
         end
         if event=='PLAYER_REGEN_DISABLED' or event=='PLAYER_REGEN_ENABLED' or event=='PLAYER_TARGET_CHANGED' then self:Audit(event) end

@@ -16,18 +16,18 @@ function F:ItemValue(entry)
     if source=="Automatic" or source=="Auctionator" then
         local api=Auctionator and Auctionator.API and Auctionator.API.v1
         local price=validPrice(T:Call(api and api.GetAuctionPriceByItemID,"ForeverSuite",entry.id))
-        if price then return price,"Auctionator","cached unit estimate" end
+        if price then return price,"Auctionator",FS.L.M_LOOTFEED_CACHED_UNIT_ESTIMATE end
         if source~="Automatic" then return end
     end
     if source=="Automatic" or source=="TSM market" then
         local item=T:Call(TSM_API and TSM_API.ToItemString,entry.link)
         local price=T:Text(item)~="" and validPrice(T:Call(TSM_API and TSM_API.GetCustomPriceValue,"DBMarket",item))
-        if price then return price,"TSM market","DBMarket unit estimate" end
+        if price then return price,"TSM market",FS.L.M_LOOTFEED_DBMARKET_UNIT_ESTIMATE end
         if source~="Automatic" then return end
     end
     if source=="Automatic" or source=="Vendor" then
         local price=validPrice(select(11,T:Call(C_Item and C_Item.GetItemInfo or GetItemInfo,entry.link)))
-        if price then return price,"Vendor","unit sell value" end
+        if price then return price,"Vendor",FS.L.M_LOOTFEED_UNIT_SELL_VALUE end
     end
 end
 function F:Faction(name)
@@ -74,12 +74,12 @@ function F:Context(entry,prices)
         entry.quality=number(quality); entry.icon=number(icon) or (T:Text(icon)~="" and icon) or entry.icon
         if self:Data().owned then
             local count=T:Call(C_Item and C_Item.GetItemCount or GetItemCount,entry.id,false,false,false)
-            if nonnegative(count) then entry.owned=count; detail[#detail+1]="Owned "..count end
+            if nonnegative(count) then entry.owned=count; detail[#detail+1]=FS.L.M_LOOTFEED_OWNED..count end
         else entry.owned=nil end
         if prices then entry.price,entry.provider,entry.priceNote=self:ItemValue(entry) end
         if entry.price then
             local total=entry.price*entry.quantity
-            detail[#detail+1]=entry.provider.." "..(total<=100000000000 and FS.modules.Vendor:Money(total) or "total unavailable")
+            detail[#detail+1]=entry.provider.." "..(total<=100000000000 and FS.modules.Vendor:Money(total) or FS.L.M_LOOTFEED_TOTAL_UNAVAILABLE)
         end
     elseif entry.kind=="currency" then
         entry.current=nil; entry.weekly=nil; entry.weeklyMax=nil
@@ -94,7 +94,7 @@ function F:Context(entry,prices)
             local maximum=number(data.maxQuantity)
             entry.weekly=nonnegative(data.quantityEarnedThisWeek); entry.weeklyMax=nonnegative(data.maxWeeklyQuantity)
             if entry.current then
-                detail[#detail+1]=maximum and maximum>0 and entry.current.." / "..maximum or "Total "..entry.current
+                detail[#detail+1]=maximum and maximum>0 and entry.current.." / "..maximum or FS.L.M_LOOTFEED_TOTAL..entry.current
                 if maximum and maximum>0 then entry.progress=entry.current; entry.maximum=maximum end
             end
         end
@@ -113,11 +113,11 @@ function F:Context(entry,prices)
     elseif entry.kind=="skill" then
         local data=self:Skill(entry.name); local maximum=data and number(data.maximum)
         entry.icon=data and number(data.icon)
-        detail[#detail+1]="Skill increased"
+        detail[#detail+1]=FS.L.M_LOOTFEED_SKILL_INCREASED
         if maximum and maximum>0 then entry.progress=entry.rank; entry.maximum=maximum; detail[#detail+1]=entry.rank.." / "..maximum end
     elseif entry.kind=="money" then
         local total=T:Call(GetMoney)
-        if nonnegative(total) then detail[#detail+1]="Total "..FS.modules.Vendor:Money(total) end
+        if nonnegative(total) then detail[#detail+1]=FS.L.M_LOOTFEED_TOTAL..FS.modules.Vendor:Money(total) end
     end
     entry.detail=table.concat(detail,"  |  ")
 end
@@ -139,7 +139,7 @@ function F:LoadedItem(id,success)
     end
 end
 function F:Amount(entry)
-    if entry.kind=="skill" then return "Rank "..entry.rank end
+    if entry.kind=="skill" then return FS.L.M_LOOTFEED_RANK..entry.rank end
     if entry.kind=="money" then return "+"..FS.modules.Vendor:Money(entry.quantity) end
     return (entry.kind=="item" and "x" or "+")..entry.quantity
 end
@@ -151,10 +151,10 @@ function F:Tooltip(row)
     GameTooltip:AddLine(self:Amount(entry),.9,.85,.6)
     if entry.detail~="" then GameTooltip:AddLine(entry.detail,.75,.85,.9,true) end
     if entry.price then
-        GameTooltip:AddLine(entry.provider.." per item: "..FS.modules.Vendor:Money(entry.price),.9,.8,.5)
-        GameTooltip:AddLine((entry.priceNote or "Estimate")..". Before auction fees; sale value may differ.",.65,.7,.75,true)
+        GameTooltip:AddLine(entry.provider..FS.L.M_LOOTFEED_PER_ITEM..FS.modules.Vendor:Money(entry.price),.9,.8,.5)
+        GameTooltip:AddLine((entry.priceNote or "Estimate")..FS.L.M_LOOTFEED_BEFORE_AUCTION_FEES_SALE_VALUE_MAY,.65,.7,.75,true)
     end
-    if entry.weekly and entry.weeklyMax and entry.weeklyMax>0 then GameTooltip:AddLine("Weekly: "..entry.weekly.." / "..entry.weeklyMax,.75,.85,.9) end
+    if entry.weekly and entry.weeklyMax and entry.weeklyMax>0 then GameTooltip:AddLine(FS.L.M_LOOTFEED_WEEKLY..entry.weekly.." / "..entry.weeklyMax,.75,.85,.9) end
     if entry.message then GameTooltip:AddLine(entry.message,.6,.65,.7,true) end
-    GameTooltip:AddLine("Right-click to dismiss. Drag the header to move.",.5,.65,.7,true); GameTooltip:Show()
+    GameTooltip:AddLine(FS.L.M_LOOTFEED_RIGHT_CLICK_TO_DISMISS_DRAG_THE,.5,.65,.7,true); GameTooltip:Show()
 end

@@ -7,8 +7,12 @@ from collections import defaultdict
 from pathlib import Path
 
 
-BUILDS = ('1.60.1.70862', '1.60.1.70888', '1.60.1.70938')
-EG_REVISION = 'ea970da071079b32e56f349e09648ff0e314b351'
+BUILDS = (
+    '1.60.1.70862', '1.60.1.70888', '1.60.1.70938', '1.60.1.70959',
+    '1.60.1.71037', '1.60.1.71091', '1.60.1.71139', '1.60.1.71309',
+    '1.60.1.71346', '1.60.1.71427', '1.60.1.71542', '1.60.1.71619',
+)
+EG_REVISION = 'd342e7acbd9e20495b244eaaf2feb331f4a72f53'
 EQUIPMENT = {1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22, 23, 25, 26, 28}
 
 
@@ -78,7 +82,7 @@ def build(inputs, output):
                 continue
             name = roll.get('names', {}).get('enUS') or encounter.get('name')
             if name:
-                for item_id, details in roll['items'].items():
+                for item_id, details in roll.get('items', {}).items():
                     if details.get('drops', 0) > 0:
                         add(int(item_id), ('Boss', worlds[encounter['map']], name, 0, int(match[1])))
 

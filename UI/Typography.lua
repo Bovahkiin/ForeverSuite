@@ -22,7 +22,7 @@ function F:Normalize()
     for name,style in pairs(db.modules) do if not FS.modules[name] or type(style)~="table" then db.modules[name]=nil else normalize(style) end end
     if db.scope~="All modules" and not FS.modules[db.scope] then db.scope="All modules" end
 end
-function F:Owner(region)
+function F:Owner(region,rootsDiscovered)
     local frame=region
     local root
     for _=1,16 do
@@ -32,10 +32,14 @@ function F:Owner(region)
         if frame==CharacterFrame then return "Character" end
         local name=frame.GetName and frame:GetName() or ""; if type(name)~="string" then name="" end
         if name:match("^ChatFrame%d") then return "Chat" end
-        for moduleName,module in FS:EachModule() do
-            for _,key in ipairs(moduleRootKeys) do if module[key]==frame then frame.fsFontModule=moduleName; return moduleName end end
-            if module.frames then for _,unit in pairs(module.frames) do if unit==frame then frame.fsFontModule=moduleName; return moduleName end end end
-            if module.custom then for _,saved in pairs(module.custom) do if type(saved)=="table" and saved.canvas==frame then frame.fsFontModule=moduleName; return moduleName end end end
+        -- Discover tags every current module root before a bulk update.
+        -- Only labels created between updates need to look for new roots.
+        if not rootsDiscovered then
+            for moduleName,module in FS:EachModule() do
+                for _,key in ipairs(moduleRootKeys) do if module[key]==frame then frame.fsFontModule=moduleName; return moduleName end end
+                if module.frames then for _,unit in pairs(module.frames) do if unit==frame then frame.fsFontModule=moduleName; return moduleName end end end
+                if module.custom then for _,saved in pairs(module.custom) do if type(saved)=="table" and saved.canvas==frame then frame.fsFontModule=moduleName; return moduleName end end end
+            end
         end
         local parent=frame.GetParent and frame:GetParent()
         if not parent or parent==UIParent then root=frame; break end
@@ -51,7 +55,7 @@ function F:Owner(region)
     end
     return "Core"
 end
-function FS:StyleFont(region,size,flags)
+function FS:StyleFont(region,size,flags,rootsDiscovered)
     if not self.db or not self.db.typography or (region.IsForbidden and region:IsForbidden()) then return end
     if not F.appliedData and not F.pending then F.appliedData=copy(self.db.typography) end
     local state=F.regions[region]
@@ -61,7 +65,9 @@ function FS:StyleFont(region,size,flags)
         F.regions[region]=state
     end
     if size then state.size=size end; if flags~=nil then state.flags=flags end; state.active=true
-    local owner=F:Owner(region); local data=F.pending and (F.appliedData or FS.defaults.typography) or self.db.typography; local style=data.modules[owner] or data.global
+    local data=F.pending and (F.appliedData or FS.defaults.typography) or self.db.typography
+    local style=data.global
+    if next(data.modules) then style=data.modules[F:Owner(region,rootsDiscovered)] or style end
     local path=style.family=="Default" and state.path or F.families[style.family]
     if style.weight=="Bold" then path=F.boldFont elseif style.weight=="Normal" and style.family=="Default" and path==F.boldFont then path=self.font end
     local outline=style.outline=="Default" and state.flags or style.outline=="Thin" and "OUTLINE" or style.outline=="Thick" and "THICKOUTLINE" or ""
@@ -106,7 +112,7 @@ function F:Apply()
     if InCombatLockdown() then self.pending=true; return end
     self.pending=false; self.appliedData=copy(FS.db.typography); self:Discover()
     FS.fontGeneration=(FS.fontGeneration or 0)+1
-    for region,state in pairs(self.regions) do if state.active then FS:ApplyFont(region) end end
+    for region,state in pairs(self.regions) do if state.active then FS:StyleFont(region,nil,nil,true) end end
     if FS.LayoutConfigText then FS:LayoutConfigText() end
     if FS.Layout and FS.Layout.overlay then FS.Layout:UpdateToolbar() end
     if FS.aboutWindow and FS.aboutWindow.LayoutText then FS.aboutWindow:LayoutText() end

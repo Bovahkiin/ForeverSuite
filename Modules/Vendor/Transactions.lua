@@ -49,7 +49,7 @@ function V:WaitFor(check, done, description)
         attempts = attempts + 1
         if attempts >= 30 or not self:CanTransact() then
             pending.timedOut = attempts >= 30
-            self:StopTransactions(description .. " was not confirmed. Nothing else was attempted.")
+            self:StopTransactions(description .. FS.L.M_VENDOR_WAS_NOT_CONFIRMED_NOTHING_ELSE_WAS)
             self:Refresh()
             return
         end
@@ -72,12 +72,12 @@ end
 function V:StartSelling(oneItem, finished, reviewed)
     if self.busy or not self:CanTransact() then return end
     self.busy = true
-    self.status = "Selling eligible items..."
+    self.status = FS.L.M_VENDOR_SELLING_ELIGIBLE_ITEMS
     local generation = self.generation
     local sales = 0
     local function nextSale()
         if generation ~= self.generation then return end
-        if not self:CanTransact() then self:StopTransactions("Selling paused. Visit a merchant outside combat with an empty cursor."); self:Refresh(); return end
+        if not self:CanTransact() then self:StopTransactions(FS.L.M_VENDOR_SELLING_PAUSED_VISIT_A_MERCHANT_OUTSIDE); self:Refresh(); return end
         local plan = self:BuildPlan()
         local item
         if oneItem then item=self:AvailableSale(oneItem) else item=plan.sale[1] end
@@ -85,31 +85,31 @@ function V:StartSelling(oneItem, finished, reviewed)
             local approved = reviewed[sales + 1]
             item = approved and self:AvailableSale(approved) or nil
             if approved and (not item or item.count ~= approved.count or item.sellCount ~= approved.sellCount or item.price ~= approved.price) then
-                self:StopTransactions("The reviewed inventory changed. Review your junk again."); self:Refresh(); return
+                self:StopTransactions(FS.L.M_VENDOR_THE_REVIEWED_INVENTORY_CHANGED_REVIEW_YOUR); self:Refresh(); return
             end
         end
         if oneItem and sales > 0 then item = nil end
         if not item then
             self.busy = false
-            self.status = "Sale finished. " .. sales .. " stacks processed."
+            self.status = FS.L.M_VENDOR_SALE_FINISHED .. sales .. FS.L.M_VENDOR_STACKS_PROCESSED
             self:Refresh()
             if finished then finished() end
             return
         end
         if item.sellCount < item.count then
             local bag, slot = self:FindEmptySlot()
-            if not bag then self:StopTransactions("A normal bag slot is needed to split reserved stock. Free one slot and try again."); self:Refresh(); return end
+            if not bag then self:StopTransactions(FS.L.M_VENDOR_A_NORMAL_BAG_SLOT_IS_NEEDED); self:Refresh(); return end
             if not C_Container.SplitContainerItem or not C_Container.PickupContainerItem then
-                self:StopTransactions("Stack splitting is unavailable in this client."); self:Refresh(); return
+                self:StopTransactions(FS.L.M_VENDOR_STACK_SPLITTING_IS_UNAVAILABLE_IN_THIS); self:Refresh(); return
             end
             local quantity = item.sellCount
             C_Container.SplitContainerItem(item.bag, item.slot, quantity)
-            if not CursorHasItem() then self:StopTransactions("The stack could not be split."); self:Refresh(); return end
+            if not CursorHasItem() then self:StopTransactions(FS.L.M_VENDOR_THE_STACK_COULD_NOT_BE_SPLIT); self:Refresh(); return end
             -- Never sell a cursor item directly: stage it in a normal bag slot first.
             C_Container.PickupContainerItem(bag, slot)
             if CursorHasItem() then
                 ClearCursor()
-                self:StopTransactions("The split stack could not be placed in a bag."); self:Refresh(); return
+                self:StopTransactions(FS.L.M_VENDOR_THE_SPLIT_STACK_COULD_NOT_BE); self:Refresh(); return
             end
             self:WaitFor(function()
                 local split = self:ReadItem(bag, slot)
@@ -123,11 +123,11 @@ function V:StartSelling(oneItem, finished, reviewed)
                     split=self:AvailableSale(split)
                 end
                 if not split or split.sellCount ~= quantity then
-                    self:StopTransactions("Rules or inventory changed after splitting. Review the plan."); self:Refresh(); return
+                    self:StopTransactions(FS.L.M_VENDOR_RULES_OR_INVENTORY_CHANGED_AFTER_SPLITTING); self:Refresh(); return
                 end
                 split.staged = true
                 self:IssueSale(split, function() sales = sales + 1; nextSale() end)
-            end, "Stack split")
+            end, FS.L.M_VENDOR_STACK_SPLIT)
         else
             self:IssueSale(item, function() sales = sales + 1; nextSale() end)
         end
@@ -138,9 +138,9 @@ end
 function V:IssueSale(item, done)
     local current = self:AvailableSale(item)
     if not self:CanTransact() or not current or current.sellCount ~= current.count then
-        self:StopTransactions("Inventory or protection changed. Review the plan."); self:Refresh(); return
+        self:StopTransactions(FS.L.M_VENDOR_INVENTORY_OR_PROTECTION_CHANGED_REVIEW_THE); self:Refresh(); return
     end
-    if CanSellItems and not CanSellItems() then self:StopTransactions("This merchant is not accepting sales."); self:Refresh(); return end
+    if CanSellItems and not CanSellItems() then self:StopTransactions(FS.L.M_VENDOR_THIS_MERCHANT_IS_NOT_ACCEPTING_SALES); self:Refresh(); return end
     local before = GetMoney()
     local visit = self.visit
     local expected = current.price * current.count
@@ -165,9 +165,9 @@ function V:IssueSale(item, done)
 end
 
 function V:RepairQuote()
-    if not self.merchantOpen or not CanMerchantRepair or not CanMerchantRepair() then return nil, "This merchant cannot repair." end
+    if not self.merchantOpen or not CanMerchantRepair or not CanMerchantRepair() then return nil, FS.L.M_VENDOR_THIS_MERCHANT_CANNOT_REPAIR end
     local cost, needed = GetRepairAllCost()
-    if not self:ValidNumber(cost, 0, 10000000000) or not needed or cost <= 0 then return nil, "No repairs needed." end
+    if not self:ValidNumber(cost, 0, 10000000000) or not needed or cost <= 0 then return nil, FS.L.M_VENDOR_NO_REPAIRS_NEEDED end
     local db = self:Settings()
     local source = db.repairSource
     local guildAvailable = false
@@ -182,8 +182,8 @@ function V:RepairQuote()
         end
     end
     local guild = source ~= "personal" and guildAvailable
-    if source == "guild" and not guild then return nil, "Guild repairs unavailable or allowance too low." end
-    if not guild and GetMoney() - cost < db.moneyReserve then return nil, "Not enough money above your reserve." end
+    if source == "guild" and not guild then return nil, FS.L.M_VENDOR_GUILD_REPAIRS_UNAVAILABLE_OR_ALLOWANCE_TOO end
+    if not guild and GetMoney() - cost < db.moneyReserve then return nil, FS.L.M_VENDOR_NOT_ENOUGH_MONEY_ABOVE_YOUR_RESERVE end
     return { cost = cost, guild = guild, source = guild and "guild" or "personal",
         guildMoney = guild and guildBalance or 0 }
 end
@@ -195,13 +195,13 @@ function V:TryRepair(confirmed, finished)
     local db = self:Settings()
     if db.repairLimit > 0 and quote.cost > db.repairLimit then
         if not db.confirmRepair then
-            self.status = "Repair exceeds your limit: " .. self:Money(quote.cost)
+            self.status = FS.L.M_VENDOR_REPAIR_EXCEEDS_YOUR_LIMIT .. self:Money(quote.cost)
             self:Refresh(); if finished then finished() end; return
         end
         if not confirmed or not self.repairConfirmation or self.repairConfirmation.cost ~= quote.cost
             or self.repairConfirmation.source ~= quote.source then
             self.repairConfirmation = quote
-            self.status = "Repair costs " .. self:Money(quote.cost) .. ". Click Confirm Repair to approve this visit."
+            self.status = FS.L.M_VENDOR_REPAIR_COSTS .. self:Money(quote.cost) .. FS.L.M_VENDOR_CLICK_CONFIRM_REPAIR_TO_APPROVE_THIS
             self.tab = "Overview"
             local bags = FS.modules.Bags
             local gear = FS.modules.Gear
@@ -213,7 +213,7 @@ function V:TryRepair(confirmed, finished)
     end
     self.repairConfirmation = nil
     self.busy = true
-    self.status = "Repairing with " .. quote.source .. " funds..."
+    self.status = FS.L.M_VENDOR_REPAIRING_WITH .. quote.source .. FS.L.M_VENDOR_FUNDS_2
     local before = GetMoney()
     local visit = self.visit
     local counted = false
@@ -236,7 +236,7 @@ function V:TryRepair(confirmed, finished)
         return false
     end, function()
         self.busy = false
-        self.status = "Repair completed using " .. quote.source .. " funds."
+        self.status = FS.L.M_VENDOR_REPAIR_COMPLETED_USING .. quote.source .. FS.L.M_VENDOR_FUNDS
         self:Refresh()
         if finished then finished() end
     end, "Repair")
@@ -254,11 +254,11 @@ function V:RestockPlan()
     for _, id in ipairs(ids) do
         local missing = math.max(0, db.rules[id].target - (totals[id] or 0))
         if missing > 0 then
-            local row = { id = id, name = self:ItemName(id), count = 0, missing = missing, reason = "Not sold by this merchant" }
+            local row = { id = id, name = self:ItemName(id), count = 0, missing = missing, reason = FS.L.M_VENDOR_NOT_SOLD_BY_THIS_MERCHANT }
             for index = 1, GetMerchantNumItems() do
                 if GetMerchantItemID(index) == id then
                     local info = self:MerchantItem(index)
-                    if unknown > 0 then row.reason = "Inventory data unavailable; purchase paused"
+                    if unknown > 0 then row.reason = FS.L.M_VENDOR_INVENTORY_DATA_UNAVAILABLE_PURCHASE_PAUSED
                     elseif info and not self:IsSecret(info.price) and not self:IsSecret(info.stackCount)
                         and not self:IsSecret(info.numAvailable) and not self:IsSecret(info.hasExtendedCost)
                         and not self:IsSecret(info.isPurchasable) and info.isPurchasable and not info.hasExtendedCost
@@ -273,11 +273,11 @@ function V:RestockPlan()
                         row.index, row.bundle, row.unitPrice = index, bundle, info.price / bundle
                         row.count = math.max(0, quantity)
                         row.cost = (row.count / bundle) * info.price
-                        row.reason = row.count > 0 and "Ready to restock" or "Budget, stock or bundle size prevents purchase"
+                        row.reason = row.count > 0 and FS.L.M_VENDOR_READY_TO_RESTOCK or FS.L.M_VENDOR_BUDGET_STOCK_OR_BUNDLE_SIZE_PREVENTS
                         budget = budget - row.cost
                         plan.cost = plan.cost + row.cost
                         plan.units = plan.units + row.count
-                    else row.reason = "Currency/token cost or unavailable item" end
+                    else row.reason = FS.L.M_VENDOR_CURRENCY_TOKEN_COST_OR_UNAVAILABLE_ITEM end
                     break
                 end
             end
@@ -290,14 +290,14 @@ end
 function V:StartRestock()
     if self.busy or not self:CanTransact() then return end
     self.busy = true
-    self.status = "Restocking configured supplies..."
+    self.status = FS.L.M_VENDOR_RESTOCKING_CONFIGURED_SUPPLIES
     local generation = self.generation
     local function nextPurchase()
         if generation ~= self.generation then return end
-        if not self:CanTransact() then self:StopTransactions("Restocking paused."); self:Refresh(); return end
+        if not self:CanTransact() then self:StopTransactions(FS.L.M_VENDOR_RESTOCKING_PAUSED); self:Refresh(); return end
         local row
         for _, item in ipairs(self:RestockPlan().items) do if item.count > 0 then row = item; break end end
-        if not row then self.busy = false; self.status = "Restock finished. See Supplies for missing stock."; self:Refresh(); return end
+        if not row then self.busy = false; self.status = FS.L.M_VENDOR_RESTOCK_FINISHED_SEE_SUPPLIES_FOR_MISSING; self:Refresh(); return end
         local beforeCount, beforeMoney = self:CountItem(row.id), GetMoney()
         local visit = self.visit
         local counted = false
@@ -315,7 +315,7 @@ function V:StartRestock()
                 return true
             end
             return false
-        end, nextPurchase, "Restock purchase")
+        end, nextPurchase, FS.L.M_VENDOR_RESTOCK_PURCHASE)
     end
     nextPurchase()
 end
@@ -326,8 +326,8 @@ function V:BuyBack(row)
     for _, item in ipairs(self:BuybackList()) do
         if item.index == row.index and item.link == row.link and item.count == row.count and item.price == row.price then current = item end
     end
-    if not current then self.status = "This item is no longer available for buy back."; self:Refresh(); return end
-    if GetMoney() - current.price < self:Settings().moneyReserve then self.status = "Buy back would exceed your money reserve."; self:Refresh(); return end
+    if not current then self.status = FS.L.M_VENDOR_THIS_ITEM_IS_NO_LONGER_AVAILABLE; self:Refresh(); return end
+    if GetMoney() - current.price < self:Settings().moneyReserve then self.status = FS.L.M_VENDOR_BUY_BACK_WOULD_EXCEED_YOUR_MONEY; self:Refresh(); return end
     local id = self:ItemID(current.link)
     if not id then return end
     self.busy = true
@@ -346,5 +346,5 @@ function V:BuyBack(row)
             return true
         end
         return false
-    end, function() self.busy = false; self.status = "Item bought back."; self:Refresh() end, "Buy back")
+    end, function() self.busy = false; self.status = FS.L.M_VENDOR_ITEM_BOUGHT_BACK; self:Refresh() end, FS.L.M_VENDOR_BUY_BACK_2)
 end

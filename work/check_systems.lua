@@ -1,3 +1,137 @@
+-- TEST: Shared API calls preserve trailing nils and reject the entire result when any value is restricted
+local T=ForeverSuite.Tools
+local function many() return nil, false, 3, nil, 'five', nil end
+assert(select('#',T:Call(many))==6)
+local a,b,c,d,e,f=T:Call(many)
+assert(a==nil and b==false and c==3 and d==nil and e=='five' and f==nil)
+local secret,old={},issecretvalue
+issecretvalue=function(value) return value==secret end
+assert(T:Call(function() return 'first',nil,secret end)==nil)
+issecretvalue=old
+
+-- TEST: Health power and cast events update only their own bars after a raid slot is initialized
+ResetTest(); local U=ForeverSuite.modules.UnitFrames
+local old=TEST.units.raid40; TEST.units.raid40=nil; U:SettingsChanged()
+local member={name='New member',health=75,maxHealth=100,power=20,maxPower=50}
+TEST.units.raid40=member
+local function fire(event) U.events.scripts.OnEvent(U.events,event,'raid40') end
+local f=U.frames.raid40
+fire('UNIT_HEALTH'); assert(f.name:GetText()==member.name and f.power.value==20)
+local name,health,power,cast=UnitName,UnitHealth,UnitPower,UnitCastingInfo
+local function unrelated() error('Unrelated unit query') end
+UnitName,UnitPower,UnitCastingInfo=unrelated,unrelated,unrelated
+TEST.combat=true
+member.maxHealth=150; fire('UNIT_MAXHEALTH'); assert(f.health.maximum==150 and f.percent:GetText()=='50')
+member.dead=true; fire('UNIT_HEALTH'); assert(f.value:GetText()=='Dead' and f.percent:GetText()=='')
+UnitHealth,UnitPower=unrelated,power
+member.power=33; fire('UNIT_POWER_UPDATE'); assert(f.power.value==33)
+member.maxPower=70; fire('UNIT_MAXPOWER'); assert(f.power.maximum==70)
+UnitPower=unrelated; fire('UNIT_SPELLCAST_START'); assert(f.cast==nil)
+fire('UNIT_TARGET'); fire('UNIT_PET')
+UnitName,UnitHealth,UnitPower,UnitCastingInfo=name,health,power,cast
+TEST.combat=false; TEST.units.raid40=old; U:SettingsChanged()
+
+-- TEST: Nameplate events isolate aura and health reads and keep the removal token across target and focus updates
+ResetTest(); local FS=ForeverSuite; local N=FS.modules.Nameplates
+local api,auras,secrets,casting,channel=C_NamePlate,C_UnitAuras,C_Secrets,UnitCastingInfo,UnitChannelInfo
+local plate=CreateFrame('Frame'); plate.UnitFrame=CreateFrame('Button',nil,plate)
+plate.namePlateUnitToken='nameplate37'
+local old=TEST.units.nameplate37; local unit={name='Enemy',enemy=true,health=40,maxHealth=100}
+TEST.units.nameplate37=unit
+local reads,casts,locked=0,0,false
+C_NamePlate={GetNamePlateForUnit=function() return plate end}
+C_Secrets={ShouldAurasBeSecret=function() return locked end}
+C_UnitAuras={GetAuraDataByIndex=function(_,i)
+    reads=reads+1
+    if i==1 then return {icon=reads} end
+end}
+UnitCastingInfo=function() casts=casts+1 end; UnitChannelInfo=nil
+local function fire(event,token) N.events.scripts.OnEvent(N.events,event,token or 'nameplate37') end
+fire('NAME_PLATE_UNIT_ADDED')
+local saved=N.custom[plate]; local f=saved.canvas
+assert(f.auras[1]:IsShown() and casts>0)
+reads,casts=0,0
+unit.health=30; fire('UNIT_HEALTH','target')
+unit.maxHealth=60; fire('UNIT_MAXHEALTH','focus')
+assert(f.health.value==30 and f.value:GetText()=='30 | 50%' and reads==0 and casts==0)
+fire('UNIT_AURA'); assert(reads>0 and casts==0)
+reads=0; fire('UNIT_SPELLCAST_START'); assert(reads==0 and casts>0)
+locked=true; fire('UNIT_HEALTH'); assert(not f.auras[1]:IsShown() and reads==0)
+locked=false; fire('UNIT_HEALTH'); assert(f.auras[1]:IsShown())
+fire('UNIT_FACTION','focus'); fire('NAME_PLATE_UNIT_REMOVED')
+assert(not saved.unit and not f:IsShown() and plate.UnitFrame:GetAlpha()==1)
+TEST.units.nameplate37=old
+C_NamePlate,C_UnitAuras,C_Secrets,UnitCastingInfo,UnitChannelInfo=api,auras,secrets,casting,channel
+
+-- TEST: Threat and selection updates preserve casts and auras while recycled aura cells grow only as needed
+ResetTest(); local FS=ForeverSuite; local N=FS.modules.Nameplates
+local api,auras,threat,isUnit,cast=C_NamePlate,C_UnitAuras,UnitThreatSituation,UnitIsUnit,UnitCastingInfo
+local token='nameplate31'; local old=TEST.units[token]; TEST.units[token]={name='Mob',enemy=true,health=65,maxHealth=100}
+local plate=CreateFrame('Frame'); plate.UnitFrame=CreateFrame('Button',nil,plate); plate.namePlateUnitToken=token
+local selected,aggro,count,reads,casts=false,0,1,0,0
+C_NamePlate={GetNamePlates=function() return {plate} end,GetNamePlateForUnit=function() return plate end}
+C_UnitAuras={GetAuraDataByIndex=function(_,i)
+    reads=reads+1
+    if i<=count then return {icon=i,duration=15,expirationTime=TEST.now+15} end
+end}
+UnitCastingInfo=function() casts=casts+1 end
+UnitIsUnit=function() return selected end
+UnitThreatSituation=function() return aggro end
+local db=FS.db.nameplates; db.threatColors=true; db.targetScale=1.2; db.otherOpacity=.5; db.auraCount=4
+N:SettingsChanged()
+local f=N.custom[plate].canvas
+local function fire(event,unit) N.events.scripts.OnEvent(N.events,event,unit) end
+assert(#f.auras==1 and reads==2 and f:GetAlpha()==.5)
+TEST.combat=true; reads,casts=0,0
+aggro=3; fire('UNIT_THREAT_LIST_UPDATE',token)
+assert(f.threat:GetText()=='You have aggro' and f.health.barColor[1]==.85)
+aggro=1; fire('UNIT_THREAT_SITUATION_UPDATE','player'); Drain()
+assert(f.threat:GetText()=='Threat rising' and f.health.barColor[1]==.95)
+selected=true; fire('PLAYER_TARGET_CHANGED'); assert(f:GetScale()==1.2 and f:GetAlpha()==1)
+selected=false; fire('PLAYER_TARGET_CHANGED'); assert(f:GetScale()==1 and f:GetAlpha()==.5)
+assert(reads==0 and casts==0)
+count=4; fire('UNIT_AURA',token); assert(#f.auras==4 and f.auras[4]:IsShown() and f.auras[4].w==db.auraSize)
+local frames=#TEST.frames
+count=1; fire('UNIT_AURA',token); assert(not f.auras[2]:IsShown() and not f.auras[4].cooldown:IsShown())
+count=4; fire('UNIT_AURA',token); assert(f.auras[4]:IsShown() and #TEST.frames==frames)
+fire('UNIT_THREAT_LIST_UPDATE','player'); N:QueuePlateRefresh(); Drain()
+assert(casts>0,'A pending threat update must not suppress a full refresh')
+N:Release(N.custom[plate]); TEST.combat=false; TEST.units[token]=old
+C_NamePlate,C_UnitAuras,UnitThreatSituation,UnitIsUnit,UnitCastingInfo=api,auras,threat,isUnit,cast
+
+-- TEST: Cast fills advance every frame while countdown text changes only at displayed tenths
+ResetTest(); local U=ForeverSuite.modules.UnitFrames; local now=TEST.now
+local holder=CreateFrame('Frame'); U:CreateCast(holder)
+local bar=holder.cast; local setText=bar.time.SetText; local writes=0
+bar.time.SetText=function(self,text) writes=writes+1; setText(self,text) end
+bar.startSeconds=0; bar.durationSeconds=1
+for i=0,60 do
+    TEST.now=i/60; bar.scripts.OnUpdate(bar)
+    assert(math.abs(bar.value-TEST.now)<.00001)
+end
+assert(writes==11 and bar.time:GetText()=='0.0')
+bar.startSeconds=nil; bar.scripts.OnUpdate(bar); assert(bar.time:GetText()=='' and writes==12)
+TEST.now=now; holder:Hide()
+
+-- TEST: Raid events leave the buff list alone and combat reports count each hit before the next render
+ResetTest(); local FS=ForeverSuite; local B,C=FS.modules.Buffs,FS.modules.Combat
+local beforeB,beforeC=B.Refresh,C.Refresh
+local meter,log,guid=C_DamageMeter,CombatLogGetCurrentEventInfo,UnitGUID
+local buffDraws,reportDraws=0,0
+B:ShowWindow(); B.Refresh=function() buffDraws=buffDraws+1 end
+for i=1,40 do B.events.scripts.OnEvent(B.events,'UNIT_AURA','raid'..i) end
+assert(buffDraws==0); B.events.scripts.OnEvent(B.events,'UNIT_AURA','player'); assert(buffDraws==1)
+B.Refresh=beforeB; B.window:Hide()
+C_DamageMeter=nil; UnitGUID=function() return 'self' end
+CombatLogGetCurrentEventInfo=function() return 0,'SWING_DAMAGE',false,'self','Player',0,0,'enemy','Enemy',0,0,25 end
+C:Reset(); C:ShowWindow(); C.Refresh=function() reportDraws=reportDraws+1 end
+TEST.combat=true
+for i=1,100 do C.events.scripts.OnEvent(C.events,'COMBAT_LOG_EVENT_UNFILTERED') end
+assert(reportDraws==0 and C.people.self.damage==2500)
+C.events.scripts.OnUpdate(C.events,1); assert(reportDraws==1)
+TEST.combat=false; C:Reset(); C.Refresh=beforeC; C.window:Hide()
+C_DamageMeter,CombatLogGetCurrentEventInfo,UnitGUID=meter,log,guid
+
 -- TEST: Nameplate reaction colors distinguish attackable neutral NPCs while preserving class and threat priorities
 ResetTest();local FS=ForeverSuite;local N=FS.modules.Nameplates;local db=FS.db.nameplates
 TEST.units.target.enemy=true;TEST.units.target.player=false;TEST.units.target.reaction=4
@@ -52,6 +186,7 @@ C_UnitAuras,C_Secrets=oldAuras,oldSecrets; N:Release(N.custom[plate])
 
 -- TEST: Unit events never query nameplate API with target-of-target or secret tokens
 ResetTest(); local N=ForeverSuite.modules.Nameplates; local old=C_NamePlate; C_NamePlate={}; local calls={}
+C_NamePlate.GetNamePlates=function() calls[#calls+1]='full scan'; return {} end
 C_NamePlate.GetNamePlateForUnit=function(unit) assert(unit=='target' or unit=='focus' or unit:match('^nameplate%d+$')); calls[#calls+1]=unit end
 for _,unit in ipairs({'targettarget','pettarget','party1target','player','pet'}) do N.events.scripts.OnEvent(N.events,'UNIT_HEALTH',unit) end
 assert(#calls==0)

@@ -15,7 +15,7 @@ function C:PetMood()
     return moods[mood],damage
 end
 function C:PetStats()
-    if not self:HasActivePet() then return {{text='No active pet. Summon your pet to see its details.'}} end
+    if not self:HasActivePet() then return {{text=FS.L.M_CHARACTER_NO_ACTIVE_PET_SUMMON_YOUR_PET}} end
     local rows={}
     local function add(label,value) rows[#rows+1]={text=label..':  '..value} end
     add('Name',T:Text(T:Call(UnitName,'pet')))
@@ -25,17 +25,17 @@ function C:PetStats()
     add('Power',number(T:Call(UnitPower,'pet'))..' / '..number(T:Call(UnitPowerMax,'pet')))
     local _,armor=T:Call(UnitArmor,'pet'); add('Armor',number(armor))
     local low,high=T:Call(UnitDamage,'pet'); if T:Number(low) and T:Number(high) then add('Damage',number(low)..' - '..number(high)) end
-    local speed=T:Call(UnitAttackSpeed,'pet'); if T:Number(speed) then add('Attack speed',string.format('%.2fs',speed)) end
+    local speed=T:Call(UnitAttackSpeed,'pet'); if T:Number(speed) then add(FS.L.M_CHARACTER_ATTACK_SPEED,string.format('%.2fs',speed)) end
     local exp,needed=T:Call(GetPetExperience)
     if T:Number(exp) and T:Number(needed) and needed>0 then add('Experience',number(exp)..' / '..number(needed)) end
     local mood,damage=self:PetMood()
-    if mood then add('Happiness',mood[1]); if T:Number(damage) then add('Damage modifier',number(damage)..'%') end end
+    if mood then add('Happiness',mood[1]); if T:Number(damage) then add(FS.L.M_CHARACTER_DAMAGE_MODIFIER,number(damage)..'%') end end
     local _,hunter=T:Call(HasPetUI)
     if hunter then
         local loyalty=T:Text(T:Call(C_PetInfo and C_PetInfo.GetPetLoyalty or GetPetLoyalty))
         if loyalty~='' then add('Loyalty',loyalty) end
         local total,used=T:Call(C_PetInfo and C_PetInfo.GetPetTrainingPoints or GetPetTrainingPoints)
-        if T:Number(total) and T:Number(used) then add('Training points available',number(math.max(0,total-used))) end
+        if T:Number(total) and T:Number(used) then add(FS.L.M_CHARACTER_TRAINING_POINTS_AVAILABLE,number(math.max(0,total-used))) end
         local diet=T:Call(C_PetInfo and C_PetInfo.GetPetFoodTypes or GetPetFoodTypes); local names={}
         if type(diet)=='table' then for _,food in ipairs(diet) do if H:Safe(food) and type(food)=='string' then names[#names+1]=food end end end
         if #names>0 then add('Diet',table.concat(names,', ')) end
@@ -55,15 +55,15 @@ function C:CreatePetExtras()
     bar.text=H:Label(bar,'',4,-3,262); bar.text:SetJustifyH('CENTER'); bar:Hide()
     bar:SetScript('OnEnter',function(b)
         if not b.current or not b.maximum then return end
-        GameTooltip:SetOwner(b,'ANCHOR_RIGHT'); GameTooltip:AddLine('Pet experience'); GameTooltip:AddLine(number(b.current)..' / '..number(b.maximum),1,1,1); GameTooltip:Show()
+        GameTooltip:SetOwner(b,'ANCHOR_RIGHT'); GameTooltip:AddLine(FS.L.M_CHARACTER_PET_EXPERIENCE); GameTooltip:AddLine(number(b.current)..' / '..number(b.maximum),1,1,1); GameTooltip:Show()
     end)
     bar:SetScript('OnLeave',function() GameTooltip:Hide() end)
     local badge=CreateFrame('Frame',nil,self.character); self.petMood=badge
     badge:SetSize(26,26); badge:SetPoint('TOPRIGHT',-12,-12); badge.icon=badge:CreateTexture(nil,'OVERLAY'); badge.icon:SetAllPoints(); badge:EnableMouse(true); badge:Hide()
     badge:SetScript('OnEnter',function(b)
         local mood,damage=self:PetMood(); if not mood then return end
-        GameTooltip:SetOwner(b,'ANCHOR_RIGHT'); GameTooltip:AddLine(mood[1]); GameTooltip:AddLine('Feed suitable food if your pet is not happy.',1,1,1,true)
-        if T:Number(damage) then GameTooltip:AddLine('Pet damage: '..number(damage)..'%',1,1,1) end
+        GameTooltip:SetOwner(b,'ANCHOR_RIGHT'); GameTooltip:AddLine(mood[1]); GameTooltip:AddLine(FS.L.M_CHARACTER_FEED_SUITABLE_FOOD_IF_YOUR_PET,1,1,1,true)
+        if T:Number(damage) then GameTooltip:AddLine(FS.L.M_CHARACTER_PET_DAMAGE..number(damage)..'%',1,1,1) end
         GameTooltip:Show()
     end)
     badge:SetScript('OnLeave',function() GameTooltip:Hide() end)
@@ -90,7 +90,7 @@ function C:RefreshPetView()
     if T:Number(exp) and T:Number(needed) and exp>=0 and needed>0 then
         self.petXP.current=exp; self.petXP.maximum=needed
         self.petXP:SetMinMaxValues(0,needed); self.petXP:SetValue(math.min(exp,needed))
-        self.petXP.text:SetText('Experience: '..math.floor(math.min(exp/needed,1)*100+.5)..'%'); self.petXP:Show()
+        self.petXP.text:SetText(FS.L.M_CHARACTER_EXPERIENCE..math.floor(math.min(exp/needed,1)*100+.5)..'%'); self.petXP:Show()
     else self.petXP:Hide(); self.petXP.current=nil; self.petXP.maximum=nil end
     local mood=self:PetMood()
     if mood then self.petMood.icon:SetAtlas(mood[2]); self.petMood:Show() else self.petMood:Hide() end

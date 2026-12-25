@@ -117,7 +117,7 @@ FS.defaults = {
     patchLog = { showOnLoad = true, lastSeenVersion = "" },
     setup = { completed = false, dismissed = false },
     minimap = { show = true, angle = 225 },
-    window = { x = 0, y = 0, pinnedTools = {bags=true, map=true, gear=true, mail=true} },
+    window = { x = 0, y = 0, pinnedTools = {bags=true, map=true, gear=true, mail=true}, widgets="character,quests,gear" },
     modules = {},
     profiles = { current = "Default", saved = {}, communityPresets = {} },
     bags = { enabled = true, replaceNative = true, scale = 0.85, width = 820, height = 500, storageLayout = "Satchels", viewMode = "categories", showRecent = true, customCategories = {}, sort = "category", category = "All", showEmpty = false, showCooldowns = true, showNewLoot = true, uiVersion = 1, openAtMerchant = true, x = 0, y = 0, categoryOverrides = {}, favorites = { [6948] = true } },

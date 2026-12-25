@@ -13,6 +13,12 @@ globals = {
 }
 
 read_globals = {
+    "C_ChatInfo", "C_DateAndTime", "C_SwingTimer", "GetActiveTalentGroup", "GetCombatRating",
+    "GetCombatRatingBonusForCombatRatingValue", "GetContainerNumFreeSlots", "GetItemGem",
+    "GetItemInfoInstant", "GetItemSetInfo", "GetServerTime", "GetSpecialization",
+    "GetSpecializationInfo", "GetSpellTexture", "IsEncounterInProgress", "IsInGroup",
+    "IsInInstance", "IsUsableSpell", "LE_PARTY_CATEGORY_INSTANCE", "RegisterAddonMessagePrefix",
+    "SendAddonMessage", "UNKNOWN", "UNKNOWNOBJECT", "UnitCanAssist", "UnitIsConnected", "gcinfo",
     "AcceptQuest", "AchievementFrame", "AddonCompartmentFrame", "AuctionFrame", "AuctionHouseFrame",
     "Auctionator", "BACKPACK_TOOLTIP", "BANK_CONTAINER", "BagsBar", "BankFrame", "BuyMerchantItem",
     "BuyTrainerService", "BuybackItem", "CLASS_ICON_TCOORDS", "COPPER_AMOUNT", "C_AddOnProfiler",

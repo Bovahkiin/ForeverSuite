@@ -4,17 +4,20 @@
 ## IconTexture: Interface\AddOns\ForeverSuite\Assets\Icon-FS.png
 ## Author: DeluxiZ
 ## X-License: MIT
-## Version: 1.0.28
+## Version: 1.0.29
 ## SavedVariables: ForeverSuiteDB, ForeverSuiteStock, ForeverSuiteHub
 ## OptionalDeps: OpenMap, Auctionator, TradeSkillMaster, Masque, ElvUI
 
 Core/Init.lua
 Localization/enUS.lua
+Localization/Modules.lua
 Core/Utils.lua
 Core/Client.lua
 Core/Performance.lua
+Core/Monitor.lua
 Core/Database.lua
 Core/DataHub.lua
+Core/Statistics.lua
 Core/Config.lua
 Core/Profiles.lua
 UI/Fonts.lua
@@ -25,9 +28,14 @@ UI/Themes.lua
 UI/Icons.lua
 UI/Tools.lua
 UI/Layout.lua
+UI/LayoutFit.lua
+UI/LayoutLinks.lua
+UI/LayoutStudio.lua
+Core/ProfileSwitch.lua
 UI/ConfigWindow.lua
 UI/ConfigViewport.lua
 UI/Workspace.lua
+UI/Dashboard.lua
 UI/UpdateNotes.lua
 UI/AboutWindow.lua
 UI/MinimapButton.lua
@@ -47,6 +55,7 @@ Modules/Gear/UI.lua
 Modules/UnitFrames/Init.lua
 Modules/UnitFrames/Cast.lua
 Modules/UnitFrames/Groups.lua
+Modules/UnitFrames/Dispels.lua
 Modules/ActionBars/Init.lua
 Modules/ActionBars/Appearance.lua
 Modules/ActionBars/Menu.lua
@@ -54,6 +63,7 @@ Modules/ActionBars/Bindings.lua
 Modules/Nameplates/Init.lua
 Modules/Nameplates/Style.lua
 Modules/Nameplates/Designer.lua
+Modules/Nameplates/AuraRules.lua
 Modules/Nameplates/Quests.lua
 Modules/Character/Init.lua
 Modules/Character/Data.lua
@@ -61,7 +71,9 @@ Modules/Character/UI.lua
 Modules/Character/Pet.lua
 Modules/Map/Init.lua
 Modules/Quests/Init.lua
+Modules/Quests/Route.lua
 Modules/Quests/Tracker.lua
+Modules/Quests/Party.lua
 Modules/Quests/Pins.lua
 Modules/Map/Navigation.lua
 Modules/Loot/Init.lua
@@ -69,9 +81,12 @@ Modules/LootFeed/Init.lua
 Modules/LootFeed/Messages.lua
 Modules/LootFeed/Context.lua
 Modules/LootFeed/Feed.lua
+Modules/LootFeed/Runs.lua
 Modules/Buffs/Init.lua
 Modules/Cooldowns/Init.lua
+Modules/Cooldowns/HUD.lua
 Modules/Combat/Init.lua
+Modules/Combat/History.lua
 Modules/Combat/SwingTimer.lua
 Modules/Professions/Init.lua
 Modules/Professions/Routes.lua
@@ -86,6 +101,7 @@ Modules/QoL/Init.lua
 Modules/Mail/Init.lua
 Modules/MinimapButtons/Init.lua
 Modules/GearAdvisor/Init.lua
+Modules/GearAdvisor/Check.lua
 Modules/TalentAdvisor/Init.lua
 Modules/TalentAdvisor/Data/WARRIOR.lua
 Modules/TalentAdvisor/Data/PALADIN.lua
@@ -107,8 +123,15 @@ UI/GuildSkin.lua
 UI/Installer.lua
 UI/LayoutPresets.lua
 Core/Extensions.lua
+Core/Community.lua
+Modules/Guild/Sharing.lua
+Core/PluginAPI.lua
 Modules/Extensions.lua
 UI/Workbench.lua
+UI/Community.lua
+Modules/Guild/Tools.lua
+UI/GuildTools.lua
+UI/Statistics.lua
 UI/TrainerButton.lua
 UI/ToolHelp.lua
 Core/Compatibility.lua

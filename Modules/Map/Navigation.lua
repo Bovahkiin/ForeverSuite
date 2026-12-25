@@ -5,14 +5,14 @@ local defaults={navigation=true,autoQuest=true,followFocused=true,autoNext=true,
 for key,value in pairs(defaults) do FS.defaults.map[key]=value end
 for key,value in pairs({trail=true,trailColor="Cyan",trailSize=3,trailSpacing=10,trailOpacity=.8}) do FS.defaults.map[key]=value end
 local colors={Cyan={.12,.72,.86},Gold={.95,.68,.24},Blue={.22,.52,1},Green={.18,.75,.45},Purple={.65,.45,.95},White={.9,.94,1}}
-M.description="Quest waypoints update automatically. Click the arrow for the map; right-click to stop. Use Move Frames to move or resize it."
-for _,option in ipairs({{key="navigation",label="Enable waypoint navigation"},{key="autoQuest",label="Waypoint on quest accept"},{key="followFocused",label="Follow clicked quest"},{key="autoNext",label="Next quest after turn-in"},{key="navDistance",label="Show distance"},{key="navTitle",label="Show destination title"},{key="navHideCombat",label="Hide arrow during combat"},{key="nativeWaypoint",label="Also set game map waypoint"},{key="navColor",label="Arrow color",values={"Cyan","Gold","Blue","Green","Purple","White"}},{key="navSize",label="Waypoint size",values={.8,1,1.2,1.4}},{key="navFont",label="Waypoint text size",values={12,14,16,18}},{key="arrival",label="Arrival radius (yards)",values={10,20,35,50}},{key="navStyle",label="Arrow style",values={"Arrow","Chevron"}}}) do M.options[#M.options+1]=option end
-M.settingsHint="Automatic quest navigation needs a location from the client. Manual saved pins take priority."
-for _,option in ipairs({{key="trail",label="Minimap ant trail"},{key="trailColor",label="Trail color",values={"Cyan","Gold","Blue","Green","Purple","White"}},{key="trailSize",label="Trail dot size",values={2,3,4,5}},{key="trailSpacing",label="Trail dot spacing",values={6,10,14,18}},{key="trailOpacity",label="Trail opacity",values={.4,.6,.8,1}}}) do M.options[#M.options+1]=option end
-for _,option in ipairs({{key="worldControls",label="Show world map controls"},
-    {key="worldPins",label="Show saved pins on the world map"},{key="worldRoute",label="Show queued stops on the world map"},
-    {key="worldNodes",label="World map gathering nodes",values={"Off","Auto","Mining","Herbalism","Skinning","Fishing"},help="Show gathering node markers on the World Map for your chosen profession or Auto for all known gathering professions."},
-    {key="minimapRoute",label="Show route & nodes on minimap",help="Displays gathering node icons and connecting route lines on the minimap."}}) do
+M.description=FS.L.M_MAP_QUEST_WAYPOINTS_UPDATE_AUTOMATICALLY_CLICK_THE
+for _,option in ipairs({{key="navigation",label=FS.L.M_MAP_ENABLE_WAYPOINT_NAVIGATION},{key="autoQuest",label=FS.L.M_MAP_WAYPOINT_ON_QUEST_ACCEPT},{key="followFocused",label=FS.L.M_MAP_FOLLOW_CLICKED_QUEST},{key="autoNext",label=FS.L.M_MAP_NEXT_QUEST_AFTER_TURN_IN},{key="navDistance",label=FS.L.M_MAP_SHOW_DISTANCE},{key="navTitle",label=FS.L.M_MAP_SHOW_DESTINATION_TITLE},{key="navHideCombat",label=FS.L.M_MAP_HIDE_ARROW_DURING_COMBAT},{key="nativeWaypoint",label=FS.L.M_MAP_ALSO_SET_GAME_MAP_WAYPOINT},{key="navColor",label=FS.L.M_MAP_ARROW_COLOR,values={"Cyan","Gold","Blue","Green","Purple","White"}},{key="navSize",label=FS.L.M_MAP_WAYPOINT_SIZE,values={.8,1,1.2,1.4}},{key="navFont",label=FS.L.M_MAP_WAYPOINT_TEXT_SIZE,values={12,14,16,18}},{key="arrival",label=FS.L.M_MAP_ARRIVAL_RADIUS_YARDS,values={10,20,35,50}},{key="navStyle",label=FS.L.M_MAP_ARROW_STYLE,values={"Arrow","Chevron"}}}) do M.options[#M.options+1]=option end
+M.settingsHint=FS.L.M_MAP_AUTOMATIC_QUEST_NAVIGATION_NEEDS_A_LOCATION
+for _,option in ipairs({{key="trail",label=FS.L.M_MAP_MINIMAP_ANT_TRAIL},{key="trailColor",label=FS.L.M_MAP_TRAIL_COLOR,values={"Cyan","Gold","Blue","Green","Purple","White"}},{key="trailSize",label=FS.L.M_MAP_TRAIL_DOT_SIZE,values={2,3,4,5}},{key="trailSpacing",label=FS.L.M_MAP_TRAIL_DOT_SPACING,values={6,10,14,18}},{key="trailOpacity",label=FS.L.M_MAP_TRAIL_OPACITY,values={.4,.6,.8,1}}}) do M.options[#M.options+1]=option end
+for _,option in ipairs({{key="worldControls",label=FS.L.M_MAP_SHOW_WORLD_MAP_CONTROLS},
+    {key="worldPins",label=FS.L.M_MAP_SHOW_SAVED_PINS_ON_THE_WORLD},{key="worldRoute",label=FS.L.M_MAP_SHOW_QUEUED_STOPS_ON_THE_WORLD},
+    {key="worldNodes",label=FS.L.M_MAP_WORLD_MAP_GATHERING_NODES,values={"Off","Auto","Mining","Herbalism","Skinning","Fishing"},help=FS.L.M_MAP_SHOW_GATHERING_NODE_MARKERS_ON_THE},
+    {key="minimapRoute",label=FS.L.M_MAP_SHOW_ROUTE_NODES_ON_MINIMAP,help=FS.L.M_MAP_DISPLAYS_GATHERING_NODE_ICONS_AND_CONNECTING}}) do
     M.options[#M.options+1]=option
 end
 local function valid(p)
@@ -53,7 +53,7 @@ end
 function M:SetNavigation(pin)
     if not valid(pin) or not FS:IsModuleEnabled(self.name) then return end
     self:NormalizeSettings()
-    self.manualTarget={map=pin.map,x=pin.x,y=pin.y,name=T:Text(pin.name)~="" and pin.name or "Saved location"}; self.externalWaypoint=nil; self.explicitNavigation=true
+    self.manualTarget={map=pin.map,x=pin.x,y=pin.y,name=T:Text(pin.name)~="" and pin.name or FS.L.M_MAP_SAVED_LOCATION}; self.externalWaypoint=nil; self.explicitNavigation=true
     self:UpdateNavigation()
 end
 function M:FocusNavigation(id)
@@ -66,6 +66,9 @@ function M:QuestDestination(row)
     if valid(p) then return p end
     local current=self:Position()
     if current then
+        local plan=Q:Data().smartRoute and Q.routePlan
+        local target=plan and plan.map==current and plan.targets[row.id]
+        if target then p.map,p.x,p.y=current,target.x,target.y; return p end
         local fx,fy=T:Call(C_QuestLog and C_QuestLog.GetNextWaypointForMap,row.id,current)
         p.map,p.x,p.y=current,fx,fy; if valid(p) then return p end
         for _,location in ipairs(Q:QuestLocations(current)) do
@@ -92,11 +95,15 @@ function M:ResolveNavigation()
         local p=self:QuestDestination(row)
         return p,row
     end
-    if self.questID and self.awaitQuestUntil and GetTime()<self.awaitQuestUntil and not self.finishedQuest then return nil,{title="Accepted quest - loading location"} end
+    if self.questID and self.awaitQuestUntil and GetTime()<self.awaitQuestUntil and not self.finishedQuest then return nil,{title=FS.L.M_MAP_ACCEPTED_QUEST_LOADING_LOCATION} end
     if self.questID then self.questID=nil end
     if not self:Data().autoQuest or not self:Data().autoNext or self.noNext then return end
-    local rows={}; for _,candidate in ipairs(Q.rows) do rows[#rows+1]=candidate end
-    table.sort(rows,function(a,b) return (a.distance or math.huge)==(b.distance or math.huge) and a.index<b.index or (a.distance or math.huge)<(b.distance or math.huge) end)
+    local rows
+    if Q:Data().smartRoute then rows=Q:TrackerRows()
+    else
+        rows={}; for _,candidate in ipairs(Q.rows) do rows[#rows+1]=candidate end
+        table.sort(rows,function(a,b) return (a.distance or math.huge)==(b.distance or math.huge) and a.index<b.index or (a.distance or math.huge)<(b.distance or math.huge) end)
+    end
     for _,candidate in ipairs(rows) do
         if candidate.id and candidate.id~=self.suppressedQuest and candidate.id~=self.finishedQuest then
             local p=self:QuestDestination(candidate)
@@ -142,7 +149,7 @@ function M:CreateNavigator()
             elseif self.destination then T:Call(OpenWorldMap,self.destination.map) end
         end
     end)
-    f:SetScript("OnEnter",function() GameTooltip:SetOwner(f,"ANCHOR_BOTTOM"); GameTooltip:AddLine(self.destination and self.destination.name or "Quest waypoint"); GameTooltip:AddLine("Left-click: open map. Right-click: stop navigation.",.8,.9,1,true); GameTooltip:Show() end)
+    f:SetScript("OnEnter",function() GameTooltip:SetOwner(f,"ANCHOR_BOTTOM"); GameTooltip:AddLine(self.destination and self.destination.name or FS.L.M_MAP_QUEST_WAYPOINT_2); GameTooltip:AddLine(FS.L.M_MAP_LEFT_CLICK_OPEN_MAP_RIGHT_CLICK,.8,.9,1,true); GameTooltip:Show() end)
     f:SetScript("OnLeave",function() GameTooltip:Hide() end)
     f:SetScript("OnUpdate",function(_,elapsed)
         self.navElapsed=(self.navElapsed or 0)+elapsed
@@ -150,7 +157,7 @@ function M:CreateNavigator()
         self:AnimateNavigation(elapsed)
         self:UpdateTrail(elapsed)
     end)
-    FS.Layout:Register("Waypoint",f,"Quest Waypoint"); f:Hide(); return f
+    FS.Layout:Register("Waypoint",f,FS.L.M_MAP_QUEST_WAYPOINT); f:Hide(); return f
 end
 function M:UpdateTrail(elapsed)
     local count=self:RenderTrail(elapsed)
@@ -400,7 +407,10 @@ function M:RenderNavigation()
     f.title:SetShown(db.navTitle)
     local saved=FS.db.layout.frames.Waypoint
     if self.navAppliedSize and self.navAppliedSize~=db.navSize then
-        if saved then saved.scale=db.navSize; FS.Layout:Apply("Waypoint") else f:SetScale(db.navSize) end
+        if saved then
+            saved.scale=db.navSize
+            if FS.Layout:IsFitted("Waypoint") then FS.Layout:QueueFit() else FS.Layout:Apply("Waypoint") end
+        else f:SetScale(db.navSize) end
     elseif not saved and f:GetScale()~=db.navSize then f:SetScale(db.navSize) end
     self.navAppliedSize=db.navSize
     local east,north,distance
@@ -419,13 +429,13 @@ function M:RenderNavigation()
     self:AnimateNavigation()
     self:UpdateTrail()
     local mapInfo=p and not distance and T:Call(C_Map and C_Map.GetMapInfo,p.map)
-    local status=not p and "Quest location unavailable" or arrived and "Arrived at objective area"
-        or not distance and (mapInfo and T:Text(mapInfo.name)~="" and "Travel to "..mapInfo.name or "Direction unavailable here")
-        or not T:Number(facing) and "Facing unavailable" or p.complete and "Return to turn in" or "Follow the arrow"
+    local status=not p and FS.L.M_MAP_QUEST_LOCATION_UNAVAILABLE or arrived and FS.L.M_MAP_ARRIVED_AT_OBJECTIVE_AREA
+        or not distance and (mapInfo and T:Text(mapInfo.name)~="" and FS.L.M_MAP_TRAVEL_TO..mapInfo.name or FS.L.M_MAP_DIRECTION_UNAVAILABLE_HERE)
+        or not T:Number(facing) and FS.L.M_MAP_FACING_UNAVAILABLE or p.complete and FS.L.M_MAP_RETURN_TO_TURN_IN or FS.L.M_MAP_FOLLOW_THE_ARROW
     if f.status:GetText()~=status then f.status:SetText(status) end
     local caption
-    if not p or arrived or not distance or not T:Number(facing) then caption=arrived and "Arrived" or status
-    else caption=db.navDistance and (distance>=1000 and string.format("%.1fk yards",distance/1000) or math.floor(distance).." yards") or "" end
+    if not p or arrived or not distance or not T:Number(facing) then caption=arrived and FS.L.WORD_ARRIVED or status
+    else caption=db.navDistance and (distance>=1000 and string.format(FS.L.M_MAP_1FK_YARDS,distance/1000) or math.floor(distance)..FS.L.M_MAP_YARDS) or "" end
     if f.distance:GetText()~=caption then f.distance:SetText(caption) end
     local _,textSize=f.title:GetFont(); textSize=T:Number(textSize) and textSize or db.navFont
     local layoutSignature=textSize..':'..tostring(db.navTitle)

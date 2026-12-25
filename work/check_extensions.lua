@@ -258,6 +258,29 @@ assert(E:RecordCharacter() and record.bags.time==2000 and record.time==2000)
 assert(record.gear.time==1000 and record.professions.time==1000)
 local report=W:CharacterRecordText(record)
 assert(report:find('Test Helm',1,true) and report:find('Mining',1,true) and report:find('40 / 75',1,true))
+assert(report:find('Reputations | No readable record',1,true) and report:find('Achievements | No readable record',1,true))
+local oldReps,oldAch=E.ObservedReputations,E.ObservedAchievements
+unknown,stamp=1,3000
+E.ObservedReputations=function() return {watched='City',items={
+    {name='City',standing=6,value=250,max=1000},{name='Order',standing=8,value=0,max=0}
+}} end
+local recorded,message=E:RecordCharacter()
+assert(recorded and message:find('reputations') and record.reputations.time==3000)
+stamp=4000
+E.ObservedReputations=function() return nil end
+E.ObservedAchievements=function() return {completed=0,total=12,points=0} end
+recorded,message=E:RecordCharacter()
+assert(recorded and message:find('achievements') and record.time==4000 and record.achievements.time==4000)
+assert(record.reputations.time==3000 and record.bags.time==2000)
+E.ObservedAchievements=function() error('Reading an alt must use its saved snapshot') end
+W:Choose('Alt Tracker'); W.selected=W.rows[1]; W:Perform(2,'')
+local saved=E.dialog.edit:GetText()
+assert(saved:find('[Watched] City | Honored | 250 / 1000 (25%)',1,true))
+assert(saved:find('Order | Exalted | Max',1,true) and saved:find('0 / 12 completed | 0 pts',1,true))
+E.dialog:Hide()
+local broken=W:CharacterRecordText({reputations={items={false,{name='Bad',standing=5,value={}}}},achievements={points='bad'}})
+assert(broken:find('Reputations | No readable record',1,true) and broken:find('Achievements | No readable record',1,true))
+E.ObservedReputations,E.ObservedAchievements=oldReps,oldAch
 ForeverSuiteHub,V.Snapshot,G.Snapshot,time=oldStock,oldBag,oldGear,oldTime
 GetProfessions,GetProfessionInfo=oldProfessions,oldInfo
 
@@ -780,6 +803,28 @@ W:Choose('Gear Wishlist')
 assert(not G.plannerItemCache and loads==1)
 FS.GearCatalog,G.catalogAttempted=nil,nil
 C_AddOns,UnitClass,UnitLevel,C_Item.GetItemInfo,C_Item.GetItemStats=oldAddOns,oldClass,oldLevel,oldInfo,oldStats
+
+-- TEST: Gear Planner limits each slot after search, breaks ties by item ID and skips locked sources
+local FS,E,W=ExtensionFixture(); local G=FS.modules.GearAdvisor
+local oldCatalog,oldItem,oldScore=FS.GearCatalog,G.Item,G.Score
+local items={}
+FS.GearCatalog={sources={{'Vendor','General','',0,1},{'Quest','Hidden','',50,2},{'Boss','Dungeon','Rare',0,3}},items=items}
+for i=1,16 do items[10000+i]={0,-1,{1,2}} end
+items[10001][3]={1,2,3}
+G.plannerItemCache=nil
+G.Item=function(_,id) return {name='Helm',link=id,location='INVTYPE_HEAD',required=1} end
+G.Score=function(_,id) return math.min(id,10014) end
+local rows=G:PlannerRows(40,'')
+assert(#rows==6)
+for i,id in ipairs({10014,10015,10016,10013,10012,10011}) do
+    assert(rows[i].id==id and #rows[i].sources==1)
+end
+assert(#G:PlannerRows(40,'Hidden')==0)
+rows=G:PlannerRows(40,'Rare')
+assert(#rows==1 and rows[1].id==10001 and #rows[1].sources==2)
+assert(#G:PlannerRows(60,'Hidden')==6)
+FS.GearCatalog,G.Item,G.Score=oldCatalog,oldItem,oldScore
+G.plannerItemCache=nil
 
 -- TEST: Gear Planner merges catalog sources for equipped items including the Zalazane quest reward
 local FS,E,W=ExtensionFixture(); local G=FS.modules.GearAdvisor

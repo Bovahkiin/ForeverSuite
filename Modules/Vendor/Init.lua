@@ -2,7 +2,7 @@ local _, FS = ...
 local V = { key = "vendor", providers = {}, trackedButtons = {}, generation = 0 }
 FS:RegisterModule("Vendor", V)
 V.modes = { "manual", "auto", "custom" }
-V.modeNames = { manual = "Manual", auto = "Auto Junk", custom = "Custom Rules" }
+V.modeNames = { manual = "Manual", auto = FS.L.M_VENDOR_AUTO_JUNK, custom = FS.L.M_VENDOR_CUSTOM_RULES }
 
 function V:Settings()
     return FS.db.vendor
@@ -95,7 +95,7 @@ function V:Refresh()
 end
 
 function V:SettingsChanged()
-    self:StopTransactions("Settings changed. Review the updated plan before continuing.")
+    self:StopTransactions(FS.L.M_VENDOR_SETTINGS_CHANGED_REVIEW_THE_UPDATED_PLAN)
     self:NormalizeSettings()
     self:Refresh()
 end
@@ -120,7 +120,7 @@ end
 -- Providers return a reason to keep every copy, or nil plus a quantity to reserve.
 -- A provider error fails closed. Future Bags/Gear/Professions modules can use this API.
 function V:RegisterProtectionProvider(name, callback)
-    assert(type(name) == "string" and type(callback) == "function", "Invalid protection provider")
+    assert(type(name) == "string" and type(callback) == "function", FS.L.M_VENDOR_INVALID_PROTECTION_PROVIDER)
     self.providers[name] = callback
     self:QueueRefresh()
 end
@@ -169,7 +169,7 @@ function V:NotifyLowStock()
         if (totals[id] or 0)<target then missing=missing+1 end
     end
     if missing>0 then
-        extensions:Alert('Low stock',false,missing..' stock goals below target at merchant arrival.')
+        extensions:Alert('Low stock',false,missing..FS.L.M_VENDOR_STOCK_GOALS_BELOW_TARGET_AT_MERCHANT)
     end
 end
 
@@ -201,9 +201,9 @@ end
 
 function V:VisitSummary(visit)
     local net = visit.sold - visit.personalRepair - visit.restocked - visit.boughtBack
-    return "Sold: " .. self:Money(visit.sold) .. " | Repairs: " .. self:Money(visit.personalRepair)
-        .. " (guild: " .. self:Money(visit.guildRepair) .. ") | Restocked: " .. self:Money(visit.restocked)
-        .. " | Buy back: " .. self:Money(visit.boughtBack) .. " | Net: " .. (net < 0 and "-" or "+")
-        .. self:Money(math.abs(net)) .. " | Freed by sales: " .. visit.freed .. " slots"
-        .. (visit.unconfirmed and " | An unconfirmed action is excluded from these totals." or "")
+    return FS.L.M_VENDOR_SOLD .. self:Money(visit.sold) .. FS.L.M_VENDOR_REPAIRS .. self:Money(visit.personalRepair)
+        .. FS.L.M_VENDOR_GUILD .. self:Money(visit.guildRepair) .. FS.L.M_VENDOR_RESTOCKED .. self:Money(visit.restocked)
+        .. FS.L.M_VENDOR_BUY_BACK .. self:Money(visit.boughtBack) .. FS.L.M_VENDOR_NET .. (net < 0 and "-" or "+")
+        .. self:Money(math.abs(net)) .. FS.L.M_VENDOR_FREED_BY_SALES .. visit.freed .. FS.L.M_VENDOR_SLOTS
+        .. (visit.unconfirmed and FS.L.M_VENDOR_AN_UNCONFIRMED_ACTION_IS_EXCLUDED_FROM or "")
 end

@@ -8,45 +8,45 @@ FS.defaults.setup.tourDismissed = false
 FS.defaults.setup.tourCompleted = false
 
 B.help = {
-    Bags = "Find items, organize your bags and keep favorites close at hand.",
-    Vendor = "Choose how to sell junk and repair equipment at merchants.",
-    Gear = "See damaged equipment and get a reminder before it breaks.",
-    UnitFrames = "See your health and power, your target and your pet.",
-    ActionBars = "Choose how your action buttons look and open the game bar layout.",
-    Nameplates = "Customize health bars. Hostile NPCs are red, neutral NPCs yellow and friendly units green by default.",
-    Character = "View equipment, character stats, your pet and reputation.",
-    Map = "Find your way with a quest arrow, minimap trail and coordinates.",
-    Quests = "Follow quest objectives and see what to do next.",
-    Loot = "Loot faster and keep track of recent drops and loot rolls.",
-    LootFeed = "See items, money, currency, reputation and skill-ups in a compact feed that follows your theme.",
-    Buffs = "See active buffs and reminders for missing effects.",
-    Cooldowns = "Track when important abilities are ready again.",
-    Combat = "Review group damage, healing and recent combat.",
-    Professions = "Find recipes and see which materials you need.",
-    AuctionHouse = "Scan at an auctioneer, see cached prices and disenchant estimates in item tooltips, and prepare a shopping list.",
-    Chat = "Make messages easier to read and customize chat windows.",
-    Social = "Find friends and manage your contacts.",
-    Guild = "Find guild members and customize your guild view.",
-    QoL = "Track leveling progress and choose everyday conveniences.",
-    Bank = "Search and organize items while your bank is open.",
-    Bindings = "Assign keyboard shortcuts to action and pet buttons.",
-    Mail = "Collect mail attachments and money with fewer clicks.",
-    MinimapButtons = "Keep supported minimap addon buttons together in one tray.",
-    GearAdvisor = "See whether found equipment is better for your class and build.",
-    TalentAdvisor = "Choose a talent plan, see your next point and match gear advice to your build.",
+    Bags = FS.L.M_BEGINNER_FIND_ITEMS_ORGANIZE_YOUR_BAGS_AND,
+    Vendor = FS.L.M_BEGINNER_CHOOSE_HOW_TO_SELL_JUNK_AND,
+    Gear = FS.L.M_BEGINNER_SEE_DAMAGED_EQUIPMENT_AND_GET_A,
+    UnitFrames = FS.L.M_BEGINNER_SEE_YOUR_HEALTH_AND_POWER_YOUR,
+    ActionBars = FS.L.M_BEGINNER_CHOOSE_HOW_YOUR_ACTION_BUTTONS_LOOK,
+    Nameplates = FS.L.M_BEGINNER_CUSTOMIZE_HEALTH_BARS_HOSTILE_NPCS_ARE,
+    Character = FS.L.M_BEGINNER_VIEW_EQUIPMENT_CHARACTER_STATS_YOUR_PET,
+    Map = FS.L.M_BEGINNER_FIND_YOUR_WAY_WITH_A_QUEST,
+    Quests = FS.L.M_BEGINNER_FOLLOW_QUEST_OBJECTIVES_AND_SUGGEST_A,
+    Loot = FS.L.M_BEGINNER_LOOT_FASTER_AND_KEEP_TRACK_OF,
+    LootFeed = FS.L.M_BEGINNER_SEE_ITEMS_MONEY_CURRENCY_REPUTATION_AND,
+    Buffs = FS.L.M_BEGINNER_SEE_ACTIVE_BUFFS_AND_REMINDERS_FOR,
+    Cooldowns = FS.L.M_BEGINNER_TRACK_WHEN_IMPORTANT_ABILITIES_ARE_READY,
+    Combat = FS.L.M_BEGINNER_REVIEW_GROUP_DAMAGE_HEALING_AND_RECENT,
+    Professions = FS.L.M_BEGINNER_FIND_RECIPES_AND_SEE_WHICH_MATERIALS,
+    AuctionHouse = FS.L.M_BEGINNER_SCAN_AT_AN_AUCTIONEER_SEE_CACHED,
+    Chat = FS.L.M_BEGINNER_MAKE_MESSAGES_EASIER_TO_READ_AND,
+    Social = FS.L.M_BEGINNER_FIND_FRIENDS_AND_MANAGE_YOUR_CONTACTS,
+    Guild = FS.L.M_BEGINNER_FIND_GUILD_MEMBERS_PLAN_EVENTS_TRACK,
+    QoL = FS.L.M_BEGINNER_TRACK_LEVELING_PROGRESS_AND_CHOOSE_EVERYDAY,
+    Bank = FS.L.M_BEGINNER_SEARCH_AND_ORGANIZE_ITEMS_WHILE_YOUR,
+    Bindings = FS.L.M_BEGINNER_ASSIGN_KEYBOARD_SHORTCUTS_TO_ACTION_AND,
+    Mail = FS.L.M_BEGINNER_COLLECT_MAIL_ATTACHMENTS_AND_MONEY_WITH,
+    MinimapButtons = FS.L.M_BEGINNER_KEEP_SUPPORTED_MINIMAP_ADDON_BUTTONS_TOGETHER,
+    GearAdvisor = FS.L.M_BEGINNER_SEE_WHICH_GEAR_IS_BETTER_FOR,
+    TalentAdvisor = FS.L.M_BEGINNER_CHOOSE_A_TALENT_PLAN_SEE_YOUR,
 }
 
 B.aliases = {
-    Bags = "bags inventory items move bags reposition",
-    Map = "arrow waypoint navigation restore missing route minimap coords coordinates",
-    UnitFrames = "health bar player target pet feed happiness happy",
-    Chat = "chat messages chat window readable text",
-    ActionBars = "buttons spells action bars abilities",
-    GearAdvisor = "upgrade equipment advice better weapon armor",
-    TalentAdvisor = "talents talent build points leveling spec guide advisor community import export",
-    Mail = "mail post letters attachments collect money",
-    MinimapButtons = "minimap addon buttons collect tray",
-    Bindings = "keys keyboard shortcuts hotkeys",
+    Bags = FS.L.M_BEGINNER_BAGS_INVENTORY_ITEMS_MOVE_BAGS_REPOSITION,
+    Map = FS.L.M_BEGINNER_ARROW_WAYPOINT_NAVIGATION_RESTORE_MISSING_ROUTE,
+    UnitFrames = FS.L.M_BEGINNER_HEALTH_BAR_PLAYER_TARGET_PET_FEED,
+    Chat = FS.L.M_BEGINNER_CHAT_MESSAGES_CHAT_WINDOW_READABLE_TEXT,
+    ActionBars = FS.L.M_BEGINNER_BUTTONS_SPELLS_ACTION_BARS_ABILITIES,
+    GearAdvisor = FS.L.M_BEGINNER_UPGRADE_EQUIPMENT_ADVICE_BETTER_WEAPON_ARMOR,
+    TalentAdvisor = FS.L.M_BEGINNER_TALENTS_TALENT_BUILD_POINTS_LEVELING_SPEC,
+    Mail = FS.L.M_BEGINNER_MAIL_POST_LETTERS_ATTACHMENTS_COLLECT_MONEY,
+    MinimapButtons = FS.L.M_BEGINNER_MINIMAP_ADDON_BUTTONS_COLLECT_TRAY,
+    Bindings = FS.L.M_BEGINNER_KEYS_KEYBOARD_SHORTCUTS_HOTKEYS,
 }
 
 local explicit = {
@@ -85,7 +85,7 @@ function B:Window(key, title)
         f:EnableMouse(true)
         f.title = H:Label(f, title, 24, -18, 844)
         f.description = H:Label(f, "", 24, -56, 844)
-        f.back = H:Button(f, "Back to Control Center", 24, -460, 344, function()
+        f.back = H:Button(f, FS.L.M_BEGINNER_BACK_TO_CONTROL_CENTER, 24, -460, 344, function()
             FS:ClearEmbedded(true)
         end)
         f.rows = {}
@@ -192,10 +192,10 @@ end
 function B:ShowModule(name)
     if not FS.modules[name] or not self:Allowed() then return false end
     FS:CreateConfigWindow()
-    local f = self:Window("moduleWindow", self:Title(name) .. " settings")
+    local f = self:Window("moduleWindow", self:Title(name) .. FS.L.M_BEGINNER_SETTINGS)
     f.owner = name
     local enabled = FS:IsModuleEnabled(name)
-    local entries = {{text = "Module " .. (enabled and "enabled" or "disabled"), run = function()
+    local entries = {{text = FS.L.M_BEGINNER_MODULE .. (enabled and "enabled" or "disabled"), run = function()
         if not self:Allowed() then return end
         FS:SetModuleEnabled(name, not FS:IsModuleEnabled(name))
         FS.modules.Profiles:PersistCurrent()
@@ -203,32 +203,32 @@ function B:ShowModule(name)
     end}}
     for _, row in ipairs(self:Options(name)) do
         local value = row.ref[row.key]
-        if type(value) == "boolean" then value = value and "On" or "Off" end
+        if type(value) == "boolean" then value = value and FS.L.WORD_ON or FS.L.WORD_OFF end
         entries[#entries + 1] = {text = row.label .. ": " .. tostring(value), help=self:OptionHelp(name,row.key,row.option), run = function()
             if self:ChangeOption(row) then self:ShowModule(name) end
         end}
     end
-    entries[#entries + 1] = {text = "More options", run = function() FS:ConfigureModule(name) end}
-    entries[#entries + 1] = {text = "Text and fonts for this module", run = function()
+    entries[#entries + 1] = {text = FS.L.M_BEGINNER_MORE_OPTIONS, run = function() FS:ConfigureModule(name) end}
+    entries[#entries + 1] = {text = FS.L.M_BEGINNER_TEXT_AND_FONTS_FOR_THIS_MODULE, run = function()
         FS.Typography.scope = name
         FS.Typography:Show()
     end}
     local module=FS.modules[name]
     if module.ShowWindow then
-        entries[#entries + 1] = {text = "Open " .. self:Title(name), enabled = enabled, run = function() module:ShowWindow() end}
+        entries[#entries + 1] = {text = FS.L.M_BEGINNER_OPEN .. self:Title(name), enabled = enabled, run = function() module:ShowWindow() end}
     end
     if name == "ActionBars" then
-        entries[#entries + 1] = {text = "Move game action bars", run = function() FS.modules.ActionBars:OpenNativeLayout() end}
+        entries[#entries + 1] = {text = FS.L.M_BEGINNER_MOVE_GAME_ACTION_BARS, run = function() FS.modules.ActionBars:OpenNativeLayout() end}
     elseif name == "Map" or name == "Nameplates" then
-        entries[#entries + 1] = {text = "Choose which addon manages this", run = function()
+        entries[#entries + 1] = {text = FS.L.M_BEGINNER_CHOOSE_WHICH_ADDON_MANAGES_THIS, run = function()
             FS.Compatibility:Show(name == "Map" and "waypoints" or "nameplates")
         end}
     end
     if self:CanResetModule(name) then
-        entries[#entries+1]={text="Reset "..self:Title(name),run=function() self:ConfirmModuleReset(name) end}
+        entries[#entries+1]={text=FS.L.M_BEGINNER_RESET..self:Title(name),run=function() self:ConfirmModuleReset(name) end}
     end
-    local status = enabled and "Changes are saved automatically." or "Enable this module to see its features."
-    if name == "Nameplates" then status = status .. " Switching to another nameplate addon requires Reload UI." end
+    local status = enabled and FS.L.M_BEGINNER_CHANGES_ARE_SAVED_AUTOMATICALLY or FS.L.M_BEGINNER_ENABLE_THIS_MODULE_TO_SEE_ITS
+    if name == "Nameplates" then status = status .. FS.L.M_BEGINNER_SWITCHING_TO_ANOTHER_NAMEPLATE_ADDON_REQUIRES end
     return self:Present(f, entries, (self.help[name] or self:Title(name)) .. "\n" .. status)
 end
 
@@ -237,12 +237,12 @@ function B:SearchText(name)
 end
 
 B.tasks = {
-    {text = "Make text larger / change fonts", words = "font fonts text size bigger larger", run = function() FS.Typography.scope="All modules"; FS.Typography:Show() end},
-    {text = "Bring the quest arrow back", words = "arrow missing lost waypoint restore", run = function() B:RestoreWaypoint() end},
-    {text = "Move bags, chat or another frame", words = "bags move chat reposition position", run = function() FS.Layout:Start() end},
-    {text = "Pet feeding and happiness", words = "pet feed feeding happy happiness", run = function() B:ShowPetHelp() end},
-    {text = "Repair my interface layout", words = "help repair recovery interface layout misplaced offscreen reset", run = function() B:ShowRecovery() end},
-    {text = "Choose waypoint or nameplate addons", words = "restedxp zygor plater platynator addons compatibility provider waypoint nameplates", run = function() FS.Compatibility:Show() end},
+    {text = FS.L.M_BEGINNER_MAKE_TEXT_LARGER_CHANGE_FONTS, words = FS.L.M_BEGINNER_FONT_FONTS_TEXT_SIZE_BIGGER_LARGER, run = function() FS.Typography.scope="All modules"; FS.Typography:Show() end},
+    {text = FS.L.M_BEGINNER_BRING_THE_QUEST_ARROW_BACK, words = FS.L.M_BEGINNER_ARROW_MISSING_LOST_WAYPOINT_RESTORE, run = function() B:RestoreWaypoint() end},
+    {text = FS.L.M_BEGINNER_MOVE_BAGS_CHAT_OR_ANOTHER_FRAME, words = FS.L.M_BEGINNER_BAGS_MOVE_CHAT_REPOSITION_POSITION, run = function() FS.Layout:Start() end},
+    {text = FS.L.M_BEGINNER_PET_FEEDING_AND_HAPPINESS, words = FS.L.M_BEGINNER_PET_FEED_FEEDING_HAPPY_HAPPINESS, run = function() B:ShowPetHelp() end},
+    {text = FS.L.M_BEGINNER_REPAIR_MY_INTERFACE_LAYOUT, words = FS.L.M_BEGINNER_HELP_REPAIR_RECOVERY_INTERFACE_LAYOUT_MISPLACED, run = function() B:ShowRecovery() end},
+    {text = FS.L.M_BEGINNER_CHOOSE_WAYPOINT_OR_NAMEPLATE_ADDONS, words = FS.L.M_BEGINNER_RESTEDXP_ZYGOR_PLATER_PLATYNATOR_ADDONS_COMPATIBIL, run = function() FS.Compatibility:Show() end},
 }
 
 function B:Matches(text, query)
@@ -286,11 +286,11 @@ end
 function B:Search(query, page)
     if not self:Allowed() then return false end
     query = type(query) == "string" and query:match("^%s*(.-)%s*$") or ""
-    local f = self:Window("searchWindow", "Find an option")
+    local f = self:Window("searchWindow", FS.L.M_BEGINNER_FIND_AN_OPTION)
     if not f.search then
         f.search=FS.Tools:Edit(f,24,0,712)
         f.search:SetMaxLetters(80)
-        if f.search.SetInstructionText then f.search:SetInstructionText("Search settings") end
+        if f.search.SetInstructionText then f.search:SetInstructionText(FS.L.M_BEGINNER_SEARCH_SETTINGS) end
         f.search:SetScript("OnTextChanged",function(input,user)
             if user then self:Search(input:GetText()) end
         end)
@@ -302,11 +302,11 @@ function B:Search(query, page)
     local entries = {}
     for index = (page - 1) * 7 + 1, math.min(page * 7, #results) do entries[#entries + 1] = results[index] end
     if pages > 1 then
-        entries[#entries + 1] = {text = "Previous results", enabled = page > 1, run = function() self:Search(query, page - 1) end}
-        entries[#entries + 1] = {text = "Next results", enabled = page < pages, run = function() self:Search(query, page + 1) end}
+        entries[#entries + 1] = {text = FS.L.M_BEGINNER_PREVIOUS_RESULTS, enabled = page > 1, run = function() self:Search(query, page - 1) end}
+        entries[#entries + 1] = {text = FS.L.M_BEGINNER_NEXT_RESULTS, enabled = page < pages, run = function() self:Search(query, page + 1) end}
     end
-    return self:Present(f, entries, #results .. " results for '" .. query .. "'. Page " .. page .. " / " .. pages .. ".\n" ..
-        (#results == 0 and "Try 'text size', 'restore waypoint', 'feed pet' or a module name." or "Choose a result to open the relevant setting or tool."))
+    return self:Present(f, entries, #results .. FS.L.M_BEGINNER_RESULTS_FOR .. query .. FS.L.M_BEGINNER_PAGE .. page .. " / " .. pages .. ".\n" ..
+        (#results == 0 and FS.L.M_BEGINNER_TRY_TEXT_SIZE_RESTORE_WAYPOINT_FEED or FS.L.M_BEGINNER_CHOOSE_A_RESULT_TO_OPEN_THE))
 end
 
 function B:RestoreWaypoint()
@@ -322,15 +322,15 @@ function B:RestoreWaypoint()
     map.explicitNavigation=true
     map:UpdateNavigation()
     FS.modules.Profiles:PersistCurrent()
-    FS:Print("Navigation enabled. Select a tracked quest to choose its destination.")
+    FS:Print(FS.L.M_BEGINNER_NAVIGATION_ENABLED_SELECT_A_TRACKED_QUEST)
     FS:ConfigureModule("Map")
     return true
 end
 
 function B:ShowPetHelp()
-    local f = self:Window("petHelp", "Pet feeding and happiness")
-    self:Present(f, {{text = "Pet frame settings", run = function() self:ShowModule("UnitFrames") end}},
-        "Select Feed Pet, then click suitable food in your bags. The pet happiness icon shows when your pet needs feeding.\nEnable the pet frame in Unit Frames to see your pet's health and happiness.")
+    local f = self:Window("petHelp", FS.L.M_BEGINNER_PET_FEEDING_AND_HAPPINESS)
+    self:Present(f, {{text = FS.L.M_BEGINNER_PET_FRAME_SETTINGS, run = function() self:ShowModule("UnitFrames") end}},
+        FS.L.M_BEGINNER_SELECT_FEED_PET_THEN_CLICK_SUITABLE)
 end
 
 function B:Recover(action)
@@ -345,25 +345,25 @@ function B:Recover(action)
         if not FS.Extensions:Undo() then return false end
     else return false end
     FS.modules.Profiles:PersistCurrent()
-    FS:Print("Layout saved to profile " .. FS.db.profiles.current .. ".")
+    FS:Print(FS.L.M_BEGINNER_LAYOUT_SAVED_TO_PROFILE .. FS.db.profiles.current .. ".")
     FS:ShowConfig()
     return true
 end
 
 function B:ShowRecovery()
-    local f = self:Window("recoveryWindow", "Help with my interface")
+    local f = self:Window("recoveryWindow", FS.L.M_BEGINNER_HELP_WITH_MY_INTERFACE)
     return self:Present(f, {
-        {text = "Bring saved frames back on screen", run = function() self:Recover("visible") end},
-        {text = "Preview the recommended layout", run = function()
+        {text = FS.L.M_BEGINNER_BRING_SAVED_FRAMES_BACK_ON_SCREEN, run = function() self:Recover("visible") end},
+        {text = FS.L.M_BEGINNER_PREVIEW_THE_RECOMMENDED_LAYOUT, run = function()
             if FS.Installer:Show() then
                 FS.Installer.draft.layout="Layout 1"
                 FS.Installer.step=5
                 FS.Installer:Refresh()
             end
         end},
-        {text = "Undo the last addon settings change", run = function() self:Recover("undo") end},
-        {text = "Move or restore one frame", run = function() FS.Layout:Start() end},
-    }, "Choose a repair. Preview the recommended layout before applying it, or bring your saved frames back inside the screen.")
+        {text = FS.L.M_BEGINNER_UNDO_THE_LAST_ADDON_SETTINGS_CHANGE, run = function() self:Recover("undo") end},
+        {text = FS.L.M_BEGINNER_MOVE_OR_RESTORE_ONE_FRAME, run = function() FS.Layout:Start() end},
+    }, FS.L.M_BEGINNER_CHOOSE_A_REPAIR_PREVIEW_THE_RECOMMENDED)
 end
 
 function B:ShowWelcome()
@@ -376,12 +376,12 @@ function B:ShowWelcome()
         f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
         local logo=f:CreateTexture(nil,"ARTWORK")
         logo:SetTexture(FS.logo); logo:SetSize(230,60); logo:SetPoint("TOPLEFT",20,-12)
-        f.heading=H:Label(f,"Welcome to ForeverSuite",24,-84,572)
-        f.description=H:Label(f,"Take a short tour of the Control Center, or go straight to Setup.",24,0,572)
-        f.start=H:Button(f,"Start ForeverSuite Tour",24,0,276,function()
+        f.heading=H:Label(f,FS.L.M_BEGINNER_WELCOME_TO_FOREVERSUITE,24,-84,572)
+        f.description=H:Label(f,FS.L.M_BEGINNER_TAKE_A_SHORT_TOUR_OF_THE,24,0,572)
+        f.start=H:Button(f,FS.L.M_BEGINNER_START_FOREVERSUITE_TOUR,24,0,276,function()
             if self:ShowTour(1) then self.firstRunTour=true end
         end)
-        f.skip=H:Button(f,"Skip ForeverSuite Tour",320,0,276,function()
+        f.skip=H:Button(f,FS.L.M_BEGINNER_SKIP_FOREVERSUITE_TOUR,320,0,276,function()
             if self:Allowed() and FS.Installer:Show() then FS.db.setup.tourDismissed=true end
         end)
     end
@@ -401,10 +401,10 @@ function B:ShowWelcome()
 end
 
 local tour = {
-    {title = "1 / 4  Find tools", text = "All tools are listed together, with pinned tools first. Use the search field to filter tools and module cards as you type.", section = "tools", target = "moduleSearch"},
-    {title = "2 / 4  Settings", text = "Settings has its own scrollable section for interface preferences, appearance and help tools.", section = "settings", nav = "settings"},
-    {title = "3 / 4  Modules", text = "Browse all feature cards in this scrollable section. Open a card for its options or use its button to enable or disable the module.", section = "modules", nav = "modules"},
-    {title = "4 / 4  Profiles and shortcuts", text = "Profiles save and switch named setups. The sidebar shortcuts open Setup, Quick Tour, Layout Presets, Patch Log and Credits.", section = "profiles", nav = "profiles"},
+    {title = FS.L.M_BEGINNER_1_4_FIND_TOOLS, text = FS.L.M_BEGINNER_ALL_TOOLS_ARE_LISTED_TOGETHER_WITH, section = "tools", target = "moduleSearch"},
+    {title = FS.L.M_BEGINNER_2_4_SETTINGS, text = FS.L.M_BEGINNER_SETTINGS_HAS_ITS_OWN_SCROLLABLE_SECTION, section = "settings", nav = "settings"},
+    {title = FS.L.M_BEGINNER_3_4_MODULES, text = FS.L.M_BEGINNER_BROWSE_ALL_FEATURE_CARDS_IN_THIS, section = "modules", nav = "modules"},
+    {title = FS.L.M_BEGINNER_4_4_PROFILES_AND_SHORTCUTS, text = FS.L.M_BEGINNER_PROFILES_SAVE_AND_SWITCH_NAMED_SETUPS, section = "profiles", nav = "profiles"},
 }
 
 function B:ShowTour(index)
@@ -427,9 +427,9 @@ function B:ShowTour(index)
         f:EnableMouse(true)
         f.heading = H:Label(f, "", 20, -18, 580)
         f.text = H:Label(f, "", 20, -54, 580)
-        f.skip = H:Button(f, "Skip", 20, -150, 170, function() self:EndTour(false) end)
-        f.dismiss = H:Button(f, "Do not show again", 210, -150, 200, function() self:EndTour(true) end)
-        f.next = H:Button(f, "Next", 430, -150, 170, function()
+        f.skip = H:Button(f, FS.L.M_BEGINNER_SKIP, 20, -150, 170, function() self:EndTour(false) end)
+        f.dismiss = H:Button(f, FS.L.M_BEGINNER_DO_NOT_SHOW_AGAIN, 210, -150, 200, function() self:EndTour(true) end)
+        f.next = H:Button(f, FS.L.M_BEGINNER_NEXT, 430, -150, 170, function()
             if self.tourStep == #tour then FS.db.setup.tourCompleted = true; self:EndTour(false)
             else self:ShowTour(self.tourStep + 1) end
         end)
@@ -455,7 +455,7 @@ function B:ShowTour(index)
         button:ClearAllPoints(); button:SetPoint("TOPLEFT", ({20, 210, 430})[i], -y)
         height = math.max(height, H:FitButton(button, 3))
     end
-    f.next:SetText(index == #tour and "Finish tour" or "Next")
+    f.next:SetText(index == #tour and FS.L.M_BEGINNER_FINISH_TOUR or FS.L.WORD_NEXT)
     f:SetHeight(y + height + 20)
     f:SetScale(math.min(1, (UIParent:GetWidth() - 32) / 620, (UIParent:GetHeight() - 32) / f:GetHeight()))
     f:ClearAllPoints(); f:SetPoint("CENTER")

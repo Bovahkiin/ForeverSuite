@@ -26,7 +26,6 @@ function P:Describe(sample)
 end
 
 function P:Capture(label)
-    local T=FS.Tools
     if type(label)~="string" then
         FS:Print("Use a short label, e.g. /fs perf Busy city.")
         return
@@ -37,6 +36,15 @@ function P:Capture(label)
         return
     end
 
+    local sample=self:Snapshot(label)
+    table.insert(self.samples,1,sample)
+    if #self.samples>6 then table.remove(self.samples) end
+    FS:Print(self:Describe(sample))
+    return sample
+end
+
+function P:Snapshot(label)
+    local T=FS.Tools
     local sample={label=label}
     local api=C_AddOnProfiler
     local metrics=Enum and Enum.AddOnProfilerMetric
@@ -48,7 +56,7 @@ function P:Capture(label)
             sample.peak=number(T:Call(api.GetAddOnMetric,FS.name,metrics.PeakTime))
         end
     end
-    if type(UpdateAddOnMemoryUsage)=="function" then
+    if not InCombatLockdown() and type(UpdateAddOnMemoryUsage)=="function" then
         local ok=pcall(UpdateAddOnMemoryUsage)
         if ok then
             local kb=number(T:Call(GetAddOnMemoryUsage,FS.name))
@@ -56,9 +64,7 @@ function P:Capture(label)
         end
     end
     sample.fps=number(T:Call(GetFramerate))
-    table.insert(self.samples,1,sample)
-    if #self.samples>6 then table.remove(self.samples) end
-    FS:Print(self:Describe(sample))
+    return sample
 end
 
 function P:Show()

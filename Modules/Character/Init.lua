@@ -95,11 +95,11 @@ end
 function C:CreateSettings(host)
     local f=CreateFrame("Frame",nil,host,"BackdropTemplate"); H:Skin(f); self.settings=f
     f:SetSize(892,420); f:SetPoint("TOPLEFT",24,FS.settingsTop); f:SetFrameLevel(host:GetFrameLevel()+30); f:EnableMouse(true)
-    H:Button(f,"Back to Control Center",20,-12,220,function() f:Hide() end)
-    H:Label(f,"Character Info settings",260,-20,600)
-    H:Label(f,"A custom Character window with six illustrated tabs. Equipment slots, stats, titles, equipment sets and an active-pet page with experience and happiness.",20,-70,850)
-    H:Button(f,"Move Frames",20,-130,400,function() FS.Layout:Start() end)
-    H:Label(f,"Use the Character menu button or your normal Character shortcut to open it.\n\nCharacter, Reputation, Skills, Player vs. Player, Currency and Statistics all share the ForeverSuite style.",20,-190,850)
+    H:Button(f,FS.L.M_CHARACTER_BACK_TO_CONTROL_CENTER,20,-12,220,function() f:Hide() end)
+    H:Label(f,FS.L.M_CHARACTER_CHARACTER_INFO_SETTINGS,260,-20,600)
+    H:Label(f,FS.L.M_CHARACTER_A_CUSTOM_CHARACTER_WINDOW_WITH_SIX,20,-70,850)
+    H:Button(f,FS.L.M_CHARACTER_MOVE_FRAMES,20,-130,400,function() FS.Layout:Start() end)
+    H:Label(f,FS.L.M_CHARACTER_USE_THE_CHARACTER_MENU_BUTTON_OR,20,-190,850)
     f:Hide(); return f
 end
 function C:RefreshSettings() end

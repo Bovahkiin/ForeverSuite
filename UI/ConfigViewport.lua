@@ -26,16 +26,57 @@ function FS:ScrollConfig(value)
     f.updatingScrollbar=true; f.bodyScrollbar:SetValue(value); f.updatingScrollbar=false
     f.scrollUp:SetEnabled(value>0); f.scrollDown:SetEnabled(value<(f.scrollMaximum or 0))
 end
+-- Keep the main tabs fixed. Only the shortcuts scroll on small screens or
+-- with large fonts, independently of the selected page.
+function FS:CreateQuickLinksViewport(f)
+    local scroll=CreateFrame("ScrollFrame",nil,f); f.quickScroll=scroll
+    scroll:SetClipsChildren(true); scroll:EnableMouseWheel(true)
+    local content=CreateFrame("Frame",nil,scroll); content:SetSize(f.sidebarWidth-32,1)
+    scroll:SetScrollChild(content); scroll.content=content
+    local bar=CreateFrame("Slider",nil,f,"BackdropTemplate"); scroll.bar=bar; self.HUD:Skin(bar)
+    bar:SetWidth(10); bar:SetOrientation("VERTICAL"); bar:SetValueStep(1); bar:SetObeyStepOnDrag(true)
+    bar:SetThumbTexture(self.HUD.texture); bar:GetThumbTexture():SetSize(8,28); bar:GetThumbTexture():SetVertexColor(.12,.72,.86,1)
+    bar:SetScript("OnValueChanged",function(_,value) scroll:SetVerticalScroll(value) end)
+    scroll:SetScript("OnMouseWheel",function(_,delta)
+        local offset=math.max(0,math.min(scroll.maximum,scroll:GetVerticalScroll()-delta*scroll.step))
+        scroll:SetVerticalScroll(offset); bar:SetValue(offset)
+    end)
+    for _,b in ipairs(f.quickLinks) do b:SetParent(content) end
+end
+local function layoutQuickLinks(f,height)
+    local scroll=f.quickScroll
+    local width,h=f.sidebarWidth-32,height-f.quickTop-14
+    scroll:ClearAllPoints(); scroll:SetPoint("TOPLEFT",16,-f.quickTop); scroll:SetSize(width,h)
+    local y=0
+    for _,b in ipairs(f.quickLinks) do
+        local tool=b.quickTool
+        if tool then b:SetEnabled(FS:IsModuleEnabled("Workbench") and (not tool.owner or FS:IsModuleEnabled(tool.owner))) end
+        local label=b.fsLabel
+        label:SetJustifyH("LEFT"); label:ClearAllPoints(); label:SetPoint("LEFT",b,"LEFT",12,0)
+        local bh=math.max(30,FS.HUD:TextHeight(label,width-20,3)+10)
+        b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetSize(width,bh)
+        y=y+bh+6
+    end
+    scroll.content:SetHeight(y-6)
+    if scroll.UpdateScrollChildRect then scroll:UpdateScrollChildRect() end
+    scroll.maximum=math.max(0,y-6-h); scroll.step=f.quickLinks[1]:GetHeight()+6
+    local offset=math.min(scroll.maximum,scroll:GetVerticalScroll())
+    local bar=scroll.bar
+    bar:ClearAllPoints(); bar:SetPoint("TOPLEFT",scroll,"TOPRIGHT",2,0); bar:SetHeight(h)
+    bar:SetMinMaxValues(0,math.max(1,scroll.maximum)); bar:SetValue(offset); bar:SetShown(scroll.maximum>0)
+    scroll:SetVerticalScroll(offset)
+end
 function FS:FitConfigViewport(bodyTop,contentBottom,footer,naturalHeight)
     local f=self.window; if not f or not f.bodyScroll then return end
     local w,h=UIParent:GetWidth(),UIParent:GetHeight(); local saved=self.db.layout.frames.ControlCenter
     local requested=saved and saved.scale or 1
     local frameWidth=f:GetWidth()
     local scale=math.min(requested,(w-32)/frameWidth)
-    local minimum=bodyTop+footer+48+120
+    local minimum=math.max(bodyTop+footer+48+120,f.quickTop+148)
     scale=math.max(.1,math.min(scale,(h-32)/minimum))
     local height=math.min(naturalHeight,(h-32)/scale)
     f:SetHeight(height); f:SetScale(scale)
+    layoutQuickLinks(f,height)
     local viewport=math.max(1,height-bodyTop-footer-48)
     f.bodyTop=bodyTop
     f.bodyScroll:ClearAllPoints(); f.bodyScroll:SetPoint("TOPLEFT",f.contentLeft,-bodyTop); f.bodyScroll:SetSize(f.contentWidth,viewport)

@@ -1,8 +1,8 @@
 local _,FS=...
 local T=FS.Tools
-local P=T:Module("Professions","professions","Professions","Browse the open profession's recipes, find skill-ups and compare recorded Auction House prices. Select a recipe to see its materials.",{craftableOnly=false,showCounts=true,sort="Original",missingOnly=false,countAltStock=false,expandSubrecipes=false},{"TRADE_SKILL_SHOW","TRADE_SKILL_LIST_UPDATE","TRADE_SKILL_DATA_SOURCE_CHANGED","TRADE_SKILL_CLOSE","CRAFT_SHOW","CRAFT_UPDATE","BAG_UPDATE_DELAYED","SKILL_LINES_CHANGED"})
-P.options={{key="craftableOnly",label="Only show craftable recipes"},{key="showCounts",label="Show craftable quantity"},{key="sort",label="Recipe order",values={"Original","Name","Craftable"}},{key="missingOnly",label="Only show missing materials"},{key="countAltStock",label="Count last seen alt stock for shopping"},{key="expandSubrecipes",label="Expand learned intermediate recipes"}}
-local recipeViews={"Recipes","Skill-ups","Market","Recipe book","Level routes"}
+local P=T:Module("Professions","professions",FS.L.M_PROFESSIONS_PROFESSIONS,FS.L.M_PROFESSIONS_BROWSE_THE_OPEN_PROFESSION_S_RECIPES,{craftableOnly=false,showCounts=true,sort="Original",missingOnly=false,countAltStock=false,expandSubrecipes=false},{"TRADE_SKILL_SHOW","TRADE_SKILL_LIST_UPDATE","TRADE_SKILL_DATA_SOURCE_CHANGED","TRADE_SKILL_CLOSE","CRAFT_SHOW","CRAFT_UPDATE","BAG_UPDATE_DELAYED","SKILL_LINES_CHANGED"})
+P.options={{key="craftableOnly",label=FS.L.M_PROFESSIONS_ONLY_SHOW_CRAFTABLE_RECIPES},{key="showCounts",label=FS.L.M_PROFESSIONS_SHOW_CRAFTABLE_QUANTITY},{key="sort",label=FS.L.M_PROFESSIONS_RECIPE_ORDER,values={"Original","Name","Craftable"}},{key="missingOnly",label=FS.L.M_PROFESSIONS_ONLY_SHOW_MISSING_MATERIALS},{key="countAltStock",label=FS.L.M_PROFESSIONS_COUNT_LAST_SEEN_ALT_STOCK_FOR},{key="expandSubrecipes",label=FS.L.M_PROFESSIONS_EXPAND_LEARNED_INTERMEDIATE_RECIPES}}
+local recipeViews={"Recipes","Skill-ups","Market",FS.L.M_PROFESSIONS_RECIPE_BOOK,FS.L.M_PROFESSIONS_LEVEL_ROUTES}
 local difficultyLabels={[0]="Orange",[1]="Yellow",[2]="Green"}
 local legacyDifficulty={optimal=0,medium=1,easy=2}
 local function whole(value)
@@ -70,7 +70,7 @@ function P:Build()
         if view~=4 and db.craftableOnly and row.count<=0 then return end
         local caption=row.name
         if view==4 then
-            local base=row.learned==false and "Unlearned" or "Learned"
+            local base=row.learned==false and FS.L.WORD_UNLEARNED or FS.L.WORD_LEARNED
             caption="["..base.."] "..caption
             local source=row.modern and T:Text(T:Call(API.GetRecipeSourceText,row.id))
             if (not source or source=="") and row.modern and references then
@@ -78,21 +78,21 @@ function P:Build()
             end
             if source and source~="" then row.detailLine=source; row.searchText=caption.." "..source end
         elseif db.showCounts then
-            caption=caption.." | Craftable: "..row.count
+            caption=caption..FS.L.M_PROFESSIONS_CRAFTABLE..row.count
         end
         if view==2 then caption=caption.." | "..difficultyLabels[row.difficulty] end
         if prices then
             row.cost,row.margin=self:RecipeValue(row,prices)
             if row.cost~=nil then
-                row.detailLine="Cost "..money(row.cost).." per craft"
+                row.detailLine=FS.L.M_PROFESSIONS_COST..money(row.cost)..FS.L.M_PROFESSIONS_PER_CRAFT
                 caption=caption.." | "..row.detailLine
             elseif view==3 then
-                caption=caption.." | Price unavailable"
+                caption=caption..FS.L.M_PROFESSIONS_PRICE_UNAVAILABLE
             end
             if view==3 and row.margin~=nil then
                 local margin=(row.margin<0 and "-" or "+")..money(row.margin)
-                caption=row.name.." | "..margin.." before fees"
-                row.detailLine=row.detailLine.." | "..margin.." before fees"
+                caption=row.name.." | "..margin..FS.L.M_PROFESSIONS_BEFORE_FEES
+                row.detailLine=row.detailLine.." | "..margin..FS.L.M_PROFESSIONS_BEFORE_FEES
             end
         end
         row.text=caption
@@ -147,26 +147,26 @@ function P:Build()
         if a.name~=b.name then return a.name<b.name end
         return tostring(a.id)<tostring(b.id)
     end) end
-    self.status=self.materials and ("Materials for "..(self.quantity or 1).." crafts. Enter a quantity, then click Materials. Shopping list adds missing fixed reagents.") or "Open a profession in the game to load its recipes. Select a recipe to see materials."
+    self.status=self.materials and (FS.L.M_PROFESSIONS_MATERIALS_FOR..(self.quantity or 1)..FS.L.M_PROFESSIONS_CRAFTS_ENTER_A_QUANTITY_THEN_CLICK) or FS.L.M_PROFESSIONS_OPEN_A_PROFESSION_IN_THE_GAME
     if self.materials and db.expandSubrecipes then
         if self.expanded then
-            self.status="Intermediate crafts are listed in order. Shopping list adds the remaining materials."
+            self.status=FS.L.M_PROFESSIONS_INTERMEDIATE_CRAFTS_ARE_LISTED_IN_ORDER
         else
-            self.status="Intermediate planning is unavailable for this recipe. Showing direct materials."
+            self.status=FS.L.M_PROFESSIONS_INTERMEDIATE_PLANNING_IS_UNAVAILABLE_FOR_THIS
         end
     end
     if self.materials and self.planRecipe and self.planRecipe.detailLine then
         self.status=self.planRecipe.detailLine..". "..self.status
     elseif not self.materials and view==2 then
         local best=self.rows[1]
-        self.status=best and ("Try "..best.name.." first. Ordered by skill-up color, craftable stock, then known material cost.")
-            or "Open a profession with learned recipes that can still give skill-ups."
+        self.status=best and (FS.L.M_PROFESSIONS_TRY..best.name..FS.L.M_PROFESSIONS_FIRST_ORDERED_BY_SKILL_UP_COLOR)
+            or FS.L.M_PROFESSIONS_OPEN_A_PROFESSION_WITH_LEARNED_RECIPES
     elseif not self.materials and view==3 then
-        self.status="Estimates per craft use saved unit prices, minimum output and exclude auction fees. Browse Buy results for missing prices."
+        self.status=FS.L.M_PROFESSIONS_ESTIMATES_PER_CRAFT_USE_SAVED_UNIT
     elseif not self.materials and view==4 then
-        self.status="Search recipes exposed by the open profession. Select one for its materials and any source reported by the game."
+        self.status=FS.L.M_PROFESSIONS_SEARCH_RECIPES_EXPOSED_BY_THE_OPEN
     end
-    if not GetNumTradeSkills and not GetNumCrafts and not enumerate then self.status="Recipe enumeration is not exposed by this client's supported profession API." end
+    if not GetNumTradeSkills and not GetNumCrafts and not enumerate then self.status=FS.L.M_PROFESSIONS_RECIPE_ENUMERATION_IS_NOT_EXPOSED_BY end
 end
 local function ownedItem(id,bank)
     return T:Call(C_Item and C_Item.GetItemCount,id,bank) or T:Call(GetItemCount,id,bank)
@@ -227,8 +227,8 @@ function P:ExpandPlan(root,materials)
         end
         active[id]=nil
         stock[id]=stock[id]+crafts*recipe.yield-count
-        local name=recipe.name~="" and recipe.name or ("Item "..id)
-        result.rows[#result.rows+1]={material=true,required=crafts,owned=0,text="Craft "..crafts.." x "..name}
+        local name=recipe.name~="" and recipe.name or (FS.L.M_PROFESSIONS_ITEM..id)
+        result.rows[#result.rows+1]={material=true,required=crafts,owned=0,text=FS.L.M_PROFESSIONS_CRAFT..crafts.." x "..name}
         return true
     end
     for _,row in ipairs(materials) do
@@ -247,10 +247,10 @@ function P:ExpandPlan(root,materials)
         local name,link=T:Call(C_Item and C_Item.GetItemInfo,id)
         result.goals[id]=goal
         result.rows[#result.rows+1]={material=true,link=link,required=count,owned=0,
-            text="Still need "..count.." x "..(T:Text(name)~="" and name or ("Item "..id))}
+            text=FS.L.M_PROFESSIONS_STILL_NEED..count.." x "..(T:Text(name)~="" and name or (FS.L.M_PROFESSIONS_ITEM..id))}
     end
     if #result.rows==0 then
-        result.rows[1]={material=true,required=1,owned=0,text="All required materials are available."}
+        result.rows[1]={material=true,required=1,owned=0,text=FS.L.M_PROFESSIONS_ALL_REQUIRED_MATERIALS_ARE_AVAILABLE}
     end
     return result
 end
@@ -272,9 +272,9 @@ function P:OnSelect(row,quantity,deferRefresh)
         local need=(T:Number(required) and required or 0)*self.quantity
         local observed=id and FS.Extensions:ObservedStock(id) or 0
         rows[#rows+1]={material=true,link=link,id=id,required=need,owned=owned,choice=choice,optional=optional,
-            text=(optional and "[Optional] " or choice and "[Choose one] " or "")..name.." | Need "..need..
-                (T:Number(owned) and ", have "..owned or ", stock unknown")..
-                (observed>0 and " | Alts last seen: "..observed or "")}
+            text=(optional and FS.L.M_PROFESSIONS_OPTIONAL or choice and FS.L.M_PROFESSIONS_CHOOSE_ONE or "")..name..FS.L.M_PROFESSIONS_NEED..need..
+                (T:Number(owned) and FS.L.M_PROFESSIONS_HAVE..owned or FS.L.M_PROFESSIONS_STOCK_UNKNOWN)..
+                (observed>0 and FS.L.M_PROFESSIONS_ALTS_LAST_SEEN..observed or "")}
     end
     if row.modern then
         local schema=T:Call(C_TradeSkillUI and C_TradeSkillUI.GetRecipeSchematic,row.id,false)
@@ -283,10 +283,10 @@ function P:OnSelect(row,quantity,deferRefresh)
             for _,reagent in ipairs(slot.reagents or {}) do
                 if whole(reagent.itemID) then
                     local name,link=T:Call(itemInfo,reagent.itemID)
-                    add(name or "Item "..reagent.itemID,link,reagent.itemID,slot.quantityRequired,
+                    add(name or FS.L.M_PROFESSIONS_ITEM..reagent.itemID,link,reagent.itemID,slot.quantityRequired,
                         ownedItem(reagent.itemID,true),#slot.reagents>1,slot.required==false)
                 else
-                    add("Unknown reagent",nil,nil,slot.quantityRequired,nil,#slot.reagents>1,slot.required==false)
+                    add(FS.L.M_PROFESSIONS_UNKNOWN_REAGENT,nil,nil,slot.quantityRequired,nil,#slot.reagents>1,slot.required==false)
                 end
             end
         end
@@ -315,7 +315,7 @@ function P:ClearPlan(returnToResults)
     if self.window and returnToResults and search then self.window.search:SetText(search) end
 end
 function P:AddPlanToShopping(materials)
-    if not materials and (not self.materials or not self.planRecipe) then self.status="Select a recipe first."; return end
+    if not materials and (not self.materials or not self.planRecipe) then self.status=FS.L.M_PROFESSIONS_SELECT_A_RECIPE_FIRST; return end
     local db=FS.modules.AuctionHouse:Data()
     if not materials and self.expanded then
         local count=0
@@ -323,8 +323,8 @@ function P:AddPlanToShopping(materials)
             db.shopping[id]=math.max(db.shopping[id] or 0,goal)
             count=count+1
         end
-        self.status=("Shopping list: %d reagent goals covered."):format(count)..
-            (self.expanded.skipped and " Some reagents need manual review." or "")
+        self.status=(FS.L.M_PROFESSIONS_SHOPPING_LIST_D_REAGENT_GOALS_COVERED):format(count)..
+            (self.expanded.skipped and FS.L.M_PROFESSIONS_SOME_REAGENTS_NEED_MANUAL_REVIEW or "")
         return
     end
     local totals, skipped={},false
@@ -350,9 +350,9 @@ function P:AddPlanToShopping(materials)
             end
         end
     end
-    self.status=("Shopping list: %d reagent goals covered."):format(count)..
-        (usedAltStock and " Includes last seen alt bags; transfer materials before crafting." or "")..
-        (skipped and " Some reagents need manual review." or "")
+    self.status=(FS.L.M_PROFESSIONS_SHOPPING_LIST_D_REAGENT_GOALS_COVERED):format(count)..
+        (usedAltStock and FS.L.M_PROFESSIONS_INCLUDES_LAST_SEEN_ALT_BAGS_TRANSFER or "")..
+        (skipped and FS.L.M_PROFESSIONS_SOME_REAGENTS_NEED_MANUAL_REVIEW or "")
 end
 function P:Event(event)
     if event=="TRADE_SKILL_CLOSE" or event=="TRADE_SKILL_SHOW" or event=="TRADE_SKILL_DATA_SOURCE_CHANGED" or event=="CRAFT_SHOW" then
@@ -366,13 +366,13 @@ local render=P.Render
 function P:Render()
     if self.window then
         local buttons=self.window.actionButtons
-        buttons[2]:SetText(self.recipeView==5 and "Plan range" or "Materials")
-        buttons[4]:SetText("View: "..recipeViews[self.recipeView or 1])
+        buttons[2]:SetText(self.recipeView==5 and FS.L.M_PROFESSIONS_PLAN_RANGE or FS.L.WORD_MATERIALS)
+        buttons[4]:SetText(FS.L.M_PROFESSIONS_VIEW_2..recipeViews[self.recipeView or 1])
     end
     render(self)
 end
 P.actions={
-    {label="Back",run=function(self)
+    {label=FS.L.M_PROFESSIONS_BACK,run=function(self)
         if self.recipeView==5 then
             self.levelRoute=nil; self.selected=nil; self.page=1
             self.window.search:SetText("")
@@ -380,26 +380,26 @@ P.actions={
             self:ClearPlan(true)
         end
     end},
-    {label="Materials",run=function(self,text)
+    {label=FS.L.M_PROFESSIONS_MATERIALS,run=function(self,text)
         if self.recipeView==5 then return self:ShowLevelRoute(self.levelRoute and self.levelRoute.profession,text) end
         local row=self.materials and self.planRecipe or self.selected
-        if not row then self.status="Select a recipe first."; return end
+        if not row then self.status=FS.L.M_PROFESSIONS_SELECT_A_RECIPE_FIRST; return end
         local quantity=text=="" and (self.quantity or 1) or tonumber(text)
         if not T:Number(quantity) or quantity<1 or quantity>1000 or quantity%1~=0 then
-            self.status="Enter a whole quantity from 1 to 1000."; return
+            self.status=FS.L.M_PROFESSIONS_ENTER_A_WHOLE_QUANTITY_FROM_1; return
         end
         self:OnSelect(row,quantity)
     end},
-    {label="Shopping list",run=function(self)
+    {label=FS.L.M_PROFESSIONS_SHOPPING_LIST,run=function(self)
         if self.recipeView==5 then
             local route=self.levelRoute
-            if not route or #route.materials==0 then self.status="Choose a crafting route with material estimates first."; return end
+            if not route or #route.materials==0 then self.status=FS.L.M_PROFESSIONS_CHOOSE_A_CRAFTING_ROUTE_WITH_MATERIAL; return end
             self:AddPlanToShopping(route.materials)
         else
             self:AddPlanToShopping()
         end
     end},
-    {label="View",run=function(self)
+    {label=FS.L.M_PROFESSIONS_VIEW,run=function(self)
         self.recipeView=(self.recipeView or 1)%#recipeViews+1
         self:ClearPlan()
         self.levelRoute=nil

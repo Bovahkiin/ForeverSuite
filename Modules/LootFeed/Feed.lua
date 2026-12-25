@@ -17,16 +17,16 @@ function F:CreateFeed()
     header:SetScript("OnDragStop",function()
         root:StopMovingOrSizing(); self.dragging=nil; root.fsDirectDragging=nil
         for _,entry in ipairs(self.entries) do entry.expires=GetTime()+self:Data().duration end
-        local saved=FS.Layout:Placements().LootFeed
+        local saved=FS.Layout:ScreenPosition("LootFeed")
         FS.Layout:Save("LootFeed",root,saved and saved.scale or 1)
     end)
     header.logo=header:CreateTexture(nil,"ARTWORK"); header.logo:SetTexture(FS.emblem); header.logo:SetSize(22,22); header.logo:SetPoint("LEFT",5,0)
-    header.title=H:Label(header,"Loot Feed",34,-7,180); FS:ApplyFont(header.title,11)
-    header.settings=H:Button(header,"Settings",0,0,70,function() if not InCombatLockdown() then FS.Beginner:ShowModule("LootFeed") end end)
+    header.title=H:Label(header,FS.L.M_LOOTFEED_LOOT_FEED,34,-7,180); FS:ApplyFont(header.title,11)
+    header.settings=H:Button(header,FS.L.M_LOOTFEED_SETTINGS,0,0,70,function() if not InCombatLockdown() then FS.Beginner:ShowModule("LootFeed") end end)
     header.settings:ClearAllPoints(); header.settings:SetPoint("RIGHT",-3,0); header.settings:SetHeight(22); FS:ApplyFont(header.settings.fsLabel,10)
-    header.history=H:Button(header,"History",0,0,62,function() self:ShowWindow() end)
+    header.history=H:Button(header,FS.L.M_LOOTFEED_HISTORY,0,0,62,function() self:ShowWindow() end)
     header.history:ClearAllPoints(); header.history:SetPoint("RIGHT",header.settings,"LEFT",-4,0); header.history:SetHeight(22); FS:ApplyFont(header.history.fsLabel,10)
-    H:SetHelp(header,"Drag to move. /fs lootfeed previews the feed. /fs lootfeed settings opens its options.")
+    H:SetHelp(header,FS.L.M_LOOTFEED_DRAG_TO_MOVE_FS_LOOTFEED_PREVIEWS)
     root:SetScript("OnHide",function()
         root:SetScript("OnUpdate",nil); root:StopMovingOrSizing()
         self.dragging=nil; root.fsDirectDragging=nil
@@ -107,7 +107,7 @@ function F:LayoutFeed()
     end
     self.rowHeight=self.rowHeight or 48
     self.feed:SetHeight(self.headerHeight+data.visible*(self.rowHeight+4))
-    local saved=FS.Layout:Placements().LootFeed
+    local saved=FS.Layout:ScreenPosition("LootFeed")
     self.feed:SetScale(self.feed:fsFitScale(saved and saved.scale or 1))
     -- Direction changes affect the rows, not the saved mover position.
     self.feed.header:ClearAllPoints(); self.feed.header:SetPoint(data.growth=="Up" and "BOTTOMLEFT" or "TOPLEFT")
@@ -208,7 +208,7 @@ function F:Promote()
     if changed then self:LayoutFeed() end
     self:SkinIcons()
     if #self.entries>0 then
-        root.header.title:SetText(self.previewing and "PREVIEW" or "LOOT FEED")
+        root.header.title:SetText(self.previewing and FS.L.WORD_PREVIEW or FS.L.WORD_LOOT_FEED)
         root:Show(); root:SetScript("OnUpdate",self.animateScript)
     else root:SetScript("OnUpdate",nil); root:Hide() end
 end
@@ -245,15 +245,15 @@ function F:Animate(dt)
     if changed then self:Promote(); self:LayoutFeed() end
 end
 function F:Preview()
-    if not self:Ready() then FS:Print("Enable Loot Feed and leave combat if its combat display is disabled."); return end
+    if not self:Ready() then FS:Print(FS.L.M_LOOTFEED_ENABLE_LOOT_FEED_AND_LEAVE_COMBAT); return end
     if #self.entries>0 then return end
     self.previewing=true
     self.queue={
-        {kind="item",key="preview:item",name="Linen Cloth",quantity=6,icon=132889,detail="Sample  |  Owned 24  |  Vendor 78c",preview=true},
-        {kind="money",key="preview:money",name="Money looted",quantity=1250,icon=133784,detail="Sample money gain",preview=true},
-        {kind="currency",key="preview:currency",name="Currency",quantity=5,detail="Sample  |  75 / 100",progress=75,maximum=100,preview=true},
-        {kind="reputation",key="preview:reputation",name="Orgrimmar",quantity=75,detail="Sample  |  Friendly  |  1200 / 6000",progress=1200,maximum=6000,preview=true},
-        {kind="skill",key="preview:skill",name="Leatherworking",rank=54,quantity=1,detail="Sample  |  54 / 75",progress=54,maximum=75,preview=true},
+        {kind="item",key="preview:item",name=FS.L.M_LOOTFEED_LINEN_CLOTH,quantity=6,icon=132889,detail=FS.L.M_LOOTFEED_SAMPLE_OWNED_24_VENDOR_78C,preview=true},
+        {kind="money",key="preview:money",name=FS.L.M_LOOTFEED_MONEY_LOOTED,quantity=1250,icon=133784,detail=FS.L.M_LOOTFEED_SAMPLE_MONEY_GAIN,preview=true},
+        {kind="currency",key="preview:currency",name="Currency",quantity=5,detail=FS.L.M_LOOTFEED_SAMPLE_75_100,progress=75,maximum=100,preview=true},
+        {kind="reputation",key="preview:reputation",name="Orgrimmar",quantity=75,detail=FS.L.M_LOOTFEED_SAMPLE_FRIENDLY_1200_6000,progress=1200,maximum=6000,preview=true},
+        {kind="skill",key="preview:skill",name="Leatherworking",rank=54,quantity=1,detail=FS.L.M_LOOTFEED_SAMPLE_54_75,progress=54,maximum=75,preview=true},
     }
     self:Promote()
 end

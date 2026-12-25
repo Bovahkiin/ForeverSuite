@@ -1,3 +1,30 @@
+# 1.0.29 - 2026-12-25
+
+## Layouts and profiles
+
+- Preview solo, party and 10, 20 or 40-player raids in **Layout Studio**. Check overlaps, match frame widths and link HUD frames with a saved gap. Presets adapt to resolution and UI scale.
+- Switch profiles automatically by activity. Find community presets in the ForeverSuite Discord **#presets** channel, preview incoming layouts and review guild transfers before applying them.
+- Choose health and power text formats. Optional automatic raid sizing waits for combat to end before changing the layout.
+
+## Combat and performance
+
+- Fixed the **Weapon Swing Timer** on WoW Forever. Main hand, off hand and ranged timers now follow actual weapon use. Empty slots, shields and inactive weapons leave no idle bars. Preview samples are available without attacking.
+- Pin up to six spells from **Cooldowns** to a strip that disappears when idle. Enable a ready interrupt icon on the current target, optional party dispel markers and ordered filters for readable nameplate effects.
+- Review encounters in **Combat History**, compare sessions in **Statistics** and use **Performance Monitoring** to investigate expensive module activity.
+
+- Raid roster updates reuse existing frame positions when the layout size stays the same. Swing timers cache weapon types and skip inactive bars. Changes to spell usability no longer rebuild the cooldown list.
+
+## Talent and gear updates
+
+- Refreshed all 76 **Icy Veins** builds. Protection Warrior leveling now ends with Piercing Howl. The raid allocation also changed. Personal builds from 1.0.28 remain compatible.
+- **Gear Planner** now covers 3,543 items (+1,148) and 6,064 source links through WoW Forever build 1.60.1.71619. It keeps six recommendations per slot and builds source labels only when needed. Item stats still come from the game.
+
+## Everyday tools
+
+- Explore the updated **Control Center**, Quick Links, **Gear Advisor** equipment checks and rating comparisons, and **Loot Feed** run summaries.
+- Plan quest routes and optionally share objective counts with other opted-in party members outside combat. Check stack vendor prices in Bags and limit buff reminders to groups or raids.
+- Plan guild events, attendance and preparation. Community themes, a module translation catalog and the versioned plugin API are also available.
+
 # 1.0.28 - 2026-12-21
 
 - Replaced the 11 legacy visual themes with 4 bespoke transparent-alpha RGBA themes (**Celestial Titan** [default], **Void Forge**, **Emerald Dream**, and **Die-Hard Minimalist**) while keeping **Legacy** as a fallback option, with flush single-border 9-slice framing, centered top crests on major windows, matching round minimap rings with compass markers, repacked menu icon palettes, and automatic migration for saved profiles using retired theme names.

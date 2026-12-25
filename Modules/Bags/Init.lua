@@ -18,7 +18,7 @@ function B:NormalizeSettings()
         self.categories[i] = name; used[name:lower()] = true
         if self.categoryNames and self.categoryNames[name] then used[self.categoryNames[name]:lower()] = true end
     end
-    for _, name in ipairs({ "Recent", "Recent Items", "Free Slots", "OneBag", "MultiBag" }) do used[name:lower()] = true end
+    for _, name in ipairs({ "Recent", FS.L.M_BAGS_RECENT_ITEMS, "Free Slots", "OneBag", "MultiBag" }) do used[name:lower()] = true end
     for i, name in ipairs(self.baseAssignable) do self.assignable[i] = name end
     local custom = {}
     if type(db.customCategories) == "table" then
@@ -85,7 +85,7 @@ function B:Initialize()
 end
 function B:ToggleWindow()
     if InCombatLockdown() then return end
-    if not FS:IsModuleEnabled("Bags") then FS:Print("Bags is disabled. Enable it in /fs."); return end
+    if not FS:IsModuleEnabled("Bags") then FS:Print(FS.L.M_BAGS_BAGS_IS_DISABLED_ENABLE_IT_IN); return end
     local frame = self:CreateWindow()
     if frame:IsShown() then frame:Hide() else self:ShowWindow() end
 end

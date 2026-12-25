@@ -16,35 +16,35 @@ function C:SelectedItem(host)
     return FS.modules.Bags.selected
 end
 function C:ItemEntries(host,item)
-    return {entry('Add to checklist','Bags',function() C:ItemChecklist(host,item) end),
-        entry('Set shopping goal','AuctionHouse',function() C:ItemShopping(host,item) end),
-        entry('Track gear goal','GearAdvisor',function() C:ItemWishlist(host,item) end),
-        entry('Never sell this item','Vendor',function()
-            local id=C:ItemID(item); if not id then return message('Select an item first.') end
-            FS.modules.Vendor:KeepItem(id); message('Item protected from junk selling.')
+    return {entry(FS.L.M_CONTEXTACTIONS_ADD_TO_CHECKLIST,'Bags',function() C:ItemChecklist(host,item) end),
+        entry(FS.L.M_CONTEXTACTIONS_SET_SHOPPING_GOAL,'AuctionHouse',function() C:ItemShopping(host,item) end),
+        entry(FS.L.M_CONTEXTACTIONS_TRACK_GEAR_GOAL,'GearAdvisor',function() C:ItemWishlist(host,item) end),
+        entry(FS.L.M_CONTEXTACTIONS_NEVER_SELL_THIS_ITEM,'Vendor',function()
+            local id=C:ItemID(item); if not id then return message(FS.L.M_CONTEXTACTIONS_SELECT_AN_ITEM_FIRST) end
+            FS.modules.Vendor:KeepItem(id); message(FS.L.M_CONTEXTACTIONS_ITEM_PROTECTED_FROM_JUNK_SELLING)
         end)}
 end
 function C:ItemChecklist(host,item)
     local id=self:ItemID(item)
-    if not id then return message('Select an item first.') end
-    E:Form('Add item '..id..' to a checklist',{{label='Checklist',value='Shopping',limit=32},{label='Target quantity',value=1,limit=6}},function(name,count)
-        if not E:Checklist(name,id,tonumber(count)) then return false,'Enter a checklist name and a quantity from 1 to 100000.' end
+    if not id then return message(FS.L.M_CONTEXTACTIONS_SELECT_AN_ITEM_FIRST) end
+    E:Form(FS.L.M_CONTEXTACTIONS_ADD_ITEM..id..FS.L.M_CONTEXTACTIONS_TO_A_CHECKLIST,{{label=FS.L.M_CONTEXTACTIONS_CHECKLIST,value='Shopping',limit=32},{label=FS.L.M_CONTEXTACTIONS_TARGET_QUANTITY,value=1,limit=6}},function(name,count)
+        if not E:Checklist(name,id,tonumber(count)) then return false,FS.L.M_CONTEXTACTIONS_ENTER_A_CHECKLIST_NAME_AND_A end
         return true
-    end,'Save goal',function() C:Open(host,'Workbench','Item checklists') end)
+    end,FS.L.M_CONTEXTACTIONS_SAVE_GOAL,function() C:Open(host,'Workbench','Item checklists') end)
 end
 function C:ItemShopping(host,item)
     local id=self:ItemID(item)
-    if not id then return message('Select an item first.') end
-    if not FS:IsModuleEnabled('AuctionHouse') then return message('Enable Auction House to use its shopping list.') end
-    E:Form('Shopping goal for item '..id,{{label='Target quantity',value=FS.db.auctionHouse.shopping[id] or 1,limit=6}},function(count)
+    if not id then return message(FS.L.M_CONTEXTACTIONS_SELECT_AN_ITEM_FIRST) end
+    if not FS:IsModuleEnabled('AuctionHouse') then return message(FS.L.M_CONTEXTACTIONS_ENABLE_AUCTION_HOUSE_TO_USE_ITS) end
+    E:Form(FS.L.M_CONTEXTACTIONS_SHOPPING_GOAL_FOR_ITEM..id,{{label=FS.L.M_CONTEXTACTIONS_TARGET_QUANTITY,value=FS.db.auctionHouse.shopping[id] or 1,limit=6}},function(count)
         count=tonumber(count)
-        if not T:Number(count) or count<1 or count>100000 or count%1~=0 then return false,'Enter a whole quantity from 1 to 100000.' end
+        if not T:Number(count) or count<1 or count>100000 or count%1~=0 then return false,FS.L.M_CONTEXTACTIONS_ENTER_A_WHOLE_QUANTITY_FROM_1 end
         FS.db.auctionHouse.shopping[id]=count; return true
-    end,'Save goal',function() C:Shopping(host) end)
+    end,FS.L.M_CONTEXTACTIONS_SAVE_GOAL,function() C:Shopping(host) end)
 end
 function C:ItemWishlist(host,item)
     local id=self:ItemID(item)
-    if not id then return message('Select an item first.') end
+    if not id then return message(FS.L.M_CONTEXTACTIONS_SELECT_AN_ITEM_FIRST) end
     self:Open(host,'Workbench','Gear Wishlist')
     self:Run(host,function() W:WishlistForm(nil,nil,id) end)
 end
@@ -60,12 +60,12 @@ end
 function C:BagEntries(host)
     local item=self:SelectedItem(host); local id=self:ItemID(item)
     local list={view('Item checklists','Item checklists','Bags'),view('Alt Tracker','Alt Tracker'),
-        entry('Auction shopping list','AuctionHouse',function() C:Shopping(host) end),
+        entry(FS.L.M_CONTEXTACTIONS_AUCTION_SHOPPING_LIST,'AuctionHouse',function() C:Shopping(host) end),
         view('Loot session','Loot session','Loot')}
     if id then
-        list[#list+1]=entry('Selected item: add to checklist','Bags',function() C:ItemChecklist(host,item) end)
-        list[#list+1]=entry('Selected item: set shopping goal','AuctionHouse',function() C:ItemShopping(host,item) end)
-        list[#list+1]=entry('Selected item: track gear goal','GearAdvisor',function() C:ItemWishlist(host,item) end)
+        list[#list+1]=entry(FS.L.M_CONTEXTACTIONS_SELECTED_ITEM_ADD_TO_CHECKLIST,'Bags',function() C:ItemChecklist(host,item) end)
+        list[#list+1]=entry(FS.L.M_CONTEXTACTIONS_SELECTED_ITEM_SET_SHOPPING_GOAL,'AuctionHouse',function() C:ItemShopping(host,item) end)
+        list[#list+1]=entry(FS.L.M_CONTEXTACTIONS_SELECTED_ITEM_TRACK_GEAR_GOAL,'GearAdvisor',function() C:ItemWishlist(host,item) end)
     end
     return list
 end
@@ -94,14 +94,14 @@ function C:Profession(host,which,materials)
 end
 function C:ProfessionEntries(host)
     return {
-        entry('Selected recipe: materials','Professions',function() C:Profession(host,1,true) end),
-        entry('Skill-ups','Professions',function() C:Profession(host,2) end),
-        entry('Crafting costs and market','Professions',function() C:Profession(host,3) end),
-        entry('Recipe book and sources','Professions',function() C:Profession(host,4) end),
-        entry('Level routes','Professions',function() C:Profession(host,5) end),
-        view('Gathering recommendations','Profession recommendations','Professions'),
-        view('Trainer information','Trainer preview','Professions'),
-        entry('Auction shopping list','AuctionHouse',function() C:Shopping(host) end),
+        entry(FS.L.M_CONTEXTACTIONS_SELECTED_RECIPE_MATERIALS,'Professions',function() C:Profession(host,1,true) end),
+        entry(FS.L.M_CONTEXTACTIONS_SKILL_UPS,'Professions',function() C:Profession(host,2) end),
+        entry(FS.L.M_CONTEXTACTIONS_CRAFTING_COSTS_AND_MARKET,'Professions',function() C:Profession(host,3) end),
+        entry(FS.L.M_CONTEXTACTIONS_RECIPE_BOOK_AND_SOURCES,'Professions',function() C:Profession(host,4) end),
+        entry(FS.L.M_CONTEXTACTIONS_LEVEL_ROUTES,'Professions',function() C:Profession(host,5) end),
+        view(FS.L.M_CONTEXTACTIONS_GATHERING_RECOMMENDATIONS,'Profession recommendations','Professions'),
+        view(FS.L.M_CONTEXTACTIONS_TRAINER_INFORMATION,'Trainer preview','Professions'),
+        entry(FS.L.M_CONTEXTACTIONS_AUCTION_SHOPPING_LIST,'AuctionHouse',function() C:Shopping(host) end),
     }
 end
 function C:SelectedPlayer(kind,host)
@@ -122,7 +122,7 @@ function C:SelectedPlayer(kind,host)
 end
 function C:PlayerAction(kind,invite)
     local name=self:SelectedPlayer(kind)
-    if not name then return message('Select a player in the roster or recent-groups list first.') end
+    if not name then return message(FS.L.M_CONTEXTACTIONS_SELECT_A_PLAYER_IN_THE_ROSTER) end
     if invite then T:Call(C_PartyInfo and C_PartyInfo.InviteUnit or InviteUnit,name)
     else T:Call(ChatFrame_SendTell,name) end
 end
@@ -134,47 +134,49 @@ function C:GuildNotes(host)
 end
 function C:GuildEntries(host)
     local name=self:SelectedPlayer('Guild',host)
-    local suffix=name and (' '..name) or ' selected member'
-    return {entry('Private notes and favorites','Guild',function() C:GuildNotes(host) end),tool('Search guild roster','Guild'),
-        entry('Whisper'..suffix,'Guild',function() C:PlayerAction('Guild') end),
-        entry('Invite'..suffix,'Guild',function() C:PlayerAction('Guild',true) end)}
+    local suffix=name and (' '..name) or FS.L.M_CONTEXTACTIONS_SELECTED_MEMBER
+    return {entry(FS.L.M_CONTEXTACTIONS_PRIVATE_NOTES_AND_FAVORITES,'Guild',function() C:GuildNotes(host) end),tool(FS.L.M_CONTEXTACTIONS_SEARCH_GUILD_ROSTER,'Guild'),
+        entry(FS.L.M_CONTEXTACTIONS_WHISPER..suffix,'Guild',function() C:PlayerAction('Guild') end),
+        entry(FS.L.M_CONTEXTACTIONS_INVITE..suffix,'Guild',function() C:PlayerAction('Guild',true) end),
+        view('Guild Tools','Guild Tools','Guild'),
+        entry(FS.L.M_CONTEXTACTIONS_GUILD_PROFILES,'Guild',function() FS.Community:ShowGuild() end)}
 end
 function C:SocialEntries()
-    return {tool('Search friends','Social'),view('Recent groups','Recent groups','Social'),
-        entry('Whisper selected player','Social',function() C:PlayerAction('Social') end),
-        entry('Invite selected player','Social',function() C:PlayerAction('Social',true) end)}
+    return {tool(FS.L.M_CONTEXTACTIONS_SEARCH_FRIENDS,'Social'),view('Recent groups','Recent groups','Social'),
+        entry(FS.L.M_CONTEXTACTIONS_WHISPER_SELECTED_PLAYER,'Social',function() C:PlayerAction('Social') end),
+        entry(FS.L.M_CONTEXTACTIONS_INVITE_SELECTED_PLAYER,'Social',function() C:PlayerAction('Social',true) end)}
 end
 function C:ChatEntries(host)
-    return {view('Chat history','Chat history','Chat'),view('Highlight keywords','Chat keywords','Chat'),
-        entry('Add a keyword','Chat',function()
-            E:Form('Highlight a word in chat',{{label='Keyword',limit=64}},function(word)
-                return E:AddKeyword(word),'Enter a new keyword with 2 to 64 characters.'
-            end,'Add keyword',function() C:Open(host,'Workbench','Chat keywords') end)
-        end),entry('Chat settings','Chat',function() FS:ConfigureModule('Chat') end)}
+    return {view('Chat history','Chat history','Chat'),view(FS.L.M_CONTEXTACTIONS_HIGHLIGHT_KEYWORDS,'Chat keywords','Chat'),
+        entry(FS.L.M_CONTEXTACTIONS_ADD_A_KEYWORD,'Chat',function()
+            E:Form(FS.L.M_CONTEXTACTIONS_HIGHLIGHT_A_WORD_IN_CHAT,{{label=FS.L.M_CONTEXTACTIONS_KEYWORD,limit=64}},function(word)
+                return E:AddKeyword(word),FS.L.M_CONTEXTACTIONS_ENTER_A_NEW_KEYWORD_WITH_2
+            end,FS.L.M_CONTEXTACTIONS_ADD_KEYWORD,function() C:Open(host,'Workbench','Chat keywords') end)
+        end),entry(FS.L.M_CONTEXTACTIONS_CHAT_SETTINGS,'Chat',function() FS:ConfigureModule('Chat') end)}
 end
 function C:SpellEntries(host)
     local id=self.spellHost==host and self.spellID
     local name=id and (T:Call(C_Spell and C_Spell.GetSpellName,id) or T:Call(GetSpellInfo,id))
-    local list={tool('Tracked cooldowns','Cooldowns'),tool('Buff reminders','Buffs')}
+    local list={tool(FS.L.M_CONTEXTACTIONS_TRACKED_COOLDOWNS,'Cooldowns'),tool(FS.L.M_CONTEXTACTIONS_BUFF_REMINDERS,'Buffs')}
     if T:Number(id) then
-        list[#list+1]=entry('Track cooldown: '..(name or id),'Cooldowns',function()
+        list[#list+1]=entry(FS.L.M_CONTEXTACTIONS_TRACK_COOLDOWN..(name or id),'Cooldowns',function()
             FS.modules.Cooldowns:Data().spells[id]='General'; C:Open(host,'Cooldowns')
         end)
-        list[#list+1]=entry('Buff reminder: '..(name or id),'Buffs',function()
+        list[#list+1]=entry(FS.L.M_CONTEXTACTIONS_BUFF_REMINDER..(name or id),'Buffs',function()
             FS.modules.Buffs:Data().reminders[id]=true; FS.modules.Buffs:UpdateReminder(); C:Open(host,'Buffs')
         end)
-    else list[#list+1]={label='Hover a spell, then open this menu',enabled=false} end
-    list[#list+1]=entry('Quick keybind mode','Bindings',function() FS.modules.Bindings:OpenQuickBindings() end)
+    else list[#list+1]={label=FS.L.M_CONTEXTACTIONS_HOVER_A_SPELL_THEN_OPEN_THIS,enabled=false} end
+    list[#list+1]=entry(FS.L.M_CONTEXTACTIONS_QUICK_KEYBIND_MODE,'Bindings',function() FS.modules.Bindings:OpenQuickBindings() end)
     return list
 end
 function C:MapEntries(host)
     return {view('Route Library','Route Library','Map'),view('Waypoint queue','Waypoint queue','Map'),
-        tool('Saved locations and lockouts','Map'),view('Gathering runs','Gathering runs','Map'),
-        view('Rare sightings','Rare sightings','Map'),entry('Stop navigation','Map',function() FS.modules.Map:ClearNavigation() end)}
+        tool(FS.L.M_CONTEXTACTIONS_SAVED_LOCATIONS_AND_LOCKOUTS,'Map'),view('Gathering runs','Gathering runs','Map'),
+        view('Rare sightings','Rare sightings','Map'),entry(FS.L.M_CONTEXTACTIONS_STOP_NAVIGATION,'Map',function() FS.modules.Map:ClearNavigation() end)}
 end
 function C:JournalEntries()
     local instance=W.journalInstance
-    return {view('Dungeon & Raid Journal','Dungeon & Raid Journal'),entry('Dungeon preparation','Workbench',function(host)
+    return {view('Dungeon & Raid Journal','Dungeon & Raid Journal'),entry(FS.L.M_CONTEXTACTIONS_DUNGEON_PREPARATION,'Workbench',function(host)
         if instance then
             local name=instance.name:sub(1,32); local targets=E:PreparationTargets(name)
             if not E:Data().preparation[name] then
@@ -184,8 +186,8 @@ function C:JournalEntries()
             W.prepActivity=name
         end
         C:Open(host,'Workbench','Dungeon preparation')
-    end),entry('Run Notes','Workbench',function(host) C:Run(host,function() W:Choose('Run Notes',instance) end) end),
-        view('Gear Wishlist','Gear Wishlist','GearAdvisor'),tool('Saved lockouts','Map')}
+    end),entry(FS.L.M_CONTEXTACTIONS_RUN_NOTES,'Workbench',function(host) C:Run(host,function() W:Choose('Run Notes',instance) end) end),
+        view('Gear Wishlist','Gear Wishlist','GearAdvisor'),tool(FS.L.M_CONTEXTACTIONS_SAVED_LOCKOUTS,'Map')}
 end
 local function headerTools(button,host) button:SetPoint('TOPLEFT',host,'TOPLEFT',48,-4) end
 local function mailTools(button,host)
@@ -216,37 +218,37 @@ local function trainerTools(button,host)
     return placed
 end
 local function native(name,owner,entries,extra)
-    local labels={Professions='Crafting tools',Guild='Member tools',Social='Player tools',Mail='Mail tools',Loot='Loot tools',Quests='Quest tools'}
+    local labels={Professions=FS.L.M_CONTEXTACTIONS_CRAFTING_TOOLS,Guild=FS.L.M_CONTEXTACTIONS_MEMBER_TOOLS,Social=FS.L.M_CONTEXTACTIONS_PLAYER_TOOLS,Mail=FS.L.M_CONTEXTACTIONS_MAIL_TOOLS,Loot=FS.L.M_CONTEXTACTIONS_LOOT_TOOLS,Quests=FS.L.M_CONTEXTACTIONS_QUEST_TOOLS}
     local spec={name=name,owner=owner,entries=entries,label=labels[owner]}
     for key,value in pairs(extra or {}) do spec[key]=value end
     return spec
 end
 C.nativeSpecs={
     native('CharacterFrame',nil,function(host)
-        return {tool('Gear Advisor','GearAdvisor'),entry('Gear Planner','GearAdvisor',function() C:Gear(host) end),
+        return {tool('Gear Advisor','GearAdvisor'),entry(FS.L.M_CONTEXTACTIONS_GEAR_PLANNER,'GearAdvisor',function() C:Gear(host) end),
             view('Gear Wishlist','Gear Wishlist','GearAdvisor'),view('Alt Tracker','Alt Tracker'),
-            entry('Character Overview','Character',function() FS.Beginner:ShowCharacterOverview() end)}
-    end,{visual=function(host) return FS:IsModuleEnabled('Character') and FS.modules.Character.root or host end,label='Character tools',y=-12}),
+            entry(FS.L.M_CONTEXTACTIONS_CHARACTER_OVERVIEW,'Character',function() FS.Beginner:ShowCharacterOverview() end)}
+    end,{visual=function(host) return FS:IsModuleEnabled('Character') and FS.modules.Character.root or host end,label=FS.L.M_CONTEXTACTIONS_CHARACTER_TOOLS,y=-12}),
     native('MerchantFrame','Vendor',function()
-        return {tool('Review junk and item rules','Vendor'),view('Buyback','Buyback','Vendor'),
-            entry('Repair gear','Vendor',function() FS.modules.Vendor:TryRepair(FS.modules.Vendor.repairConfirmation~=nil) end),
-            entry('Buy planned supplies','Vendor',function() FS.modules.Vendor:StartRestock() end)}
+        return {tool(FS.L.M_CONTEXTACTIONS_REVIEW_JUNK_AND_ITEM_RULES,'Vendor'),view('Buyback','Buyback','Vendor'),
+            entry(FS.L.M_CONTEXTACTIONS_REPAIR_GEAR,'Vendor',function() FS.modules.Vendor:TryRepair(FS.modules.Vendor.repairConfirmation~=nil) end),
+            entry(FS.L.M_CONTEXTACTIONS_BUY_PLANNED_SUPPLIES,'Vendor',function() FS.modules.Vendor:StartRestock() end)}
     end,{detached=true,place=vendorTools}),
     native('ProfessionsFrame','Professions',function(host) return C:ProfessionEntries(host) end),
     native('TradeSkillFrame','Professions',function(host) return C:ProfessionEntries(host) end),
     native('CraftFrame','Professions',function(host) return C:ProfessionEntries(host) end),
-    native('AuctionHouseFrame','AuctionHouse',function(host) return {entry('Shopping list','AuctionHouse',function() C:Shopping(host) end),
-        tool('Recorded prices','AuctionHouse',nil,function(m) m.contextShoppingOnly=nil end),entry('Scan all','AuctionHouse',function() FS.modules.AuctionHouse:StartFullScan() end)} end,{x=-184,y=-2,label='Shopping tools'}),
-    native('AuctionFrame','AuctionHouse',function(host) return {entry('Shopping list','AuctionHouse',function() C:Shopping(host) end),tool('Recorded prices','AuctionHouse',nil,function(m) m.contextShoppingOnly=nil end)} end,{x=-184}),
-    native('MailFrame','Mail',function() return {tool('Read and collect mail','Mail'),entry('Collect all','Mail',function()
+    native('AuctionHouseFrame','AuctionHouse',function(host) return {entry(FS.L.M_CONTEXTACTIONS_SHOPPING_LIST,'AuctionHouse',function() C:Shopping(host) end),
+        tool(FS.L.M_CONTEXTACTIONS_RECORDED_PRICES,'AuctionHouse',nil,function(m) m.contextShoppingOnly=nil end),entry(FS.L.M_CONTEXTACTIONS_SCAN_ALL,'AuctionHouse',function() FS.modules.AuctionHouse:StartFullScan() end)} end,{x=-184,y=-2,label=FS.L.M_CONTEXTACTIONS_SHOPPING_TOOLS}),
+    native('AuctionFrame','AuctionHouse',function(host) return {entry(FS.L.M_CONTEXTACTIONS_SHOPPING_LIST,'AuctionHouse',function() C:Shopping(host) end),tool(FS.L.M_CONTEXTACTIONS_RECORDED_PRICES,'AuctionHouse',nil,function(m) m.contextShoppingOnly=nil end)} end,{x=-184}),
+    native('MailFrame','Mail',function() return {tool(FS.L.M_CONTEXTACTIONS_READ_AND_COLLECT_MAIL,'Mail'),entry(FS.L.M_CONTEXTACTIONS_COLLECT_ALL,'Mail',function()
         local mail=FS.modules.Mail; if mail.window then mail.window.search:SetText('') end; mail:Collect(true)
-    end),entry('Stop collection','Mail',function() FS.modules.Mail:Stop('Collection stopped.') end)} end,
+    end),entry(FS.L.M_CONTEXTACTIONS_STOP_COLLECTION,'Mail',function() FS.modules.Mail:Stop(FS.L.M_CONTEXTACTIONS_COLLECTION_STOPPED) end)} end,
     {place=mailTools,visual=function(host)
         if InboxFrame and InboxFrame:GetParent()==host then return InboxFrame end
         return host
     end}),
-    native('WorldMapFrame','Map',function(host) return C:MapEntries(host) end,{place=headerTools,label='Map tools'}),
-    native('QuestLogFrame','Quests',function() return {tool('Quest objectives','Quests'),view('Waypoint queue','Waypoint queue','Map'),entry('Stop navigation','Map',function() FS.modules.Map:ClearNavigation() end)} end),
+    native('WorldMapFrame','Map',function(host) return C:MapEntries(host) end,{place=headerTools,label=FS.L.M_CONTEXTACTIONS_MAP_TOOLS}),
+    native('QuestLogFrame','Quests',function() return {tool(FS.L.M_CONTEXTACTIONS_QUEST_OBJECTIVES,'Quests'),view('Waypoint queue','Waypoint queue','Map'),entry(FS.L.M_CONTEXTACTIONS_STOP_NAVIGATION,'Map',function() FS.modules.Map:ClearNavigation() end)} end),
     native('CommunitiesFrame','Guild',function(host) return C:GuildEntries(host) end,{place=guildTools}),
     native('GuildFrame','Guild',function(host) return C:GuildEntries(host) end,{place=guildTools}),
     native('ContactsFrame','Social',function() return C:SocialEntries() end),
@@ -254,17 +256,17 @@ C.nativeSpecs={
     native('SpellBookFrame',nil,function(host) return C:SpellEntries(host) end,{place=headerTools}),
     native('PlayerSpellsFrame',nil,function(host) return C:SpellEntries(host) end,{place=headerTools}),
     native('EncounterJournal',nil,function() return C:JournalEntries() end),
-    native('LootFrame','Loot',function() return {view('Loot session','Loot session','Loot'),tool('Loot history and rolls','Loot'),
-        entry('Preview Loot Feed','LootFeed',function() FS.modules.LootFeed:Preview() end),
-        entry('Loot Feed settings','LootFeed',function() FS.Beginner:ShowModule('LootFeed') end)} end),
-    native('EditModeManagerFrame','ActionBars',function() return {entry('Quick keybind mode','Bindings',function() FS.modules.Bindings:OpenQuickBindings() end),entry('Action bar display','ActionBars',function() FS:ConfigureModule('ActionBars') end),view('Layout presets','Layout presets')} end),
-    native('DamageMeter','Combat',function() return {tool('Combat report','Combat'),view('Loot session','Loot session','Loot')} end,
-        {label='Report',width=70,place=function(button,host) button:SetPoint('BOTTOMRIGHT',host,'BOTTOMRIGHT',-8,6) end,
+    native('LootFrame','Loot',function() return {view('Loot session','Loot session','Loot'),tool(FS.L.M_CONTEXTACTIONS_LOOT_HISTORY_AND_ROLLS,'Loot'),
+        entry(FS.L.M_CONTEXTACTIONS_PREVIEW_LOOT_FEED,'LootFeed',function() FS.modules.LootFeed:Preview() end),
+        entry(FS.L.M_CONTEXTACTIONS_LOOT_FEED_SETTINGS,'LootFeed',function() FS.Beginner:ShowModule('LootFeed') end)} end),
+    native('EditModeManagerFrame','ActionBars',function() return {entry(FS.L.M_CONTEXTACTIONS_QUICK_KEYBIND_MODE,'Bindings',function() FS.modules.Bindings:OpenQuickBindings() end),entry(FS.L.M_CONTEXTACTIONS_ACTION_BAR_DISPLAY,'ActionBars',function() FS:ConfigureModule('ActionBars') end),view('Layout presets','Layout presets')} end),
+    native('DamageMeter','Combat',function() return {tool(FS.L.M_CONTEXTACTIONS_COMBAT_REPORT,'Combat'),view('Loot session','Loot session','Loot')} end,
+        {label=FS.L.M_CONTEXTACTIONS_REPORT,width=70,place=function(button,host) button:SetPoint('BOTTOMRIGHT',host,'BOTTOMRIGHT',-8,6) end,
         visible=function() for i=1,3 do local frame=_G['DamageMeterSessionWindow'..i]; if frame and frame:IsShown() then return false end end; return true end}),
-    native('ClassTrainerFrame',nil,function() return {view('Available training','Trainer preview')} end,
-        {label='Training tools',detached=true,place=trainerTools}),
-    native('TrainerFrame',nil,function() return {view('Available training','Trainer preview')} end,
-        {label='Training tools',detached=true,place=trainerTools}),
+    native('ClassTrainerFrame',nil,function() return {view(FS.L.M_CONTEXTACTIONS_AVAILABLE_TRAINING,'Trainer preview')} end,
+        {label=FS.L.M_CONTEXTACTIONS_TRAINING_TOOLS,detached=true,place=trainerTools}),
+    native('TrainerFrame',nil,function() return {view(FS.L.M_CONTEXTACTIONS_AVAILABLE_TRAINING,'Trainer preview')} end,
+        {label=FS.L.M_CONTEXTACTIONS_TRAINING_TOOLS,detached=true,place=trainerTools}),
 }
 function C:OwnEntries(name,host)
     if name=='Bags' or name=='Bank' then return self:BagEntries(host) end
@@ -276,6 +278,9 @@ function C:OwnEntries(name,host)
         local current=W:Data().view
         if current=='Dungeon & Raid Journal' or current=='Dungeon preparation' or current=='Run Notes' or current=='Gear Wishlist' then return self:JournalEntries() end
         if current=='Guild notes' then return self:GuildEntries(host) end
+        if current=='Guild Tools' then
+            return {tool(FS.L.M_CONTEXTACTIONS_SEARCH_GUILD_ROSTER,'Guild'),view(FS.L.M_CONTEXTACTIONS_PRIVATE_NOTES_AND_FAVORITES,'Guild notes','Guild')}
+        end
         if current=='Recent groups' then return self:SocialEntries() end
     end
     return {view('Gear Planner','Gear Planner','GearAdvisor'),view('Gear Wishlist','Gear Wishlist','GearAdvisor'),view('Alt Tracker','Alt Tracker')}
@@ -283,7 +288,7 @@ end
 function C:AttachOwn(name,module,frame)
     if not frame then return end
     self:Attach(frame,{owner=name,entries=function(host) return C:OwnEntries(name,host) end,
-        label='More tools',width=104,place=function(button)
+        label=FS.L.M_CONTEXTACTIONS_MORE_TOOLS,width=104,place=function(button)
             if name=='Bags' and frame.sidebar then
                 frame.fsContextLauncher=button; module:PlaceStorageTools(frame)
             elseif name=='Bank' then

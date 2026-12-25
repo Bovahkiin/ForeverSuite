@@ -1,26 +1,26 @@
 local _, FS = ...
 local B, V, W = FS.modules.Bags, FS.modules.Vendor, FS.Widgets
 local PAGE_SIZE = 132
-local categoryNames = { All = "All items", Favorites = "Favorites", Gear = "Equipment", Consumables = "Consumables", Materials = "Crafting", ["Quest Items"] = "Quest items", Junk = "Ready to sell", Other = "Other", Stock = "Shopping list" }
+local categoryNames = { All = FS.L.M_BAGS_ALL_ITEMS, Favorites = "Favorites", Gear = "Equipment", Consumables = "Consumables", Materials = "Crafting", ["Quest Items"] = FS.L.M_BAGS_QUEST_ITEMS, Junk = FS.L.M_BAGS_READY_TO_SELL, Other = "Other", Stock = FS.L.M_BAGS_SHOPPING_LIST }
 for _, name in ipairs(B.assignable) do if not categoryNames[name] then categoryNames[name] = name end end
-categoryNames.Recipes = "Recipes & books"; categoryNames.Enhancements = "Item upgrades"
-categoryNames.Professions = "Profession tools"
+categoryNames.Recipes = FS.L.M_BAGS_RECIPES_BOOKS; categoryNames.Enhancements = FS.L.M_BAGS_ITEM_UPGRADES
+categoryNames.Professions = FS.L.M_BAGS_PROFESSION_TOOLS
 B.categoryNames = categoryNames
 local hints = {
-    ["Organize"] = "Show all items in their automatic categories. New items are organized for you.",
-    ["Filter items"] = "Show one type of item, such as equipment or crafting materials.",
-    ["More options"] = "Change item order, show empty spaces, or view buyback and history.",
-    ["Settings"] = "Choose how your bag opens and how junk is highlighted.",
-    ["Sell as junk"] = "Allow this item to be sold as junk. Quest items, protected items and saved quantities stay safe.",
-    ["Never sell"] = "Protect every copy of this item from ForeverSuite sales.",
-    ["Reset item rules"] = "Remove this item's junk rule, Never sell protection and saved quantities.",
-    ["Use item"] = "Use or equip this item. You can also right-click it when away from a merchant.",
-    ["Sell item"] = "Sell this item without marking it as junk. Never sell protection and saved quantities still apply.",
-    ["More item options"] = "Choose a category or set how many copies to keep and buy from merchants.",
-    ["Sell junk"] = "Sell all items in Ready to sell. Never sell items and saved quantities stay in your bags.",
-    ["Repair gear"] = "Repair damaged equipment using your repair settings and spending limit.",
-    ["Buy supplies"] = "Buy missing items from this merchant using your shopping list and budget.",
-    ["Save quantities"] = "Always keep reserves copies from sale. Buy up to is your desired total, not an extra amount to buy.",
+    ["Organize"] = FS.L.M_BAGS_SHOW_ALL_ITEMS_IN_THEIR_AUTOMATIC,
+    ["Filter items"] = FS.L.M_BAGS_SHOW_ONE_TYPE_OF_ITEM_SUCH,
+    [FS.L.M_BAGS_MORE_OPTIONS] = FS.L.M_BAGS_CHANGE_ITEM_ORDER_SHOW_EMPTY_SPACES,
+    [FS.L.M_BAGS_SETTINGS] = FS.L.M_BAGS_CHOOSE_HOW_YOUR_BAG_OPENS_AND,
+    [FS.L.M_BAGS_SELL_AS_JUNK] = FS.L.M_BAGS_ALLOW_THIS_ITEM_TO_BE_SOLD,
+    [FS.L.M_BAGS_NEVER_SELL] = FS.L.M_BAGS_PROTECT_EVERY_COPY_OF_THIS_ITEM,
+    [FS.L.M_BAGS_RESET_ITEM_RULES] = FS.L.M_BAGS_REMOVE_THIS_ITEM_S_JUNK_RULE,
+    [FS.L.M_BAGS_USE_ITEM] = FS.L.M_BAGS_USE_OR_EQUIP_THIS_ITEM_YOU,
+    [FS.L.M_BAGS_SELL_ITEM_2] = FS.L.M_BAGS_SELL_THIS_ITEM_WITHOUT_MARKING_IT,
+    [FS.L.M_BAGS_MORE_ITEM_OPTIONS] = FS.L.M_BAGS_CHOOSE_A_CATEGORY_OR_SET_HOW,
+    [FS.L.M_BAGS_SELL_JUNK] = FS.L.M_BAGS_SELL_ALL_ITEMS_IN_READY_TO,
+    [FS.L.M_BAGS_REPAIR_GEAR] = FS.L.M_BAGS_REPAIR_DAMAGED_EQUIPMENT_USING_YOUR_REPAIR,
+    [FS.L.M_BAGS_BUY_SUPPLIES] = FS.L.M_BAGS_BUY_MISSING_ITEMS_FROM_THIS_MERCHANT,
+    [FS.L.M_BAGS_SAVE_QUANTITIES] = FS.L.M_BAGS_ALWAYS_KEEP_RESERVES_COPIES_FROM_SALE,
 }
 local function label(parent, text, x, y, width)
     local f = W:Label(parent, "ForeverSuiteFontSmall")
@@ -60,7 +60,7 @@ function B:CreateWindow()
     self.window = f
     f:HookScript("OnShow",function(frame) FS:CloseOtherWindows(frame) end)
     f:SetAttribute("_onstate-combat", "if newstate == 'combat' then self:Hide() end")
-    if RegisterStateDriver then RegisterStateDriver(f, "combat", "[combat] combat; peace") end
+    if RegisterStateDriver then RegisterStateDriver(f, "combat", FS.L.M_BAGS_COMBAT_COMBAT_PEACE) end
     f:SetSize(FS.db.bags.width, FS.db.bags.height)
     if FS.db.bags.x ~= 0 or FS.db.bags.y ~= 0 then f:SetPoint("CENTER", UIParent, "CENTER", FS.db.bags.x, FS.db.bags.y)
     else f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -30, 90) end
@@ -92,10 +92,10 @@ function B:CreateWindow()
             bank:CloseStorageSession()
         end
     end)
-    f.title = label(f, "Inventory", 0, 0, 300)
+    f.title = label(f, FS.L.M_BAGS_INVENTORY, 0, 0, 300)
     self:CreateStorageHeader(f,f.title,false)
     f.search = edit(f, 12, -43, 270)
-    f.search.placeholder = label(f.search, "Search items...", 8, -5, 250)
+    f.search.placeholder = label(f.search, FS.L.M_BAGS_SEARCH_ITEMS, 8, -5, 250)
     f.search.placeholder:SetTextColor(0.55, 0.65, 0.72)
     f.search:SetScript("OnTextChanged", function(box)
         self.search = box:GetText(); box.placeholder:SetShown(self.search == "" and not box:HasFocus())
@@ -104,32 +104,32 @@ function B:CreateWindow()
     end)
     f.search:SetScript("OnEditFocusGained", function(box) box.placeholder:Hide() end)
     f.search:SetScript("OnEditFocusLost", function(box) box.placeholder:SetShown(box:GetText() == "") end)
-    f.search.help = "Find an item by name, type or item ID."
-    f.organize = button(f, "Sort A-Z", 292, -42, 92, function()
+    f.search.help = FS.L.M_BAGS_FIND_AN_ITEM_BY_NAME_TYPE
+    f.organize = button(f, FS.L.M_BAGS_SORT_A_Z, 292, -42, 92, function()
         local db=FS.db.bags
         db.sort=db.sort=="name" and "category" or "name"
         self.page=1; self:Refresh()
     end)
-    f.organize.help="Change the displayed order without moving items between bag slots."
-    f.depositMaterials=button(f,"Deposit materials",0,0,124,function()
+    f.organize.help=FS.L.M_BAGS_CHANGE_THE_DISPLAYED_ORDER_WITHOUT_MOVING
+    f.depositMaterials=button(f,FS.L.M_BAGS_DEPOSIT_MATERIALS,0,0,124,function()
         local _,message=self:DepositMaterials(); self.status=message; self:Refresh()
     end)
-    f.depositMaterials.help="Move every crafting material from your bags into the open bank."
-    f.protectToggle=button(f,"Protect gear: On",0,0,124,function()
+    f.depositMaterials.help=FS.L.M_BAGS_MOVE_EVERY_CRAFTING_MATERIAL_FROM_YOUR
+    f.protectToggle=button(f,FS.L.M_BAGS_PROTECT_GEAR_ON,0,0,124,function()
         local db=FS.modules.Vendor:Settings(); db.protectRare=not db.protectRare
         FS.modules.Vendor:SettingsChanged()
-        self.status="Protect valuable gear is "..(FS.db.vendor.protectRare and "On" or "Off")..". Rare and higher items "..(FS.db.vendor.protectRare and "stay protected." or "can be sold.")
+        self.status=FS.L.M_BAGS_PROTECT_VALUABLE_GEAR_IS..(FS.db.vendor.protectRare and FS.L.WORD_ON or FS.L.WORD_OFF)..FS.L.M_BAGS_RARE_AND_HIGHER_ITEMS..(FS.db.vendor.protectRare and FS.L.M_BAGS_STAY_PROTECTED or FS.L.M_BAGS_CAN_BE_SOLD)
         self:Refresh()
     end)
-    f.protectToggle.help="Turn Protect valuable gear on or off. Off lets rare and higher items be sold as junk."
+    f.protectToggle.help=FS.L.M_BAGS_TURN_PROTECT_VALUABLE_GEAR_ON_OR
     f.layoutPicker=button(f,"",0,0,124,function(control) self:ChooseStorageLayout(f,control) end)
-    f.filter = button(f, "Filter", 378, -42, 76, function()
+    f.filter = button(f, FS.L.M_BAGS_FILTER, 378, -42, 76, function()
         self:RefreshStorageFilters(f)
         if f.storageMenu then f.storageMenu:Hide() end
         f.filterMenu:SetShown(not f.filterMenu:IsShown()); if f.options then f.options:Hide() end
     end)
     f.filter.help = hints["Filter items"]
-    f.more = button(f, "More options", 462, -42, 86, function()
+    f.more = button(f, FS.L.M_BAGS_MORE_OPTIONS, 462, -42, 86, function()
         if not f.options then self:CreateOptions() end
         if f.storageMenu then f.storageMenu:Hide() end
         f.options:SetShown(not f.options:IsShown()); f.filterMenu:Hide(); self:RefreshOptions()
@@ -150,7 +150,7 @@ function B:CreateWindow()
             self.page = 1; self:Refresh()
         end)
         header.caption:ClearAllPoints(); header.caption:SetPoint("LEFT", 8, 0); header.caption:SetWidth(516); header.caption:SetJustifyH("LEFT"); header.caption:SetTextColor(0.25, 0.82, 0.94)
-        header:SetHeight(20); header.help = "Click to collapse or expand this category."
+        header:SetHeight(20); header.help = FS.L.M_BAGS_CLICK_TO_COLLAPSE_OR_EXPAND_THIS
         f.headers[i] = header
     end
     f.cells = {}
@@ -166,7 +166,7 @@ function B:CreateWindow()
         cell.marker = label(cell, "", 2, -2, 34)
         cell.cooldown = CreateFrame("Cooldown", nil, cell, "CooldownFrameTemplate")
         cell.cooldown:SetAllPoints(cell.icon); cell.cooldown:EnableMouse(false); cell.cooldown:Hide()
-        cell.newLoot = label(cell, "NEW", 2, -12, 34); cell.newLoot:SetTextColor(0.25, 0.85, 1); cell.newLoot:Hide()
+        cell.newLoot = label(cell, FS.L.M_BAGS_NEW, 2, -12, 34); cell.newLoot:SetTextColor(0.25, 0.85, 1); cell.newLoot:Hide()
         cell:SetScript("PreClick", function(c) self:BindItemUse(c, c.row, "2") end)
         cell:HookScript("OnClick", function(c, mouse, down)
             if down or InCombatLockdown() then return end
@@ -191,16 +191,17 @@ function B:CreateWindow()
             if wasNew then self:ReviewNewItem(row); c.newLoot:Hide() end
             GameTooltip:SetOwner(c, "ANCHOR_RIGHT")
             if row.link then GameTooltip:SetHyperlink(row.link) else GameTooltip:AddLine(row.name) end
-            if wasNew then GameTooltip:AddLine("New item", 0.25, 0.85, 1) end
-            if row.id and FS.db.bags.favorites[row.id] then GameTooltip:AddLine("Favorite", 0.25, 0.82, 0.94) end
-            if row.id and V:Settings().alwaysKeep[row.id] then GameTooltip:AddLine("Always Keep", 0.3, 0.8, 1)
+            FS.modules.QoL:StackPrices(GameTooltip,row)
+            if wasNew then GameTooltip:AddLine(FS.L.M_BAGS_NEW_ITEM, 0.25, 0.85, 1) end
+            if row.id and FS.db.bags.favorites[row.id] then GameTooltip:AddLine(FS.L.M_BAGS_FAVORITE, 0.25, 0.82, 0.94) end
+            if row.id and V:Settings().alwaysKeep[row.id] then GameTooltip:AddLine(FS.L.M_BAGS_ALWAYS_KEEP_2, 0.3, 0.8, 1)
             elseif row.reason then GameTooltip:AddLine(row.reason, 1, 0.85, 0.3) end
             local okProtect,protection=pcall(V.Protection,V,row)
-            if okProtect and protection and protection~="" then GameTooltip:AddLine("Protected: "..protection, 0.6, 0.9, 0.6) end
-            if row.stock then GameTooltip:AddLine("Held " .. row.count .. " | Reserved " .. row.reserve .. " | Missing " .. row.missing) end
+            if okProtect and protection and protection~="" then GameTooltip:AddLine(FS.L.M_BAGS_PROTECTED..protection, 0.6, 0.9, 0.6) end
+            if row.stock then GameTooltip:AddLine(FS.L.M_BAGS_HELD .. row.count .. FS.L.M_BAGS_RESERVED .. row.reserve .. FS.L.M_BAGS_MISSING .. row.missing) end
             if not row.empty and not row.stock then
-                GameTooltip:AddLine("Click to inspect. Use Item options for actions.", 0.7, 0.85, 1)
-                GameTooltip:AddLine(MerchantFrame and MerchantFrame:IsShown() and "Right-click to sell the allowed amount." or "Right-click to use this item.", 1, 1, 1)
+                GameTooltip:AddLine(FS.L.M_BAGS_CLICK_TO_INSPECT_USE_ITEM_OPTIONS, 0.7, 0.85, 1)
+                GameTooltip:AddLine(MerchantFrame and MerchantFrame:IsShown() and FS.L.M_BAGS_RIGHT_CLICK_TO_SELL_THE_ALLOWED or FS.L.M_BAGS_RIGHT_CLICK_TO_USE_THIS_ITEM, 1, 1, 1)
             end
             GameTooltip:Show()
         end)
@@ -210,54 +211,54 @@ function B:CreateWindow()
     f.itemPanel = CreateFrame("Frame", nil, f, "BackdropTemplate")
     f.itemPanel:SetSize(320, 434)
     f.itemPanel:SetFrameLevel(f:GetFrameLevel() + 20); f.itemPanel:SetClampedToScreen(true); f.itemPanel:EnableMouse(true); self:StorageSkin(f.itemPanel, "panel")
-    label(f.itemPanel, "ITEM OPTIONS", 12, -14, 200)
-    button(f.itemPanel, "Close", 238, -8, 70, function() self.inspectOpen = false; self:Refresh() end)
+    label(f.itemPanel, FS.L.M_BAGS_ITEM_OPTIONS_2, 12, -14, 200)
+    button(f.itemPanel, FS.L.M_BAGS_CLOSE, 238, -8, 70, function() self.inspectOpen = false; self:Refresh() end)
     f.detail = label(f.itemPanel, "", 12, -44, 295); f.detail:SetHeight(95); f.detail:SetJustifyV("TOP")
     f.basic = {}
-    f.basic[1] = button(f.itemPanel, "Sell as junk", 12, -150, 140, function() self:Mark("junk") end)
-    f.basic[2] = button(f.itemPanel, "Never sell", 167, -150, 140, function() self:Mark("keep") end)
-    f.use = button(f.itemPanel, "Use item", 12, -187, 295, nil, true)
+    f.basic[1] = button(f.itemPanel, FS.L.M_BAGS_SELL_AS_JUNK, 12, -150, 140, function() self:Mark("junk") end)
+    f.basic[2] = button(f.itemPanel, FS.L.M_BAGS_NEVER_SELL, 167, -150, 140, function() self:Mark("keep") end)
+    f.use = button(f.itemPanel, FS.L.M_BAGS_USE_ITEM, 12, -187, 295, nil, true)
     f.use:SetScript("PreClick", function(control) self:BindItemUse(control, self.selected, "1") end)
     f.use:HookScript("OnClick", function(_, mouse, down)
         if not down and mouse == "LeftButton" then self:EquipBagItem(self.selected) end
     end)
-    f.sell = button(f.itemPanel, "Sell item", 12, -187, 295, function() self:Action("sell") end)
-    f.itemMore = button(f.itemPanel, "More item options", 12, -224, 295, function() self.itemOptions = not self.itemOptions; self:Refresh() end)
+    f.sell = button(f.itemPanel, FS.L.M_BAGS_SELL_ITEM_2, 12, -187, 295, function() self:Action("sell") end)
+    f.itemMore = button(f.itemPanel, FS.L.M_BAGS_MORE_ITEM_OPTIONS, 12, -224, 295, function() self.itemOptions = not self.itemOptions; self:Refresh() end)
     f.advanced = {}
-    f.advanced[1] = button(f.itemPanel, "Reset item rules", 12, -263, 140, function() self:Mark("clear") end)
-    f.advanced[2] = button(f.itemPanel, "Move item", 167, -263, 140, function() self:Action("pickup") end)
-    f.advanced[3] = label(f.itemPanel, "Always keep", 12, -305, 140)
-    f.advanced[4] = label(f.itemPanel, "Buy up to", 167, -305, 140)
+    f.advanced[1] = button(f.itemPanel, FS.L.M_BAGS_RESET_ITEM_RULES, 12, -263, 140, function() self:Mark("clear") end)
+    f.advanced[2] = button(f.itemPanel, FS.L.M_BAGS_MOVE_ITEM, 167, -263, 140, function() self:Action("pickup") end)
+    f.advanced[3] = label(f.itemPanel, FS.L.M_BAGS_ALWAYS_KEEP, 12, -305, 140)
+    f.advanced[4] = label(f.itemPanel, FS.L.M_BAGS_BUY_UP_TO, 167, -305, 140)
     f.keep = edit(f.itemPanel, 17, -325, 130); f.keep:SetText("0")
     f.target = edit(f.itemPanel, 172, -325, 130); f.target:SetText("0")
     f.advanced[5], f.advanced[6] = f.keep, f.target
-    f.advanced[7] = button(f.itemPanel, "Save quantities", 12, -362, 295, function() self:SaveStock(f.keep:GetText(), f.target:GetText()) end)
+    f.advanced[7] = button(f.itemPanel, FS.L.M_BAGS_SAVE_QUANTITIES, 12, -362, 295, function() self:SaveStock(f.keep:GetText(), f.target:GetText()) end)
     f.assign = button(f.itemPanel, "", 12, -396, 295, function()
         local choices = { "Automatic" }; for _, name in ipairs(self.assignable) do choices[#choices + 1] = name end
         local id = self.selected and self.selected.id
         local current = id and FS.db.bags.categoryOverrides[id] or "Automatic"
         for i, name in ipairs(choices) do if name == current then self:AssignCategory(choices[i % #choices + 1]); break end end
     end)
-    f.assign.help = "Click to choose a category for every copy of this item. Automatic uses the item's type."
+    f.assign.help = FS.L.M_BAGS_CLICK_TO_CHOOSE_A_CATEGORY_FOR
     f.advanced[8] = f.assign
     f.favorite = button(f.itemPanel, "", 12, -434, 295, function() self:ToggleFavorite() end)
-    f.favorite.help = "Show every copy of this item in Favorites at the top of your inventory."
+    f.favorite.help = FS.L.M_BAGS_SHOW_EVERY_COPY_OF_THIS_ITEM
     f.itemPanel:Hide()
     f.noResults = label(f, "", 12, -120, 536)
     f.merchantButtons = {}
-    f.merchantButtons[1] = button(f, "Sell junk", 12, -150, 138, function() self:VendorAction("sell") end)
-    f.repair = button(f, "Repair gear", 158, -150, 138, function() self:VendorAction("repair") end)
+    f.merchantButtons[1] = button(f, FS.L.M_BAGS_SELL_JUNK, 12, -150, 138, function() self:VendorAction("sell") end)
+    f.repair = button(f, FS.L.M_BAGS_REPAIR_GEAR, 158, -150, 138, function() self:VendorAction("repair") end)
     f.merchantButtons[2] = f.repair
-    f.merchantButtons[3] = button(f, "Buy supplies", 304, -150, 138, function() self:VendorAction("restock") end)
-    f.stop = button(f, "Stop", 450, -150, 98, function() V:StopTransactions("Stopped from Bags."); self:Refresh() end)
+    f.merchantButtons[3] = button(f, FS.L.M_BAGS_BUY_SUPPLIES, 304, -150, 138, function() self:VendorAction("restock") end)
+    f.stop = button(f, FS.L.M_BAGS_STOP, 450, -150, 98, function() V:StopTransactions(FS.L.M_BAGS_STOPPED_FROM_BAGS); self:Refresh() end)
     f.vendorInfo = label(f, "", 12, -185, 536)
-    f.previous = button(f, "Previous", 12, -150, 100, function() self.page = math.max(1, self.page - 1); self:Refresh() end)
+    f.previous = button(f, FS.L.M_BAGS_PREVIOUS, 12, -150, 100, function() self.page = math.max(1, self.page - 1); self:Refresh() end)
     f.pages = label(f, "", 125, -155, 260)
-    f.next = button(f, "Next", 448, -150, 100, function() self.page = self.page + 1; self:Refresh() end)
+    f.next = button(f, FS.L.M_BAGS_NEXT, 448, -150, 100, function() self.page = self.page + 1; self:Refresh() end)
     f.summary = label(f, "", 12, -190, 310)
     f.money = label(f, "", 330, -190, 218); f.money:SetJustifyH("RIGHT")
     f.status = label(f, "", 12, -213, 536); f.status:SetHeight(32)
-    f.inspectItem = button(f, "Item options", 0, 0, 124, function() self.inspectOpen=not self.inspectOpen; self:Refresh() end)
+    f.inspectItem = button(f, FS.L.M_BAGS_ITEM_OPTIONS, 0, 0, 124, function() self.inspectOpen=not self.inspectOpen; self:Refresh() end)
     self:CreateStorageColumns(f,function() self.quantitySort=false; self.page=1; self:Refresh() end,
         function() self.quantitySort=true; self.page=1; self:Refresh() end)
     UISpecialFrames[#UISpecialFrames + 1] = "ForeverSuiteBagsWindow"
@@ -286,11 +287,11 @@ function B:Refresh(sharedPlan)
     local view = self:BuildView(sharedPlan); self.view = view
     local plan = view.plan
     f.noResults:SetShown(#view.rows == 0)
-    f.noResults:SetText(self.search ~= "" and "No items found. Try a different name." or FS.db.bags.category == "Stock"
-        and "No shopping goals yet. Select an item and open More item options to add one."
-        or FS.db.bags.category == "All" and "Your bags are empty." or "No items in this category.")
+    f.noResults:SetText(self.search ~= "" and FS.L.M_BAGS_NO_ITEMS_FOUND_TRY_A_DIFFERENT or FS.db.bags.category == "Stock"
+        and FS.L.M_BAGS_NO_SHOPPING_GOALS_YET_SELECT_AN
+        or FS.db.bags.category == "All" and FS.L.M_BAGS_YOUR_BAGS_ARE_EMPTY or FS.L.M_BAGS_NO_ITEMS_IN_THIS_CATEGORY)
     local merchant = V.merchantOpen and MerchantFrame and MerchantFrame:IsShown() and V:Settings().enabled
-    f.summary:SetText(view.free.." free slots  ·  "..(view.capacity-view.free).." / "..view.capacity.." used")
+    f.summary:SetText(view.free..FS.L.M_BAGS_FREE_SLOTS..(view.capacity-view.free).." / "..view.capacity..FS.L.M_BAGS_USED)
     f.filter:SetText(categoryNames[FS.db.bags.category] or FS.db.bags.category)
     self:RefreshSidebar(view)
     self:RefreshOptions()
@@ -315,7 +316,7 @@ function B:Refresh(sharedPlan)
         H:TextHeight(control.caption,navWidth-14,1)
     end
     place(f.previous,14,navY); place(f.next,width-navWidth-14,navY)
-    f.pages:SetText("Page " .. self.page .. " of " .. pages)
+    f.pages:SetText(FS.L.M_BAGS_PAGE_2 .. self.page .. " of " .. pages)
     local pageHeight=H:TextHeight(f.pages,width-2*(navWidth+23),1)
     place(f.pages,navWidth+23,navY+(f.previous:GetHeight()-pageHeight)/2)
     place(f.summary,14,footer+8); H:TextHeight(f.summary,width*.5-74,1)
@@ -359,7 +360,7 @@ function B:Refresh(sharedPlan)
     end
     f.noResults:ClearAllPoints(); f.noResults:SetPoint("TOPLEFT", contentX, -contentTop-30); f.noResults:SetWidth(contentWidth)
     if FS.db.bags.viewMode == "recent" and FS.db.bags.category == "All" then
-        f.noResults:SetShown(#self:RecentRows(view) == 0); f.noResults:SetText("Newly received items appear here for 10 minutes.")
+        f.noResults:SetShown(#self:RecentRows(view) == 0); f.noResults:SetText(FS.L.M_BAGS_NEWLY_RECEIVED_ITEMS_APPEAR_HERE_FOR)
     end
     f.pages:SetShown(pages > 1); f.previous:SetShown(pages > 1); f.next:SetShown(pages > 1)
     f.previous:SetEnabled(self.page>1); f.next:SetEnabled(self.page<pages)
@@ -384,10 +385,10 @@ function B:Refresh(sharedPlan)
             cell:Show()
         else V:ApplyGlow(cell, nil); cell:Hide() end
     end
-    f.repair:SetText(V.repairConfirmation and "Confirm Repair" or "Repair gear")
+    f.repair:SetText(V.repairConfirmation and FS.L.M_BAGS_CONFIRM_REPAIR or FS.L.WORD_REPAIR_GEAR)
     local restock = V:RestockPlan()
     local quote = V:RepairQuote()
-    f.vendorInfo:SetText(merchant and (V.status or self.status or ("Junk worth " .. V:Money(plan.value) .. " | Review before selling.")) or "")
+    f.vendorInfo:SetText(merchant and (V.status or self.status or (FS.L.M_BAGS_JUNK_WORTH .. V:Money(plan.value) .. FS.L.M_BAGS_REVIEW_BEFORE_SELLING)) or "")
     f.vendorInfo:SetShown(merchant)
     for _, control in ipairs(f.merchantButtons) do control:SetShown(merchant) end
     f.stop:SetShown(merchant and V.busy)
@@ -404,7 +405,7 @@ function B:Refresh(sharedPlan)
     f.inspectItem:SetEnabled(not not selected)
     self:BindItemUse(f.use, s, "1")
     f.favorite:SetShown(selected)
-    f.favorite:SetText(selected and FS.db.bags.favorites[s.id] and "Remove favorite" or "Add to Favorites")
+    f.favorite:SetText(selected and FS.db.bags.favorites[s.id] and FS.L.M_BAGS_REMOVE_FAVORITE or FS.L.M_BAGS_ADD_TO_FAVORITES)
     f.favorite:ClearAllPoints(); f.favorite:SetPoint("TOPLEFT", 12, selected and (self.itemOptions or s.stock) and -434 or -264)
     f.itemPanel:SetShown(not not (selected and self.inspectOpen))
     f.itemPanel:SetHeight(selected and (self.itemOptions or s.stock) and 470 or 302)
@@ -415,25 +416,25 @@ function B:Refresh(sharedPlan)
     local advanced = selected and (self.itemOptions or s.stock)
     for _, control in ipairs(f.advanced) do control:SetShown(advanced) end
     local assigned = s and s.id and FS.db.bags.categoryOverrides[s.id] or "Automatic"
-    f.assign:SetText("Category: " .. (categoryNames[assigned] or assigned))
+    f.assign:SetText(FS.L.M_BAGS_CATEGORY_2 .. (categoryNames[assigned] or assigned))
     if selected then
         local rule = V:Settings().rules[s.id]
         local held = plan.totals[s.id] or 0
         local planned = current and plan.bySlot[current.bag .. ":" .. current.slot]
-        local state = "Not marked for sale."
-        if V:Settings().alwaysKeep[s.id] then state = "Never sold by ForeverSuite."
-        elseif planned and planned.protection then state = "Protected: " .. planned.protection
-        elseif planned and planned.sellCount > 0 then state = "Can sell " .. planned.sellCount .. " from this stack."
-        elseif planned and planned.junk then state = "Kept for your saved quantity." end
+        local state = FS.L.M_BAGS_NOT_MARKED_FOR_SALE
+        if V:Settings().alwaysKeep[s.id] then state = FS.L.M_BAGS_NEVER_SOLD_BY_FOREVERSUITE
+        elseif planned and planned.protection then state = FS.L.M_BAGS_PROTECTED .. planned.protection
+        elseif planned and planned.sellCount > 0 then state = FS.L.M_BAGS_CAN_SELL .. planned.sellCount .. FS.L.M_BAGS_FROM_THIS_STACK
+        elseif planned and planned.junk then state = FS.L.M_BAGS_KEPT_FOR_YOUR_SAVED_QUANTITY end
         if merchant and current and not (planned and planned.protection) then
             local eligible=V:AvailableSale(current,true)
-            if eligible then state="Sell item: "..eligible.sellCount.." from this stack. No junk marking needed." end
+            if eligible then state=FS.L.M_BAGS_SELL_ITEM..eligible.sellCount..FS.L.M_BAGS_FROM_THIS_STACK_NO_JUNK_MARKING end
         end
-        f.detail:SetText(s.name .. "\nYou have " .. held .. " in your bags.\n\n" .. (s.stock and ("Buy " .. math.max(0, (rule and rule.target or 0) - held) .. " more to reach your shopping goal.") or self.status or (V.busy and V.status) or state))
-    else f.detail:SetText("Click an item to see what you can do.\n\nDrag items to move them.") end
-    local caption="Select an item to see its details"
+        f.detail:SetText(s.name .. FS.L.M_BAGS_NYOU_HAVE .. held .. FS.L.M_BAGS_IN_YOUR_BAGS_N_N .. (s.stock and (FS.L.M_BAGS_BUY .. math.max(0, (rule and rule.target or 0) - held) .. FS.L.M_BAGS_MORE_TO_REACH_YOUR_SHOPPING_GOAL) or self.status or (V.busy and V.status) or state))
+    else f.detail:SetText(FS.L.M_BAGS_CLICK_AN_ITEM_TO_SEE_WHAT) end
+    local caption=FS.L.M_BAGS_SELECT_AN_ITEM_TO_SEE_ITS
     if selected then
-        local kind=s.stock and "Shopping list" or self:Category(s)
+        local kind=s.stock and FS.L.M_BAGS_SHOPPING_LIST or self:Category(s)
         local location=s.bag and self:StorageBagName(s.bag) or "Inventory"
         caption=string.format("%s  ×%d  ·  %s  ·  %s",s.name,s.count or 1,categoryNames[kind] or kind,location)
     end
@@ -444,7 +445,7 @@ end
 function B:VendorAction(action)
     self.status = nil
     if not self:Guard() or not V:CanTransact() then
-        self.status = self.status or "Visit a merchant with an empty cursor first."; self:Refresh(); return
+        self.status = self.status or FS.L.M_BAGS_VISIT_A_MERCHANT_WITH_AN_EMPTY_2; self:Refresh(); return
     end
     self.status = nil
     if action == "sell" then V:ReviewSales()
@@ -460,38 +461,38 @@ function B:CreateSettings(host)
     f:SetSize(892, 420); f:SetPoint("TOPLEFT", 24, FS.settingsTop); f:SetFrameLevel(host:GetFrameLevel() + 30)
     f:EnableMouse(true); self:StorageSkin(f,"panel")
     f.title = label(f, "", 260, -20, 490)
-    f.back = button(f, host == FS.window and "Back to Control Center" or "Back to bags", 20, -12, 220, function() f:Hide() end)
+    f.back = button(f, host == FS.window and FS.L.M_BAGS_BACK_TO_CONTROL_CENTER or FS.L.M_BAGS_BACK_TO_BAGS, 20, -12, 220, function() f:Hide() end)
     f.description = label(f, "", 20, -55, 850)
-    f.highlightHeading = label(f, "Junk highlights", 20, -75, 850)
-    f.openingHeading = label(f, "Bag opening and display", 20, -210, 850)
+    f.highlightHeading = label(f, FS.L.M_BAGS_JUNK_HIGHLIGHTS, 20, -75, 850)
+    f.openingHeading = label(f, FS.L.M_BAGS_BAG_OPENING_AND_DISPLAY, 20, -210, 850)
     f.mode = button(f, "", 20, -105, 400, function()
         V:SetMode(({ manual = "auto", auto = "custom", custom = "manual" })[V:Settings().mode])
     end)
-    f.mode.help = "Manual: click Sell junk yourself. Auto gray junk: sell eligible gray items at merchants. Custom junk: also use your own junk rules."
-    f.modeHint = label(f, "Choose how junk is sold. Hover for an explanation of each mode.", 450, -112, 420)
+    f.mode.help = FS.L.M_BAGS_MANUAL_CLICK_SELL_JUNK_YOURSELF_AUTO
+    f.modeHint = label(f, FS.L.M_BAGS_CHOOSE_HOW_JUNK_IS_SOLD_HOVER, 450, -112, 420)
     f.source = button(f, "", 310, -55, 270, function()
         V:Settings().repairSource = ({ personal = "guild", guild = "guildFirst", guildFirst = "personal" })[V:Settings().repairSource]; V:SettingsChanged()
     end)
-    f.source.help = "Choose personal money, guild money only, or guild money with a personal fallback."
+    f.source.help = FS.L.M_BAGS_CHOOSE_PERSONAL_MONEY_GUILD_MONEY_ONLY
     f.color = button(f, "", 600, -55, 270, function()
         V:Settings().glow.color = ({ green = "gold", gold = "cyan", cyan = "green" })[V:Settings().glow.color]; V:SettingsChanged()
     end)
     f.toggles = {}
     local choices = {
-        { "includeGray", "Sell gray junk", "Gray-quality items are marked as junk when they are safe to sell." },
-        { "protectRare", "Protect valuable gear", "Rare and higher-quality items cannot be sold as junk." },
-        { "autoRepair", "Repair automatically", "Repair at merchants within your chosen spending limit." },
-        { "autoRestock", "Buy supplies automatically", "Buy missing shopping-list items within your budget." },
-        { "confirmRepair", "Confirm expensive repairs", "Ask before repairs that exceed your repair limit." },
-        { "report", "Show sale reports", "Show a short report after each merchant visit." },
-        { "showPanel", "Show Vendor window", "Open Vendor if Bags stays closed. Auto Junk runs quietly." },
-        { "glow.enabled", "Highlight junk", "Items that can be sold get a colored border." },
-        { "glow.pulse", "Animate the highlight", "Make the junk border pulse gently." },
-        { "bags.openAtMerchant", "Open bags at merchants", "Open your bags when you speak to a merchant, except in Auto Junk mode." },
-        { "bags.replaceNative", "Use ForeverSuite bags", "Your usual bag key opens the skinned bag with automatic categories." },
-        { "bags.showCooldowns", "Show item cooldowns", "Show remaining cooldowns on Hearthstone, potions and other usable items." },
-        { "bags.showNewLoot", "Mark new loot", "New items show NEW until you hover over them. Moving an item does not make it new." },
-        { "bags.showEmpty", "Show empty spaces", "Show unused bag spaces so you can drop items into them." },
+        { "includeGray", FS.L.M_BAGS_SELL_GRAY_JUNK, FS.L.M_BAGS_GRAY_QUALITY_ITEMS_ARE_MARKED_AS },
+        { "protectRare", FS.L.M_BAGS_PROTECT_VALUABLE_GEAR, FS.L.M_BAGS_RARE_AND_HIGHER_QUALITY_ITEMS_CANNOT },
+        { "autoRepair", FS.L.M_BAGS_REPAIR_AUTOMATICALLY, FS.L.M_BAGS_REPAIR_AT_MERCHANTS_WITHIN_YOUR_CHOSEN },
+        { "autoRestock", FS.L.M_BAGS_BUY_SUPPLIES_AUTOMATICALLY, FS.L.M_BAGS_BUY_MISSING_SHOPPING_LIST_ITEMS_WITHIN },
+        { "confirmRepair", FS.L.M_BAGS_CONFIRM_EXPENSIVE_REPAIRS, FS.L.M_BAGS_ASK_BEFORE_REPAIRS_THAT_EXCEED_YOUR },
+        { "report", FS.L.M_BAGS_SHOW_SALE_REPORTS, FS.L.M_BAGS_SHOW_A_SHORT_REPORT_AFTER_EACH },
+        { "showPanel", FS.L.M_BAGS_SHOW_VENDOR_WINDOW, FS.L.M_BAGS_OPEN_VENDOR_IF_BAGS_STAYS_CLOSED },
+        { "glow.enabled", FS.L.M_BAGS_HIGHLIGHT_JUNK, FS.L.M_BAGS_ITEMS_THAT_CAN_BE_SOLD_GET },
+        { "glow.pulse", FS.L.M_BAGS_ANIMATE_THE_HIGHLIGHT, FS.L.M_BAGS_MAKE_THE_JUNK_BORDER_PULSE_GENTLY },
+        { "bags.openAtMerchant", FS.L.M_BAGS_OPEN_BAGS_AT_MERCHANTS, FS.L.M_BAGS_OPEN_YOUR_BAGS_WHEN_YOU_SPEAK },
+        { "bags.replaceNative", FS.L.M_BAGS_USE_FOREVERSUITE_BAGS, FS.L.M_BAGS_YOUR_USUAL_BAG_KEY_OPENS_THE },
+        { "bags.showCooldowns", FS.L.M_BAGS_SHOW_ITEM_COOLDOWNS, FS.L.M_BAGS_SHOW_REMAINING_COOLDOWNS_ON_HEARTHSTONE_POTIONS },
+        { "bags.showNewLoot", FS.L.M_BAGS_MARK_NEW_LOOT, FS.L.M_BAGS_NEW_ITEMS_SHOW_NEW_UNTIL_YOU },
+        { "bags.showEmpty", FS.L.M_BAGS_SHOW_EMPTY_SPACES, FS.L.M_BAGS_SHOW_UNUSED_BAG_SPACES_SO_YOU },
     }
     for _, choice in ipairs(choices) do
         local key, title = choice[1], choice[2]
@@ -506,29 +507,29 @@ function B:CreateSettings(host)
         f.toggles[#f.toggles + 1] = { control = control, key = key, text = title, explanation = explanation }
     end
     f.fields, f.fieldLabels = {}, {}
-    for i, data in ipairs({ { "repairLimit", "Repair limit in gold (0 = no limit)" }, { "restockBudget", "Shopping budget in gold" }, { "moneyReserve", "Gold to keep in your pocket" } }) do
+    for i, data in ipairs({ { "repairLimit", FS.L.M_BAGS_REPAIR_LIMIT_IN_GOLD_0_NO }, { "restockBudget", FS.L.M_BAGS_SHOPPING_BUDGET_IN_GOLD }, { "moneyReserve", FS.L.M_BAGS_GOLD_TO_KEEP_IN_YOUR_POCKET } }) do
         local x = 20 + (i - 1) * 290
         f.fieldLabels[data[1]] = label(f, data[2], x, -255, 270)
         f.fields[data[1]] = edit(f, x, -278, 270)
     end
-    f.intensityLabel = label(f, "Highlight brightness (0.1 - 1)", 20, -255, 270)
+    f.intensityLabel = label(f, FS.L.M_BAGS_HIGHLIGHT_BRIGHTNESS_0_1_1, 20, -255, 270)
     f.intensity = edit(f, 20, -278, 270)
-    f.save = button(f, "Save advanced settings", 310, -335, 560, function()
+    f.save = button(f, FS.L.M_BAGS_SAVE_ADVANCED_SETTINGS, 310, -335, 560, function()
         local values = {}
         if f.module == "Vendor" then
             for key, box in pairs(f.fields) do
                 local amount = V:ValidNumber(tonumber(box:GetText()), 0, 1000000)
-                if not amount then f.feedback:SetText("Enter a gold amount from 0 to 1000000."); return end
+                if not amount then f.feedback:SetText(FS.L.M_BAGS_ENTER_A_GOLD_AMOUNT_FROM_0); return end
                 values[key] = math.floor(amount * 10000 + 0.5)
             end
         end
         local intensity = f.module == "Bags" and V:ValidNumber(tonumber(f.intensity:GetText()), 0.1, 1) or V:Settings().glow.intensity
-        if not intensity then f.feedback:SetText("Brightness must be between 0.1 and 1."); return end
+        if not intensity then f.feedback:SetText(FS.L.M_BAGS_BRIGHTNESS_MUST_BE_BETWEEN_0_1); return end
         for key, amount in pairs(values) do V:Settings()[key] = amount end
         V:Settings().glow.intensity = intensity; V:SettingsChanged()
-        f.feedback:SetText("Settings saved.")
+        f.feedback:SetText(FS.L.M_BAGS_SETTINGS_SAVED)
     end)
-    f.more = button(f, "Advanced settings", 20, -335, 270, function()
+    f.more = button(f, FS.L.M_BAGS_ADVANCED_SETTINGS, 20, -335, 270, function()
         f.advanced = not f.advanced; self:RefreshSettings(false, f)
     end)
     f.feedback = label(f, "", 20, -391, 850)
@@ -540,16 +541,16 @@ function B:RefreshSettings(force, panel)
     if not f or (not force and not f:IsShown()) then return end
     local db, advanced, vendor = V:Settings(), f.advanced, f.module == "Vendor"
     f:SetBackdropBorderColor(vendor and 0.75 or 0.12, vendor and 0.53 or 0.72, vendor and 0.2 or 0.86, 1)
-    f.title:SetText(vendor and "Vendor settings" or "Bag settings")
-    f.description:SetText(advanced and "Advanced options. Hover over a button for help." or vendor
-        and "Choose what you sell and whether to repair or buy supplies automatically."
-        or "Your items organize automatically. Choose how your bag looks and opens.")
+    f.title:SetText(vendor and FS.L.M_BAGS_VENDOR_SETTINGS or FS.L.M_BAGS_BAG_SETTINGS)
+    f.description:SetText(advanced and FS.L.M_BAGS_ADVANCED_OPTIONS_HOVER_OVER_A_BUTTON or vendor
+        and FS.L.M_BAGS_CHOOSE_WHAT_YOU_SELL_AND_WHETHER
+        or FS.L.M_BAGS_YOUR_ITEMS_ORGANIZE_AUTOMATICALLY_CHOOSE_HOW)
     f.description:SetShown(not advanced)
-    f.mode:SetText("Junk selling: " .. ({ manual = "Manual", auto = "Auto gray junk", custom = "Custom junk" })[db.mode])
+    f.mode:SetText(FS.L.M_BAGS_JUNK_SELLING .. ({ manual = "Manual", auto = FS.L.M_BAGS_AUTO_GRAY_JUNK, custom = FS.L.M_BAGS_CUSTOM_JUNK })[db.mode])
     f.mode:SetShown(vendor); f.mode:ClearAllPoints(); f.mode:SetPoint("TOPLEFT", 20, advanced and -55 or -105); f.mode:SetWidth(advanced and 270 or 400)
     f.modeHint:SetShown(vendor and not advanced)
-    f.source:SetText("Repair money: " .. ({ personal = "Personal", guild = "Guild only", guildFirst = "Guild first" })[db.repairSource]); f.source:SetShown(vendor and advanced)
-    f.color:SetText("Highlight color: " .. db.glow.color); f.color:SetShown(not vendor and advanced)
+    f.source:SetText(FS.L.M_BAGS_REPAIR_MONEY .. ({ personal = "Personal", guild = FS.L.M_BAGS_GUILD_ONLY, guildFirst = FS.L.M_BAGS_GUILD_FIRST })[db.repairSource]); f.source:SetShown(vendor and advanced)
+    f.color:SetText(FS.L.M_BAGS_HIGHLIGHT_COLOR .. db.glow.color); f.color:SetShown(not vendor and advanced)
     f.highlightHeading:SetShown(advanced and not vendor)
     f.openingHeading:SetShown(advanced and not vendor)
     if advanced and not vendor then
@@ -567,7 +568,7 @@ function B:RefreshSettings(force, panel)
         elseif string.sub(entry.key, 1, 5) == "bags." then value = FS.db.bags[string.sub(entry.key, 6)] end
         local show = advanced and (vendor ~= bagOption) or not advanced and basic[entry.key]
         entry.control:SetShown(show); entry.explanation:SetShown(show and not advanced)
-        entry.control:SetText(entry.text .. ": " .. (value and "On" or "Off"))
+        entry.control:SetText(entry.text .. ": " .. (value and FS.L.WORD_ON or FS.L.WORD_OFF))
         if show then
             index = index + 1
             local x = advanced and (20 + ((index - 1) % 3) * 290) or (20 + ((index - 1) % 2) * 430)
@@ -589,10 +590,10 @@ function B:RefreshSettings(force, panel)
     for key, box in pairs(f.fields) do box:SetShown(advanced and vendor); f.fieldLabels[key]:SetShown(advanced and vendor) end
     f.intensity:SetShown(advanced and not vendor); f.intensityLabel:SetShown(advanced and not vendor)
     f.save:SetShown(advanced)
-    f.more:SetText(advanced and "Back to simple settings" or "Advanced settings")
+    f.more:SetText(advanced and FS.L.M_BAGS_BACK_TO_SIMPLE_SETTINGS or FS.L.M_BAGS_ADVANCED_SETTINGS)
     if force then
         for key, box in pairs(f.fields) do box:SetText(tostring(db[key] / 10000)) end
-        f.intensity:SetText(tostring(db.glow.intensity)); f.feedback:SetText("Changes are saved automatically. Advanced text fields use the Save button.")
+        f.intensity:SetText(tostring(db.glow.intensity)); f.feedback:SetText(FS.L.M_BAGS_CHANGES_ARE_SAVED_AUTOMATICALLY_ADVANCED_TEXT)
     end
     if f.fsSettingsBound then FS:ThemeSettings(f,f.fsSettingsName) end
 end
@@ -604,23 +605,23 @@ function B:ShowTools()
         self.window.tools = f
         f:SetSize(536, 420); f:SetPoint("BOTTOMLEFT", self.window, "BOTTOMLEFT", 12, 34); f:SetClampedToScreen(true); f:SetFrameLevel(self.window:GetFrameLevel() + 30)
         f:EnableMouse(true); self:StorageSkin(f,"panel"); f.tab = "Buyback"; f.page = 1
-        label(f, "INVENTORY TOOLS", 12, -20, 320)
-        button(f, "Back to bags", 374, -12, 150, function() f:Hide() end)
-        button(f, "Buyback", 20, -50, 150, function() f.tab = "Buyback"; f.page = 1; self:RefreshTools() end)
-        button(f, "History", 180, -50, 150, function() f.tab = "History"; f.page = 1; self:RefreshTools() end)
+        label(f, FS.L.M_BAGS_INVENTORY_TOOLS, 12, -20, 320)
+        button(f, FS.L.M_BAGS_BACK_TO_BAGS, 374, -12, 150, function() f:Hide() end)
+        button(f, FS.L.M_BAGS_BUYBACK, 20, -50, 150, function() f.tab = "Buyback"; f.page = 1; self:RefreshTools() end)
+        button(f, FS.L.M_BAGS_HISTORY, 180, -50, 150, function() f.tab = "History"; f.page = 1; self:RefreshTools() end)
         f.rows = {}
         for i = 1, 7 do
             local row = { text = label(f, "", 12, -88 - (i - 1) * 41, 362) }
             row.text:SetHeight(38); row.text:SetJustifyV("TOP")
-            row.buy = button(f, "Buy Back", 384, -88 - (i - 1) * 41, 140, function()
+            row.buy = button(f, FS.L.M_BAGS_BUY_BACK, 384, -88 - (i - 1) * 41, 140, function()
                 if row.item and self:Guard() and V:CanTransact() then self.status = nil; V:BuyBack(row.item)
-                else self.status = "Visit a merchant to buy this item back."; self:Refresh() end
+                else self.status = FS.L.M_BAGS_VISIT_A_MERCHANT_TO_BUY_THIS; self:Refresh() end
             end)
             f.rows[i] = row
         end
-        button(f, "Previous", 20, -377, 150, function() f.page = math.max(1, f.page - 1); self:RefreshTools() end)
+        button(f, FS.L.M_BAGS_PREVIOUS, 20, -377, 150, function() f.page = math.max(1, f.page - 1); self:RefreshTools() end)
         f.pages = label(f, "", 184, -385, 185)
-        button(f, "Next", 374, -377, 150, function() f.page = f.page + 1; self:RefreshTools() end)
+        button(f, FS.L.M_BAGS_NEXT, 374, -377, 150, function() f.page = f.page + 1; self:RefreshTools() end)
     end
     if self.window.settings then self.window.settings:Hide() end
     f:Show(); self:RefreshTools()
@@ -630,7 +631,7 @@ function B:RefreshTools()
     if not f or not f:IsShown() then return end
     local entries = f.tab == "Buyback" and V:BuybackList() or V:Settings().history
     local pages = math.max(1, math.ceil(#entries / 7)); f.page = math.min(f.page, pages)
-    f.pages:SetText(f.tab .. " | Page " .. f.page .. " / " .. pages)
+    f.pages:SetText(f.tab .. FS.L.M_BAGS_PAGE .. f.page .. " / " .. pages)
     for i, row in ipairs(f.rows) do
         local entry = entries[(f.page - 1) * 7 + i]; row.item = nil
         row.buy:Hide()
@@ -641,7 +642,7 @@ function B:RefreshTools()
             else row.text:SetText(entry.date .. " | " .. entry.text) end
             row.text:Show()
         elseif i == 1 and #entries == 0 then
-            row.text:SetText(f.tab == "Buyback" and "No buyback items available. Visit a merchant after a sale." or "No completed visits yet."); row.text:Show()
+            row.text:SetText(f.tab == "Buyback" and FS.L.M_BAGS_NO_BUYBACK_ITEMS_AVAILABLE_VISIT_A or FS.L.M_BAGS_NO_COMPLETED_VISITS_YET); row.text:Show()
         else row.text:Hide() end
     end
 end
@@ -652,21 +653,21 @@ function B:CreateOptions()
     f.options = panel
     panel:SetSize(380, 486); panel:SetPoint("TOPRIGHT", f.more, "BOTTOMRIGHT", 0, -4); panel:SetClampedToScreen(true)
     panel:SetFrameLevel(f:GetFrameLevel() + 30); panel:EnableMouse(true); self:StorageSkin(panel, "panel")
-    label(panel, "More bag options", 20, -18, 340)
+    label(panel, FS.L.M_BAGS_MORE_BAG_OPTIONS, 20, -18, 340)
     f.sort = button(panel, "", 20, -50, 340, function()
         for i, value in ipairs(self.sorts) do if value == FS.db.bags.sort then FS.db.bags.sort = self.sorts[i % #self.sorts + 1]; break end end
         self.page = 1; self:Refresh()
     end)
-    f.sort.help = "Click to change the order inside each category. Items always stay grouped by type."
+    f.sort.help = FS.L.M_BAGS_CLICK_TO_CHANGE_THE_ORDER_INSIDE
     f.empty = button(panel, "", 20, -88, 340, function()
         FS.db.bags.showEmpty = not FS.db.bags.showEmpty; self.page = 1; self:Refresh()
     end)
-    f.empty.help = "Show empty spaces if you want to drag items to a specific place. Free space is always counted at the top."
-    button(panel, "Shopping list", 20, -126, 340, function()
+    f.empty.help = FS.L.M_BAGS_SHOW_EMPTY_SPACES_IF_YOU_WANT
+    button(panel, FS.L.M_BAGS_SHOPPING_LIST, 20, -126, 340, function()
         FS.db.bags.category = "Stock"; self.page = 1; self.selected = nil; panel:Hide(); self:Refresh()
-    end).help = "See saved supply goals and how many items you still need to buy."
-    button(panel, "Buyback & history", 20, -164, 340, function() panel:Hide(); self:ShowTools() end).help = "Buy back an item at a merchant or read your completed merchant visits."
-    button(panel, "Settings", 20, -202, 340, function() FS:ConfigureModule("Bags") end)
+    end).help = FS.L.M_BAGS_SEE_SAVED_SUPPLY_GOALS_AND_HOW
+    button(panel, FS.L.M_BAGS_BUYBACK_HISTORY, 20, -164, 340, function() panel:Hide(); self:ShowTools() end).help = FS.L.M_BAGS_BUY_BACK_AN_ITEM_AT_A
+    button(panel, FS.L.M_BAGS_SETTINGS, 20, -202, 340, function() FS:ConfigureModule("Bags") end)
     f.size = button(panel, "", 20, -240, 340, function()
         local sizes = { 0.7, 0.85, 1, 1.15 }
         local current = FS.db.bags.scale
@@ -674,29 +675,29 @@ function B:CreateOptions()
         for _, value in ipairs(sizes) do if value > current + 0.001 then nextSize = value; break end end
         FS.db.bags.scale = nextSize; self:Refresh()
     end)
-    f.size.help = "Click to choose 70%, 85%, 100% or 115%. The size is saved after reload."
-    button(panel, "Reset position", 20, -278, 340, function()
+    f.size.help = FS.L.M_BAGS_CLICK_TO_CHOOSE_70_85_100
+    button(panel, FS.L.M_BAGS_RESET_POSITION, 20, -278, 340, function()
         FS.db.bags.x, FS.db.bags.y = 0, 0
         f:ClearAllPoints(); f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -30, 90)
-    end).help = "Return your inventory to the bottom-right corner. Drag its title bar to move it."
+    end).help = FS.L.M_BAGS_RETURN_YOUR_INVENTORY_TO_THE_BOTTOM
     f.layoutChoice = button(panel, "", 20, -316, 340, function() self:ChooseStorageLayout(f,f.layoutPicker) end)
-    button(panel, "+ Add category", 20, -354, 340, function()
+    button(panel, FS.L.M_BAGS_ADD_CATEGORY, 20, -354, 340, function()
         panel:Hide(); f.categoryDialog:Show(); f.categoryName:SetFocus()
     end)
-    f.recentOption = button(panel, "Recent items", 20, -392, 340, function()
+    f.recentOption = button(panel, FS.L.M_BAGS_RECENT_ITEMS_2, 20, -392, 340, function()
         panel:Hide(); self:SelectView(FS.db.bags.viewMode=="recent" and "categories" or "recent","All")
     end)
-    button(panel, "Control Center", 20, -430, 340, function() FS:ShowConfig() end)
+    button(panel, FS.L.M_BAGS_CONTROL_CENTER, 20, -430, 340, function() FS:ShowConfig() end)
     panel:Hide(); self:RefreshOptions()
 end
 function B:RefreshOptions()
     local f = self.window
     if not f or not f.options then return end
-    local names = { category = "Automatic", name = "Name", value = "Vendor value", bag = "Bag position" }
-    f.sort:SetText("Item order: " .. names[FS.db.bags.sort])
-    f.size:SetText("Inventory size: " .. math.floor(FS.db.bags.scale * 100 + 0.5) .. "%")
-    f.empty:SetText(FS.db.bags.showEmpty and "Hide empty spaces" or "Show empty spaces")
-    f.layoutChoice:SetText("Bags & bank layout: " .. self:StorageLayout())
+    local names = { category = "Automatic", name = "Name", value = FS.L.M_BAGS_VENDOR_VALUE, bag = FS.L.M_BAGS_BAG_POSITION }
+    f.sort:SetText(FS.L.M_BAGS_ITEM_ORDER .. names[FS.db.bags.sort])
+    f.size:SetText(FS.L.M_BAGS_INVENTORY_SIZE .. math.floor(FS.db.bags.scale * 100 + 0.5) .. "%")
+    f.empty:SetText(FS.db.bags.showEmpty and FS.L.M_BAGS_HIDE_EMPTY_SPACES or FS.L.M_BAGS_SHOW_EMPTY_SPACES)
+    f.layoutChoice:SetText(FS.L.M_BAGS_BAGS_BANK_LAYOUT .. self:StorageLayout())
     f.layoutChoice.help=self.storageDescriptions[self:StorageLayout()]
-    f.recentOption:SetText(FS.db.bags.viewMode=="recent" and "Back to inventory" or "Recent items")
+    f.recentOption:SetText(FS.db.bags.viewMode=="recent" and FS.L.M_BAGS_BACK_TO_INVENTORY or FS.L.M_BAGS_RECENT_ITEMS_2)
 end

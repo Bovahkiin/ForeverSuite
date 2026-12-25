@@ -1,15 +1,15 @@
 local _,FS=...
 local T=FS.Tools
-local L=T:Module("Loot","loot","Loot","Customize loot history, filters and the roll helper. Display filters never change what you pick up; Need, Greed and Pass stay manual.",
+local L=T:Module("Loot","loot",FS.L.M_LOOT_LOOT,FS.L.M_LOOT_CUSTOMIZE_LOOT_HISTORY_FILTERS_AND_THE,
     {fast=false,styleWindow=true,recordHistory=true,history={},historyLimit=100,historySource="Everyone",showHistory=true,historyQuality="All",showTime=false,newestFirst=true,showRolls=true,rollSort="Ending soon",showRollCount=true,showRollTime=true,autoOpenRolls=false},
     {"LOOT_OPENED","CHAT_MSG_LOOT","START_LOOT_ROLL","CANCEL_LOOT_ROLL","GET_ITEM_INFO_RECEIVED"})
-L.options={{key="fast",label="Fast loot"},{key="styleWindow",label="Style loot window"},
-    {key="recordHistory",label="Record loot history"},{key="historyLimit",label="History limit",values={25,50,100,200,500}},
-    {key="historySource",label="Record loot from",values={"Everyone","You"}},{key="showHistory",label="Show loot history"},
-    {key="historyQuality",label="History quality",values={"All","Common+","Uncommon+","Rare+","Epic+"}},{key="showTime",label="History timestamps"},
-    {key="newestFirst",label="Newest history first"},{key="showRolls",label="Show active rolls"},
-    {key="rollSort",label="Sort active rolls",values={"Ending soon","Name"}},{key="showRollCount",label="Roll item quantities"},
-    {key="showRollTime",label="Roll time remaining"},{key="autoOpenRolls",label="Open helper for new rolls"}}
+L.options={{key="fast",label=FS.L.M_LOOT_FAST_LOOT},{key="styleWindow",label=FS.L.M_LOOT_STYLE_LOOT_WINDOW},
+    {key="recordHistory",label=FS.L.M_LOOT_RECORD_LOOT_HISTORY},{key="historyLimit",label=FS.L.M_LOOT_HISTORY_LIMIT,values={25,50,100,200,500}},
+    {key="historySource",label=FS.L.M_LOOT_RECORD_LOOT_FROM,values={"Everyone","You"}},{key="showHistory",label=FS.L.M_LOOT_SHOW_LOOT_HISTORY},
+    {key="historyQuality",label=FS.L.M_LOOT_HISTORY_QUALITY,values={"All","Common+","Uncommon+","Rare+","Epic+"}},{key="showTime",label=FS.L.M_LOOT_HISTORY_TIMESTAMPS},
+    {key="newestFirst",label=FS.L.M_LOOT_NEWEST_HISTORY_FIRST},{key="showRolls",label=FS.L.M_LOOT_SHOW_ACTIVE_ROLLS},
+    {key="rollSort",label=FS.L.M_LOOT_SORT_ACTIVE_ROLLS,values={"Ending soon","Name"}},{key="showRollCount",label=FS.L.M_LOOT_ROLL_ITEM_QUANTITIES},
+    {key="showRollTime",label=FS.L.M_LOOT_ROLL_TIME_REMAINING},{key="autoOpenRolls",label=FS.L.M_LOOT_OPEN_HELPER_FOR_NEW_ROLLS}}
 L.rolls={}; L.qualities={All=-1,["Common+"]=1,["Uncommon+"]=2,["Rare+"]=3,["Epic+"]=4}
 local ownLootFormats={"LOOT_ITEM_SELF","LOOT_ITEM_SELF_MULTIPLE","LOOT_ITEM_PUSHED_SELF","LOOT_ITEM_PUSHED_SELF_MULTIPLE","LOOT_ITEM_CREATED_SELF","LOOT_ITEM_CREATED_SELF_MULTIPLE"}
 function L:Normalize()
@@ -57,7 +57,7 @@ function L:Build()
         for id,roll in pairs(self.rolls) do
             local _,name,count,quality,_,need,greed=T:Call(GetLootRollItemInfo,id)
             if T:Text(name)~="" then
-                local text="[Roll] "..name
+                local text=FS.L.M_LOOT_ROLL..name
                 if data.showRollCount then text=text.." x"..(T:Number(count) and count or 1) end
                 if data.showRollTime then text=text.." - "..math.ceil(roll.expires-now).."s" end
                 active[#active+1]={roll=id,name=name,expires=roll.expires,need=need,greed=greed,link=T:Call(GetLootRollItemLink,id),text=text}
@@ -85,27 +85,27 @@ function L:Build()
             end
         end
     end
-    self.status=pending and "Uncached items stay visible until their quality is available. Display filters never change pickup." or "Select a roll and choose Need, Greed or Pass. Fast loot pauses with Shift or in combat; binding confirmations remain."
-    if #self.rows==0 then self.status="No loot entries match your display settings. Open Loot settings to change the history or roll view." end
+    self.status=pending and FS.L.M_LOOT_UNCACHED_ITEMS_STAY_VISIBLE_UNTIL_THEIR or FS.L.M_LOOT_SELECT_A_ROLL_AND_CHOOSE_NEED
+    if #self.rows==0 then self.status=FS.L.M_LOOT_NO_LOOT_ENTRIES_MATCH_YOUR_DISPLAY end
 end
 function L:Roll(choice)
-    local row=self.selected; if not row or not row.roll or not self.rolls[row.roll] then self.status="Select an active loot roll first."; return end
+    local row=self.selected; if not row or not row.roll or not self.rolls[row.roll] then self.status=FS.L.M_LOOT_SELECT_AN_ACTIVE_LOOT_ROLL_FIRST; return end
     if GetTime()>=self.rolls[row.roll].expires then return end
     local _,_,_,_,_,need,greed=T:Call(GetLootRollItemInfo,row.roll)
-    if choice==1 and not need or choice==2 and not greed then self.status="That roll choice is not available for this item."; return end
-    if type(RollOnLoot)~="function" then self.status="Loot rolling is unavailable in this client."; return end
+    if choice==1 and not need or choice==2 and not greed then self.status=FS.L.M_LOOT_THAT_ROLL_CHOICE_IS_NOT_AVAILABLE; return end
+    if type(RollOnLoot)~="function" then self.status=FS.L.M_LOOT_LOOT_ROLLING_IS_UNAVAILABLE_IN_THIS; return end
     local ok,accepted=pcall(RollOnLoot,row.roll,choice)
-    if ok and accepted~=false then self:ForgetRoll(row.roll) else self.status="The game did not accept this roll. You can still use its loot roll window." end
+    if ok and accepted~=false then self:ForgetRoll(row.roll) else self.status=FS.L.M_LOOT_THE_GAME_DID_NOT_ACCEPT_THIS end
 end
 local createSettings=L.CreateSettings
 function L:CreateSettings(host)
     local f=createSettings(self,host)
-    f.clear=FS.HUD:Button(f,"Clear history",740,-12,132,function()
-        if not self.clearUntil or GetTime()>self.clearUntil then self.clearUntil=GetTime()+5; f.clear:SetText("Confirm clear"); return end
-        self:Data().history={}; self.clearUntil=nil; f.clear:SetText("Clear history")
+    f.clear=FS.HUD:Button(f,FS.L.M_LOOT_CLEAR_HISTORY,740,-12,132,function()
+        if not self.clearUntil or GetTime()>self.clearUntil then self.clearUntil=GetTime()+5; f.clear:SetText(FS.L.M_LOOT_CONFIRM_CLEAR); return end
+        self:Data().history={}; self.clearUntil=nil; f.clear:SetText(FS.L.M_LOOT_CLEAR_HISTORY)
         if self.selected and not self.selected.roll then self.selected=nil end; self:Refresh()
     end)
-    f:HookScript("OnShow",function() self.clearUntil=nil; f.clear:SetText("Clear history") end)
+    f:HookScript("OnShow",function() self.clearUntil=nil; f.clear:SetText(FS.L.M_LOOT_CLEAR_HISTORY) end)
     return f
 end
-L.actions={{label="Need",run=function(self) self:Roll(1) end},{label="Greed",run=function(self) self:Roll(2) end},{label="Pass",run=function(self) self:Roll(0) end}}
+L.actions={{label=FS.L.M_LOOT_NEED,run=function(self) self:Roll(1) end},{label=FS.L.M_LOOT_GREED,run=function(self) self:Roll(2) end},{label=FS.L.M_LOOT_PASS,run=function(self) self:Roll(0) end}}

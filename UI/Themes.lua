@@ -57,23 +57,25 @@ function T:Index(name)
 end
 function T:Current() return FS.db and FS.db.appearance and self:Index(FS.db.appearance.theme) end
 function T:Palette(previewIndex)
+    if previewIndex==nil and self.custom then return self.custom end
     local index
     if previewIndex==false then index=0 else index=previewIndex or self:Current() or 0 end
     return palettes[index] or palettes[0]
 end
 function T:Accent(previewIndex)
+    if previewIndex==nil and self.custom then return unpack(self.custom.accent) end
     return unpack(accents[previewIndex or self:Current() or 1])
 end
 function T:Color(r,g,b,a,strength)
     local index=self:Current()
     if not index then return r,g,b,a end
-    local p=palettes[index]
+    local p=self.custom or palettes[index]
     strength=strength or 1
     if strength<=.65 and p and p.border then
         local scale=math.min(1,strength/.55)
         return p.border[1]*scale,p.border[2]*scale,p.border[3]*scale,a
     end
-    local tint=accents[index]
+    local tint=p.accent
     return tint[1]*strength,tint[2]*strength,tint[3]*strength,a
 end
 function T:Paint(target,method,r,g,b,a,strength)
@@ -87,7 +89,7 @@ function T:DefaultBorder(frame)
     local index=self:Current()
     local r,g,b,a
     if index and palettes[index] then
-        local c=palettes[index].border
+        local c=(self.custom or palettes[index]).border
         r,g,b,a=c[1],c[2],c[3],.9
     else r,g,b,a=.12,.72,.86,.85 end
     frame:SetBackdropBorderColor(r,g,b,a)
@@ -104,6 +106,10 @@ function T:Normalize()
     local mapped=self.migrated[FS.db.appearance.theme]
     if mapped then FS.db.appearance.theme=mapped end
     if FS.db.appearance.theme~="Legacy" and not self:Index(FS.db.appearance.theme) then FS.db.appearance.theme="Legacy" end
+    local spec=FS.Community:Theme(FS.db.appearance.community)
+    if spec and spec.base~=FS.db.appearance.theme then spec=nil end
+    FS.db.appearance.community=spec
+    self.custom=spec and FS.Community:Palette(spec) or nil
 end
 function T:Size(frame,state)
     local corner
@@ -224,13 +230,16 @@ function T:Refresh()
     if FS.Style then FS.Style:Refresh() end
     return true
 end
-function T:Set(name)
+function T:Set(name,community)
     if name~="Legacy" and not self:Index(name) then return false end
-    if InCombatLockdown() or FS.modules.Vendor.busy then return false end
+    if FS.databaseReadOnly or InCombatLockdown() or FS.modules.Vendor.busy then return false end
+    if community and (not FS.Community:Theme(community) or community.base~=name) then return false end
+    FS.db.appearance.community=community
     FS.db.appearance.theme=name
     local applied=self:Refresh()
     if applied then
         if FS.RefreshConfig then FS:RefreshConfig() end
+        FS.Plugins:Emit("theme",name,community and community.name)
     end
     return applied
 end

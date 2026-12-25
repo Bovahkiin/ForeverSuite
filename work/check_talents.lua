@@ -77,6 +77,10 @@ assert(not A:DecodeShare('FSTA1:FS1:loadstring("bad")'))
 assert(not A:DecodeShare('FSTA1:'..string.rep('x',60001)))
 local wire=FS.Extensions:Decode(code:sub(7));wire.plan.class='WARRIOR';assert(not A:ImportShare('FSTA1:'..FS.Extensions:Encode(wire)))
 wire.plan.class='MAGE';wire.plan.version='old';assert(not A:ImportShare('FSTA1:'..FS.Extensions:Encode(wire)))
+wire.plan.version='71427-116dcc74'
+assert(A:CleanPlan(wire.plan).version==c.version)
+local first=wire.plan.order[1]; wire.plan.order[1]=999999
+assert(not A:CleanPlan(wire.plan)); wire.plan.order[1]=first
 wire.plan.version=c.version;wire.plan.order={999999};assert(not A:DecodeShare('FSTA1:'..FS.Extensions:Encode(wire)))
 local saved=FS.Hub:Data().talents;FS.Hub.locked=true;assert(not A:ImportShare(code) and FS.Hub:Data().talents==saved);FS.Hub.locked=nil
 

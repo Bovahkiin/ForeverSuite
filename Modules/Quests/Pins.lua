@@ -11,12 +11,16 @@ function Q:QuestLocations(map)
     end
     local pois=T:Call(C_QuestLog and C_QuestLog.GetQuestsOnMap,map)
     if type(pois)=="table" then for _,poi in ipairs(pois) do
-        if type(poi)=="table" and T:Number(poi.questID) then add(self.byID[poi.questID],poi.x,poi.y) end
+        if FS.HUD:Safe(poi) and type(poi)=="table" and T:Number(poi.questID) then add(self.byID[poi.questID],poi.x,poi.y) end
     end end
     for _,row in ipairs(self.rows) do
         if row.id then
             local questMap,x,y=T:Call(C_QuestLog and C_QuestLog.GetNextWaypoint,row.id)
-            if questMap==map then add(row,x,y) end
+            if questMap==map and validPoint(x,y) then add(row,x,y)
+            elseif not questMap and C_QuestLog and C_QuestLog.GetNextWaypointForMap then
+                local fx,fy=T:Call(C_QuestLog.GetNextWaypointForMap,row.id,map)
+                add(row,fx,fy)
+            end
         end
     end
     return result
@@ -66,10 +70,10 @@ function Q:Pin(pool,index,parent)
             for _,line in ipairs(p.row.objectives) do GameTooltip:AddLine(line,1,1,1,true) end
             if b.members and #b.members>1 then
                 for i=2,#b.members do GameTooltip:AddLine(b.members[i].row.title,1,.8,.3) end
-                GameTooltip:AddLine("Click again to cycle quests at this location.",.7,.8,.9,true)
+                GameTooltip:AddLine(FS.L.M_QUESTS_CLICK_AGAIN_TO_CYCLE_QUESTS_AT,.7,.8,.9,true)
             end
-            GameTooltip:AddLine(p.row.complete and "Turn-in location" or "Objective area",.3,.8,1)
-            GameTooltip:AddLine(b.onEdge and "Beyond minimap range. Click for the map." or "Click to focus and open the quest map.",.7,.8,.9,true); GameTooltip:Show()
+            GameTooltip:AddLine(p.row.complete and FS.L.M_QUESTS_TURN_IN_LOCATION or FS.L.M_QUESTS_OBJECTIVE_AREA,.3,.8,1)
+            GameTooltip:AddLine(b.onEdge and FS.L.M_QUESTS_BEYOND_MINIMAP_RANGE_CLICK_FOR_THE or FS.L.M_QUESTS_CLICK_TO_FOCUS_AND_OPEN_THE,.7,.8,.9,true); GameTooltip:Show()
         end)
         f:SetScript("OnLeave",function() GameTooltip:Hide() end); pool[index]=f
     end

@@ -3,7 +3,7 @@
 ## Notes: On-demand recipe and trainer reference for WoW Forever.
 ## Author: DeluxiZ
 ## X-License: MIT
-## Version: 1.0.28
+## Version: 1.0.29
 ## Dependencies: ForeverSuite
 ## LoadOnDemand: 1
 

@@ -794,6 +794,10 @@ W.selected=W.rows[1]; W:Perform(3)
 assert(E.dialog and E.dialog:IsShown() and E.dialog.edit:GetText():find('1 / 2 criteria complete',1,true))
 E.dialog:Hide()
 W:Perform(2); W:Refresh(); assert(W.achFilter=='Completed' and #W.rows==2)
+local criteriaCalls=0
+GetAchievementNumCriteria=function() criteriaCalls=criteriaCalls+1; return 0 end
+local summary=E:ObservedAchievements(true)
+assert(summary.total==3 and summary.completed==2 and summary.points==20 and not summary.items and criteriaCalls==0)
 W:Perform(1); W:Refresh()
 local key=E:CharacterKey()
 assert(FS.Hub:Characters()[key] and FS.Hub:Characters()[key].achievements and FS.Hub:Characters()[key].achievements.completed==2 and FS.Hub:Characters()[key].achievements.points==20)
@@ -877,13 +881,143 @@ FS:ConfigureModule('Profiles')
 assert(P.settings and P.settings:IsShown() and P.settings.export and P.settings.import and P.settings.nameHint)
 P.settings:Hide()
 
+-- TEST: Online presets prepare searchable Discord posts and only import reviewed HUD sections
+ResetTest(); local FS=ForeverSuite; local P=FS.modules.Profiles; local E=FS.Extensions
+FS:ShowWorkspacePage('profiles')
+local bar=P.bar
+bar.name:SetText('Private profile')
+bar.browse:Click()
+local p=P.panel
+assert(p.mode=='import' and p.share:IsShown() and p.address:IsShown() and p.selectAddress:IsShown())
+assert(p.address:GetText()==P.presetDirectory and p.url=='https://discord.com/channels/1571494973394649169/1585879031465910394')
+assert(p.selectInvite:IsShown() and p.selectInvite.point[2]>=p.selectAddress.point[2]+p.selectAddress:GetWidth())
+p.selectInvite:Click(); assert(p.address:GetText()=='https://discord.gg/wmBcax2bvJ')
+p.selectAddress:Click(); assert(p.address:GetText()==P.presetDirectory)
+assert(p.title:GetText():find('Discord',1,true) and p.status:GetText():find('ForeverSuitePreset',1,true))
+assert(p.publicName:GetText()=='' and not P:PreparePublicPreset('Bad|name','1'))
+assert(not P:PreparePublicPreset('Good','') and not P:PreparePublicPreset('Good','1&body=hidden'))
+assert(not P:PreparePublicPreset('@everyone','1') and not P:PreparePublicPreset('Bad`name','1'))
+FS.db.layout.frames['Unit:player']={x=120,y=320,scale=1.1,note='Private note'}
+FS.db.layout.frames['Private tool']={x=45,y=60,scale=1}
+FS.db.extras.guildNotes={friend='Private contact'}
+FS.db.appearance.theme='Legacy'
+p.publicName:SetText('Raid & Heal #2'); p.publicVersion:SetText('1.2-beta')
+p.share:Click()
+assert(p.mode=='export' and not p.share:IsShown() and not p.apply:IsShown())
+assert(p.url==P.presetDirectory and p.status:GetText()==FS:Tr('PRESET_POST_HELP'))
+p.selectInvite:Click(); assert(p.address:GetText()==P.presetInvite)
+p.selectAddress:Click(); assert(p.address:GetText()==p.url)
+p.preview:Click()
+local post=p.edit:GetText()
+local code=assert(post:match('^ForeverSuitePreset `Raid & Heal #2 v1%.2%-beta`\n```text\n(FS1:.-)\n```$'))
+assert(not code:find('Private',1,true) and not code:find('guildNotes',1,true))
+local settings,meta=P:PreviewCommunityImport(code)
+assert(meta.version=='1.2-beta' and meta.name=='Raid & Heal #2' and settings.layout.frames['Unit:player'].x==120)
+assert(not settings.extras and not settings.vendor and not settings.profiles)
+local nextVersion=assert(P:PreparePublicPreset(meta.name,'1.3'))
+FS.db.layout.frames['Unit:player'].x=5
+FS.db.layout.frames['Private tool'].x=80
+FS.db.appearance.theme='Celestial Titan'
+bar.browse:Click()
+p.edit:SetText((post:gsub('Raid','Fake',1))); p.preview:Click()
+assert(not p.candidate and not p.apply:IsEnabled() and p.status:GetText()==FS:Tr('PRESET_TITLE_MISMATCH'))
+p.edit:SetText(post..'\n'..post); p.preview:Click()
+assert(not p.candidate and not p.apply:IsEnabled())
+p.edit:SetText('```text\n'..code..'\n```'); p.preview:Click()
+assert(p.candidate and p.pastedCode==code)
+p.edit:SetText('ForeverSuitePreset Raid & Heal #2 v1.2-beta\n'..code); p.preview:Click()
+assert(p.candidate and p.pastedCode==code)
+p.edit:SetText(code); p.preview:Click()
+assert(p.candidate and #p.candidate.sections==2 and p.status:GetText():find('v1.2-beta',1,true))
+assert(p.layoutPreview:IsShown() and not p.apply:IsEnabled() and not next(p.candidate.selected))
+p.edit:SetText(code..'X'); p.edit:GetScript('OnTextChanged')()
+assert(not p.candidate and not p.apply:IsEnabled())
+p.edit:SetText('  '..post:gsub('\n','\r\n')..'\n'); p.preview:Click()
+assert(p.pastedCode==code and p.lastText==p.edit:GetText())
+assert(p.candidate.sections[2].key=='layout')
+p.reviewButtons[3]:Click(); p.reviewButtons[2]:Click()
+assert(p.candidate.selected.layout and not p.candidate.selected.appearance)
+FS.db.layout.frames['Private tool'].x=92
+FS.db.layout.previousNative={name='Local backup'}
+p.apply:Click()
+assert(FS.db.profiles.current==meta.name and FS.db.appearance.theme=='Celestial Titan')
+assert(FS.db.layout.frames['Unit:player'].x==120 and FS.db.layout.frames['Private tool'].x==92)
+assert(FS.db.layout.previousNative.name=='Local backup')
+assert(#FS.db.profiles.backups>0 and #P:CommunityPresetNames()==1)
+assert(P:CommunityPresetNames()[1].preset.code==code)
+assert(P:SaveCommunityPreset(nextVersion) and #P:CommunityPresetNames()==2)
+bar.import:Click()
+assert(not p.address:IsShown() and not p.share:IsShown() and not p.selectInvite:IsShown() and not p.url)
+p.close:Click()
+
+-- TEST: Public HUD codes move the first meter and preserve additional windows and old preset imports
+ResetTest(); local FS=ForeverSuite; local P=FS.modules.Profiles
+local f=FS.db.layout.frames
+f['DamageMeter:1']={x=630,y=126,scale=.75}; f['DamageMeter:2']={x=0,y=400,scale=1}
+f.Chat={x=-596,y=120,scale=.875}; f.MainMenu={x=555,y=26,scale=.75}; f.BagsBar={x=190,y=26,scale=.75}
+local code=assert(P:PreparePublicPreset('Docked','1.1'))
+local data=assert(P:PreviewCommunityImport(code)); local imported=data.layout.frames
+assert(imported['DamageMeter:1'].x==630 and not imported['DamageMeter:2'])
+assert(imported.Chat.x<0 and imported.MainMenu.x>0 and imported.BagsBar.x<imported.MainMenu.x)
+local preview=FS.LayoutPresets:CreatePreview(UIParent); preview:Show()
+assert(FS.LayoutPresets:PreviewSettings(preview,data))
+local parts=preview.parts
+assert(parts.DamageMeterSessionWindow1.frame.point[4]>parts.ChatFrame1.frame.point[4])
+assert(parts.DamageMeterSessionWindow1.frame.point[5]>parts.MainMenu.frame.point[5])
+imported['DamageMeter:1']=nil
+local merged=P:MergePublicLayout(data.layout,FS.db.layout)
+assert(merged.frames['DamageMeter:1'].y==126 and merged.frames['DamageMeter:2'].y==400)
+
+-- TEST: Online presets keep long Discord attachments intact and searchable
+ResetTest(); local FS=ForeverSuite; local P=FS.modules.Profiles
+FS:ShowWorkspacePage('profiles'); P.bar.browse:Click()
+local p=P.panel
+for id in ('Unit:player Unit:target Unit:targettarget Unit:focus Unit:pet UnitGroup:party UnitGroup:raid MainActionBar MainMenuBar MultiBarBottomLeft MultiBarBottomRight MultiBarLeft MultiBarRight StanceBar PetActionBar BagsBar Minimap MainMenu Chat Clock ExperienceBar AddonButtons QuestTracker BuffReminder SwingTimer Waypoint LootFeed GearButton'):gmatch('%S+') do
+    FS.db.layout.frames[id]={x=-123.456789012345,y=654.321098765432,scale=1.23456789012345}
+end
+p.publicName:SetText('Large raid HUD'); p.publicVersion:SetText('2.0'); p.share:Click()
+local post=p.edit:GetText()
+assert(#post>2000 and p.status:GetText()==FS:Tr('PRESET_FILE_HELP'))
+assert(p.status:GetText():find('ForeverSuitePreset',1,true) and p.status:GetText():find('.txt',1,true))
+FS.db.layout.frames.Chat=nil
+P.bar.browse:Click(); p.edit:SetText(post); p.preview:Click()
+assert(p.candidate and p.candidate.incoming.layout.frames.Chat.scale==1.23456789012345)
+p.close:Click()
+
+-- TEST: Online import fails closed on non-public, malformed or extended presets
+ResetTest(); local FS=ForeverSuite; local P=FS.modules.Profiles; local E=FS.Extensions
+local code=assert(P:PreparePublicPreset('Raid','1.0'))
+local full=assert(P:ExportCommunity('Full','','','1.0'))
+assert(not P:ReviewAnyImport(full,true) and not P:ReviewAnyImport(P:Export(),true))
+local data=E:Decode(code)
+data.settings.vendor={autoRepair=true}
+local extended=E:Encode(data)
+assert(not P:ReviewAnyImport(extended,true) and not P:ReviewAnyImport(extended) and not P:PreviewImport(extended))
+data.settings.vendor=nil
+data.hidden='unexpected'
+assert(not P:ReviewAnyImport(E:Encode(data),true))
+data.hidden=nil
+data.settings.layout.frames.Chat={x=0,y=20,scale=5}
+assert(not P:ReviewAnyImport(E:Encode(data),true))
+data.settings.layout.frames.Chat=nil
+data.preset.version={}
+assert(not P:ReviewAnyImport(E:Encode(data),true))
+data.preset.version=''
+assert(not P:ReviewAnyImport(E:Encode(data),true))
+TEST.combat=true; assert(not P:PreparePublicPreset('Locked','2.0')); TEST.combat=false
+
 -- TEST: Talent Advisor automatically applies Icy Veins build stat priorities to Gear Advisor without overwriting Custom scales
 ResetTest(); local FS=ForeverSuite; local A=FS.modules.TalentAdvisor; local G=FS.modules.GearAdvisor
 local oldClass=UnitClass
 UnitClass=function() return 'Warrior','WARRIOR' end
 A.catalog=nil; A.draft=nil; A.gearWeights=nil; A.gearPlan=nil
 local c=assert(A:Catalog())
-assert(c.version=='71427-116dcc74' and c.checked=='2026-12-20')
+assert(c.version:match('^%d+%-%x+$') and c.checked>='2026-12-25')
+local protection={}
+for _,b in ipairs(c.builds) do
+    if b.name:match('^Protection ') then protection[b.goal]=c.nodes[b.order[51]].name end
+end
+assert(protection.Leveling=='Piercing Howl' and protection.Raids=='Improved Heroic Strike')
 local arms
 for _,b in ipairs(c.builds) do if b.name=='Arms PvE' then arms=b; break end end
 assert(arms and type(arms.priority)=='table' and #arms.priority>=4)
@@ -1072,6 +1206,9 @@ L:Stop()
 -- TEST: Optional Weapon Swing Timer stays hidden by default, suppresses Blizzard swing timer, and tracks Main Hand and Ranged swings when enabled
 ResetTest(); local FS=ForeverSuite; local C=FS.modules.Combat
 local oldSpeed,oldRanged,oldTime,oldGetCVar,oldSetCVar,oldNativeSwing=UnitAttackSpeed,UnitRangedDamage,GetTime,GetCVar,SetCVar,SwingTimerFrame
+local oldInstant=C_Item.GetItemInfoInstant
+TEST.equipment={[16]={id=10},[18]={id=11}}
+C_Item.GetItemInfoInstant=function(id) return id,nil,nil,id==10 and 'INVTYPE_WEAPON' or 'INVTYPE_RANGED',nil,2 end
 local nowS=500; local cvars={showSwingTimer='1',swingTimerEnabled='1'}
 GetTime=function() return nowS end
 UnitAttackSpeed=function() return 2.6 end
@@ -1085,10 +1222,11 @@ C:Data().swingTimer=true; C:SettingsChanged()
 assert(C:SwingEnabled() and C.swingFrame and not C.swingFrame:IsShown())
 assert(cvars.showSwingTimer=='0' and cvars.swingTimerEnabled=='0' and nativeSwing:GetAlpha()==0)
 assert(C:TriggerSwing('main') and C.swingFrame:IsShown() and C.swingFrame.mainBar.timer:GetText()=='2.6')
+nowS=501.3; C:TickSwingTimer(); assert(C.swingFrame.mainBar.timer:GetText()=='1.3')
 assert(C:TriggerSwing('ranged') and C.swingFrame.rangedBar:IsShown() and C.swingFrame.rangedBar.timer:GetText()=='3.0')
-nowS=501.3; C:TickSwingTimer()
-assert(C.swingFrame.mainBar.timer:GetText()=='1.3' and C.swingFrame.rangedBar.timer:GetText()=='1.7')
-nowS=504.0; C:TickSwingTimer()
+nowS=502.6; C:TickSwingTimer()
+assert(not C.swingFrame.mainBar:IsShown() and C.swingFrame.rangedBar.timer:GetText()=='1.7')
+nowS=505.0; C:TickSwingTimer()
 assert(not C.swingFrame:IsShown() and not C.swingFrame:GetScript('OnUpdate'))
 C.swingEvents:GetScript('OnEvent')(C.swingEvents,'PLAYER_ENTER_COMBAT')
 assert(C.autoAttacking and C.swingFrame:IsShown())
@@ -1096,11 +1234,11 @@ C.swingEvents:GetScript('OnEvent')(C.swingEvents,'PLAYER_LEAVE_COMBAT')
 assert(not C.autoAttacking)
 C.swingEvents:GetScript('OnEvent')(C.swingEvents,'START_AUTOREPEAT_SPELL')
 assert(C.autoRepeating and C.swingFrame:IsShown() and C.swingFrame.rangedBar:IsShown())
-nowS=507.1; C:TickSwingTimer()
+nowS=508.1; C:TickSwingTimer()
 assert(C.swingFrame.rangedBar.timer:GetText()=='3.0')
 C.swingEvents:GetScript('OnEvent')(C.swingEvents,'STOP_AUTOREPEAT_SPELL')
 assert(not C.autoRepeating)
 C:Data().swingTimer=false; C:SettingsChanged()
 assert(cvars.showSwingTimer=='1' and cvars.swingTimerEnabled=='1' and nativeSwing:GetAlpha()==1)
-SwingTimerFrame=oldNativeSwing
+SwingTimerFrame=oldNativeSwing; C_Item.GetItemInfoInstant=oldInstant
 UnitAttackSpeed,UnitRangedDamage,GetTime,GetCVar,SetCVar=oldSpeed,oldRanged,oldTime,oldGetCVar,oldSetCVar

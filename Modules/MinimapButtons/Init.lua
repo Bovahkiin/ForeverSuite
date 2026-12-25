@@ -1,10 +1,10 @@
 local _,FS=...
 local T,H=FS.Tools,FS.HUD
-local M=T:Module('MinimapButtons','minimapButtons','Addon Buttons','One themed tray for addon minimap buttons. Original button clicks and tooltips remain owned by their addons.',
+local M=T:Module('MinimapButtons','minimapButtons',FS.L.M_MINIMAPBUTTONS_ADDON_BUTTONS,FS.L.M_MINIMAPBUTTONS_ONE_THEMED_TRAY_FOR_ADDON_MINIMAP,
     {columns=6,iconSize=30,spacing=4,showNames=true,excluded={}}, {'ADDON_LOADED','PLAYER_LOGIN','PLAYER_ENTERING_WORLD','PLAYER_REGEN_DISABLED'})
 M.collected={}
-M.options={{key='columns',label='Tray columns',values={4,6,8}},{key='iconSize',label='Icon size',values={24,30,36}},
-    {key='spacing',label='Icon spacing',values={2,4,8}},{key='showNames',label='Show names in the button list'}}
+M.options={{key='columns',label=FS.L.M_MINIMAPBUTTONS_TRAY_COLUMNS,values={4,6,8}},{key='iconSize',label=FS.L.M_MINIMAPBUTTONS_ICON_SIZE,values={24,30,36}},
+    {key='spacing',label=FS.L.M_MINIMAPBUTTONS_ICON_SPACING,values={2,4,8}},{key='showNames',label=FS.L.M_MINIMAPBUTTONS_SHOW_NAMES_IN_THE_BUTTON_LIST}}
 local blocked={MiniMapTracking=true,MiniMapTrackingButton=true,MinimapZoomIn=true,MinimapZoomOut=true,MiniMapMailFrame=true,
     MiniMapWorldMapButton=true,AddonCompartmentFrame=true,GameTimeFrame=true,QueueStatusMinimapButton=true,MinimapBackdrop=true,Minimap=true,
     MinimapCluster=true,ExpansionLandingPageMinimapButton=true,TimeManagerClockButton=true,MiniMapInstanceDifficulty=true}
@@ -95,9 +95,9 @@ function M:CreateTray()
     end)
     b.icon=b:CreateTexture(nil,'ARTWORK'); b.icon:SetAllPoints(); FS:SetMenuIcon(b.icon, "MinimapButtons")
     b:SetScript('OnClick',function() if InCombatLockdown() or self.dragging or self.suppressClick then return end; self:ToggleTray() end)
-    b:SetScript('OnEnter',function() GameTooltip:SetOwner(b,'ANCHOR_LEFT'); GameTooltip:AddLine('ForeverSuite - Addon Buttons'); GameTooltip:AddLine('Click to open. Drag to move. Also available in Move Frames.',1,1,1,true); GameTooltip:Show() end)
+    b:SetScript('OnEnter',function() GameTooltip:SetOwner(b,'ANCHOR_LEFT'); GameTooltip:AddLine(FS.L.M_MINIMAPBUTTONS_FOREVERSUITE_ADDON_BUTTONS); GameTooltip:AddLine(FS.L.M_MINIMAPBUTTONS_CLICK_TO_OPEN_DRAG_TO_MOVE,1,1,1,true); GameTooltip:Show() end)
     b:SetScript('OnLeave',function() GameTooltip:Hide() end)
-    FS.Layout:Register('AddonButtons',b,'Addon Buttons')
+    FS.Layout:Register('AddonButtons',b,FS.L.M_MINIMAPBUTTONS_ADDON_BUTTONS)
     self:AnchorTray()
 end
 function M:AnchorTray()
@@ -134,10 +134,10 @@ function M:ShowCollectorChoice()
     if not self.conflict then
         local f=CreateFrame('Frame','ForeverSuiteCollectorChoice',UIParent,'BackdropTemplate'); self.conflict=f
         f.fsFontModule=self.name; H:Skin(f); f:SetSize(620,220); f:SetPoint('CENTER'); f:SetFrameStrata('DIALOG'); f:SetClampedToScreen(true); f:EnableMouse(true)
-        f.title=H:Label(f,'Choose your minimap button collector',20,-16,580)
-        f.message=H:Label(f,'Another collector is already managing addon buttons. Use ForeverSuite to disable that collector for this character and reload the UI, or keep the other collector.',20,-58,580)
-        f.suite=H:Button(f,'Use ForeverSuite + reload',20,-155,280,function() if not self:ChooseCollector(true) then f.message:SetText('Could not switch. Leave combat and try again.'); end end)
-        f.other=H:Button(f,'Keep the other collector',320,-155,280,function() self:ChooseCollector(false) end)
+        f.title=H:Label(f,FS.L.M_MINIMAPBUTTONS_CHOOSE_YOUR_MINIMAP_BUTTON_COLLECTOR,20,-16,580)
+        f.message=H:Label(f,FS.L.M_MINIMAPBUTTONS_ANOTHER_COLLECTOR_IS_ALREADY_MANAGING_ADDON,20,-58,580)
+        f.suite=H:Button(f,FS.L.M_MINIMAPBUTTONS_USE_FOREVERSUITE_RELOAD,20,-155,280,function() if not self:ChooseCollector(true) then f.message:SetText(FS.L.M_MINIMAPBUTTONS_COULD_NOT_SWITCH_LEAVE_COMBAT_AND); end end)
+        f.other=H:Button(f,FS.L.M_MINIMAPBUTTONS_KEEP_THE_OTHER_COLLECTOR,320,-155,280,function() self:ChooseCollector(false) end)
         function f:LayoutText()
             local top=28+H:TextHeight(self.title,580,2)
             self.message:ClearAllPoints(); self.message:SetPoint('TOPLEFT',20,-top)
@@ -364,7 +364,7 @@ function M:Scan()
         local list={}; for button in pairs(self.collected) do list[#list+1]=button end
         for _,button in ipairs(list) do self:Restore(button) end
         self.tray:Hide()
-        if other then self.status='Another collector is active. Click the tray button to choose one.' end
+        if other then self.status=FS.L.M_MINIMAPBUTTONS_ANOTHER_COLLECTOR_IS_ACTIVE_CLICK_THE end
         return
     end
 
@@ -424,18 +424,18 @@ function M:Build()
     self.rows={}; local found,launchers=self:FindButtons()
     local data=self:Data()
     for b,s in pairs(self.collected) do if not s.parked then found[b]=s.name end end
-    for b,name in pairs(found) do self.rows[#self.rows+1]={id=name,name=name,button=b,text=(data.showNames and name:gsub('^LibDBIcon10_','') or 'Addon button')..(self.collected[b] and ' | In tray' or ' | Not collected')} end
+    for b,name in pairs(found) do self.rows[#self.rows+1]={id=name,name=name,button=b,text=(data.showNames and name:gsub('^LibDBIcon10_','') or FS.L.M_MINIMAPBUTTONS_ADDON_BUTTON)..(self.collected[b] and FS.L.M_MINIMAPBUTTONS_IN_TRAY or FS.L.M_MINIMAPBUTTONS_NOT_COLLECTED)} end
     for _,entry in pairs(launchers) do
         self.rows[#self.rows+1]={id=entry.name,name=entry.name,
-            text=(data.showNames and entry.title or 'Addon button')..(data.excluded[entry.name] and ' | Excluded' or ' | In tray')}
+            text=(data.showNames and entry.title or FS.L.M_MINIMAPBUTTONS_ADDON_BUTTON)..(data.excluded[entry.name] and FS.L.M_MINIMAPBUTTONS_EXCLUDED or FS.L.M_MINIMAPBUTTONS_IN_TRAY)}
     end
     table.sort(self.rows,function(a,b) return a.name<b.name end)
-    self.status='Use the minimap tray button. Select a listed icon to include or exclude it. Includes minimap, broker and game AddOns-menu launchers.'
-    if self:OtherCollector() then self.status='Another collector already owns your icons. Click Tray to choose ForeverSuite or keep that collector.' end
+    self.status=FS.L.M_MINIMAPBUTTONS_USE_THE_MINIMAP_TRAY_BUTTON_SELECT
+    if self:OtherCollector() then self.status=FS.L.M_MINIMAPBUTTONS_ANOTHER_COLLECTOR_ALREADY_OWNS_YOUR_ICONS end
 end
-M.actions={{label='Tray',run=function(self) self:ToggleTray() end},
-    {label='Include / Exclude',run=function(self) if self.selected then local d=self:Data(); d.excluded[self.selected.name]=not d.excluded[self.selected.name] or nil; self:SettingsChanged() end end},
-    {label='Rescan',run=function(self) self:Scan() end}}
+M.actions={{label=FS.L.M_MINIMAPBUTTONS_TRAY,run=function(self) self:ToggleTray() end},
+    {label=FS.L.M_MINIMAPBUTTONS_INCLUDE_EXCLUDE,run=function(self) if self.selected then local d=self:Data(); d.excluded[self.selected.name]=not d.excluded[self.selected.name] or nil; self:SettingsChanged() end end},
+    {label=FS.L.M_MINIMAPBUTTONS_RESCAN,run=function(self) self:Scan() end}}
 function M:Apply() self:Scan() end
 function M:StopCapture() self:Scan(); if self.conflict then self.conflict:Hide() end end
 function M:Event(event)

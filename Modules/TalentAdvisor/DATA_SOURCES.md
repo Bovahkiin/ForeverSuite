@@ -1,6 +1,6 @@
 # Talent Advisor data
 
-Checked on **2026-12-20**, using talent catalog version **71427-116dcc74**.
+Checked on **2026-12-25**, using talent catalog version **71542-f80bf3f8**.
 The catalog contains **467 talents** and **76 distinct build variants** across
 Warrior, Paladin, Hunter, Rogue, Priest, Shaman, Mage, Warlock and Druid.
 

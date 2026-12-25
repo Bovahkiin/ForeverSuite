@@ -16,6 +16,13 @@ Thumbs.db
 !/work/check_111.lua
 !/work/check_context.lua
 !/work/check_loot_feed.lua
+!/work/check_monitor.lua
+!/work/check_gear_runs.lua
+!/work/check_quest_dashboard.lua
+!/work/check_statistics.lua
+!/work/check_guild.lua
+!/work/check_community.lua
+!/work/check_qol.lua
 !/work/build_talent_catalog.py
 !/work/prepare_talent_sources.py
 !/work/check_expansion.lua
@@ -35,6 +42,7 @@ Thumbs.db
 !/work/build_gear_catalog.py
 !/work/build_profession_catalog.py
 !/work/build_github_release.py
+!/work/build_showcase.ps1
 !/work/check_release_pipeline.py
 !/work/requirements-ci.txt
 !/work/Test-Addon.cmd

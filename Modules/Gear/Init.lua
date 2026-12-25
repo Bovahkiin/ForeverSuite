@@ -1,5 +1,5 @@
 local _, FS = ...
-local G = { key = "gear", slotNames = { "Head", "Neck", "Shoulders", "Shirt", "Chest", "Waist", "Legs", "Feet", "Wrists", "Hands", "Finger 1", "Finger 2", "Trinket 1", "Trinket 2", "Back", "Main hand", "Off hand", "Ranged", "Tabard" } }
+local G = { key = "gear", slotNames = { "Head", "Neck", "Shoulders", "Shirt", "Chest", "Waist", "Legs", "Feet", "Wrists", "Hands", FS.L.M_GEAR_FINGER_1, FS.L.M_GEAR_FINGER_2, FS.L.M_GEAR_TRINKET_1, FS.L.M_GEAR_TRINKET_2, "Back", FS.L.M_GEAR_MAIN_HAND, FS.L.M_GEAR_OFF_HAND, "Ranged", "Tabard" } }
 FS:RegisterModule("Gear", G)
 function G:NormalizeSettings()
     local db, V = FS.db.gear, FS.modules.Vendor
@@ -65,12 +65,12 @@ function G:Refresh()
     local lowest = self.data.lowest
     if not lowest or lowest > FS.db.gear.warningPercent then self.warned = false
     elseif FS.db.gear.warn and not self.warned and not InCombatLockdown() then
-        FS:Print("Gear durability is low (" .. math.floor(lowest) .. "% on your most damaged item). Visit a repair merchant.")
+        FS:Print(FS.L.M_GEAR_GEAR_DURABILITY_IS_LOW .. math.floor(lowest) .. FS.L.M_GEAR_ON_YOUR_MOST_DAMAGED_ITEM_VISIT)
         self.warned = true
         if FS.Extensions then FS.Extensions:Alert('Low durability') end
     end
     if self.indicator then
-        self.indicator:SetText("Gear: " .. (self.data.percent and (math.floor(self.data.percent) .. "%") or "--"))
+        self.indicator:SetText(FS.L.M_GEAR_GEAR .. (self.data.percent and (math.floor(self.data.percent) .. "%") or "--"))
         self:PaintIndicator()
     end
     self:RefreshWindow(); self:RefreshSettings()

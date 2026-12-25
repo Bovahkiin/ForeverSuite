@@ -3,55 +3,55 @@ local P,T=FS.modules.Professions,FS.Tools
 local branches={"Apprentice","Journeyman","Expert","Artisan"}
 local gathering={
     [182]={
-        {70,"Peacebloom and Silverleaf | Starting zones or Zephras Isle"},
-        {115,"Mageroyal and Briarthorn | Darkshore"},
-        {170,"Bruiseweed and Wild Steelbloom | Hillsbrad Foothills"},
-        {205,"Kingsblood and Goldthorn | Arathi Highlands"},
-        {230,"Firebloom and Purple Lotus | Tanaris"},
-        {270,"Sungrass | The Hinterlands"},
-        {300,"Dreamfoil and Gromsblood | Felwood"},
+        {70,FS.L.M_PROFESSIONS_PEACEBLOOM_AND_SILVERLEAF_STARTING_ZONES_OR},
+        {115,FS.L.M_PROFESSIONS_MAGEROYAL_AND_BRIARTHORN_DARKSHORE},
+        {170,FS.L.M_PROFESSIONS_BRUISEWEED_AND_WILD_STEELBLOOM_HILLSBRAD_FOOTHILLS},
+        {205,FS.L.M_PROFESSIONS_KINGSBLOOD_AND_GOLDTHORN_ARATHI_HIGHLANDS},
+        {230,FS.L.M_PROFESSIONS_FIREBLOOM_AND_PURPLE_LOTUS_TANARIS},
+        {270,FS.L.M_PROFESSIONS_SUNGRASS_THE_HINTERLANDS},
+        {300,FS.L.M_PROFESSIONS_DREAMFOIL_AND_GROMSBLOOD_FELWOOD},
     },
     [186]={
-        {65,"Copper Veins | Starting zones or Zephras Isle"},
-        {125,"Tin Veins | Westfall or Silverpine Forest"},
-        {175,"Iron Deposits | Arathi Highlands"},
-        {245,"Mithril Deposits | The Hinterlands"},
-        {275,"Small Thorium Veins | Un'Goro Crater"},
-        {300,"Rich Thorium Veins | Burning Steppes"},
+        {65,FS.L.M_PROFESSIONS_COPPER_VEINS_STARTING_ZONES_OR_ZEPHRAS},
+        {125,FS.L.M_PROFESSIONS_TIN_VEINS_WESTFALL_OR_SILVERPINE_FOREST},
+        {175,FS.L.M_PROFESSIONS_IRON_DEPOSITS_ARATHI_HIGHLANDS},
+        {245,FS.L.M_PROFESSIONS_MITHRIL_DEPOSITS_THE_HINTERLANDS},
+        {275,FS.L.M_PROFESSIONS_SMALL_THORIUM_VEINS_UN_GORO_CRATER},
+        {300,FS.L.M_PROFESSIONS_RICH_THORIUM_VEINS_BURNING_STEPPES},
     },
     [356]={
-        {75,"Fish in your starting zone, such as Mulgore or Zephras Isle"},
-        {150,"Fish in accessible capital waters, such as Thunder Bluff"},
-        {225,"Fish in a zone your skill can support; use a lure if fish escape"},
-        {300,"Continue in reliable waters after unlocking Artisan Fishing"},
+        {75,FS.L.M_PROFESSIONS_FISH_IN_YOUR_STARTING_ZONE_SUCH},
+        {150,FS.L.M_PROFESSIONS_FISH_IN_ACCESSIBLE_CAPITAL_WATERS_SUCH},
+        {225,FS.L.M_PROFESSIONS_FISH_IN_A_ZONE_YOUR_SKILL},
+        {300,FS.L.M_PROFESSIONS_CONTINUE_IN_RELIABLE_WATERS_AFTER_UNLOCKING},
     },
     [393]={
-        {75,"Skin starter beasts | Durotar or Elwynn Forest"},
-        {125,"Skin level 16–17 beasts | Loch Modan or the Barrens"},
-        {150,"Skin lower-level raptors in the Barrens or Wetlands"},
-        {225,"Skin beasts in Duskwood or Hillsbrad Foothills"},
-        {280,"Skin yetis in Feralas"},
-        {300,"Skin dinosaurs in Un'Goro Crater"},
+        {75,FS.L.M_PROFESSIONS_SKIN_STARTER_BEASTS_DUROTAR_OR_ELWYNN},
+        {125,FS.L.M_PROFESSIONS_SKIN_LEVEL_16_17_BEASTS_LOCH},
+        {150,FS.L.M_PROFESSIONS_SKIN_LOWER_LEVEL_RAPTORS_IN_THE},
+        {225,FS.L.M_PROFESSIONS_SKIN_BEASTS_IN_DUSKWOOD_OR_HILLSBRAD},
+        {280,FS.L.M_PROFESSIONS_SKIN_YETIS_IN_FERALAS},
+        {300,FS.L.M_PROFESSIONS_SKIN_DINOSAURS_IN_UN_GORO_CRATER},
     },
 }
 local rankGuides={
     [129]={
-        [3]={125,0,"Read Expert First Aid - Under Wraps. Deneb Walker and Balai Lok'Wein sell it."},
-        [4]={225,35,"Complete Triage with Doctor Gregory Victor (Horde) or Doctor Gustaf VanHowzen (Alliance)."},
+        [3]={125,0,FS.L.M_PROFESSIONS_READ_EXPERT_FIRST_AID_UNDER_WRAPS},
+        [4]={225,35,FS.L.M_PROFESSIONS_COMPLETE_TRIAGE_WITH_DOCTOR_GREGORY_VICTOR},
     },
-    [164]={[4]={200,35,"Brikk Keencraft teaches Artisan Blacksmithing in Booty Bay."}},
-    [165]={[4]={200,35,"Visit Hahrana Ironhide in Feralas (Horde) or Drakk Stonehand in the Hinterlands (Alliance)."}},
-    [171]={[4]={200,35,"Visit Rogvar in Stonard (Horde) or Kylanna Windwhisper in Feralas (Alliance)."}},
+    [164]={[4]={200,35,FS.L.M_PROFESSIONS_BRIKK_KEENCRAFT_TEACHES_ARTISAN_BLACKSMITHING_IN}},
+    [165]={[4]={200,35,FS.L.M_PROFESSIONS_VISIT_HAHRANA_IRONHIDE_IN_FERALAS_HORDE}},
+    [171]={[4]={200,35,FS.L.M_PROFESSIONS_VISIT_ROGVAR_IN_STONARD_HORDE_OR}},
     [185]={
-        [3]={125,0,"Read Expert Cookbook from Wulan (Horde) or Shandrina (Alliance)."},
-        [4]={225,35,"Complete Clamlette Surprise with Dirge Quikcleave in Gadgetzan."},
+        [3]={125,0,FS.L.M_PROFESSIONS_READ_EXPERT_COOKBOOK_FROM_WULAN_HORDE},
+        [4]={225,35,FS.L.M_PROFESSIONS_COMPLETE_CLAMLETTE_SURPRISE_WITH_DIRGE_QUIKCLEAVE},
     },
-    [197]={[4]={200,35,"Visit Daryl Stack in Hillsbrad Foothills (Horde) or Timothy Worthington in Theramore (Alliance)."}},
-    [202]={[4]={200,35,"Buzzek Bracketswing teaches Artisan Engineering in Gadgetzan."}},
-    [333]={[4]={200,35,"Annora teaches Artisan Enchanting inside Uldaman."}},
+    [197]={[4]={200,35,FS.L.M_PROFESSIONS_VISIT_DARYL_STACK_IN_HILLSBRAD_FOOTHILLS}},
+    [202]={[4]={200,35,FS.L.M_PROFESSIONS_BUZZEK_BRACKETSWING_TEACHES_ARTISAN_ENGINEERING_IN}},
+    [333]={[4]={200,35,FS.L.M_PROFESSIONS_ANNORA_TEACHES_ARTISAN_ENCHANTING_INSIDE_ULDAMAN}},
     [356]={
-        [3]={125,20,"Read Expert Fishing - The Bass and You, sold by Old Man Heming in Booty Bay."},
-        [4]={225,35,"Complete Nat Pagle, Angler Extreme in Dustwallow Marsh."},
+        [3]={125,20,FS.L.M_PROFESSIONS_READ_EXPERT_FISHING_THE_BASS_AND},
+        [4]={225,35,FS.L.M_PROFESSIONS_COMPLETE_NAT_PAGLE_ANGLER_EXTREME_IN},
     },
 }
 
@@ -81,16 +81,16 @@ local function trainerDetails(catalog,ids)
 end
 
 local function trainingStep(catalog,profession,tier,rank)
-    local text=branches[tier].." training | Cap "..tier*75
+    local text=branches[tier]..FS.L.M_PROFESSIONS_TRAINING_CAP..tier*75
     local trainers=rank and trainerDetails(catalog,rank[4])
     local guide=rankGuides[profession] and rankGuides[profession][tier]
     local skill=rank and rank[2]>0 and rank[2] or guide and guide[1]
     local player=rank and rank[3]>0 and rank[3] or guide and guide[2]
-    local level=player and player>0 and (" | Character level "..player) or ""
-    local requirement=skill and skill>0 and (" | Skill "..skill) or ""
+    local level=player and player>0 and (FS.L.M_PROFESSIONS_CHARACTER_LEVEL..player) or ""
+    local requirement=skill and skill>0 and (FS.L.M_PROFESSIONS_SKILL..skill) or ""
     return {text=text..requirement..level,
-        detailLine=trainers and ("Observed trainers: "..trainers) or guide and ("Guide reference: "..guide[3])
-            or "Check the acquisition source for this rank in game."}
+        detailLine=trainers and (FS.L.M_PROFESSIONS_OBSERVED_TRAINERS..trainers) or guide and (FS.L.M_PROFESSIONS_GUIDE_REFERENCE..guide[3])
+            or FS.L.M_PROFESSIONS_CHECK_THE_ACQUISITION_SOURCE_FOR_THIS}
 end
 
 function P:RecipeReferences()
@@ -109,8 +109,8 @@ function P:KnownRecipeSource(recipe)
     if not recipe then return end
     local catalog=FS.ProfessionCatalog
     local trainers=catalog and trainerDetails(catalog,recipe[9]) or nil
-    if trainers then return "Observed trainers: "..trainers end
-    if recipe[7]==1 then return "Client marks this recipe as learned automatically." end
+    if trainers then return FS.L.M_PROFESSIONS_OBSERVED_TRAINERS..trainers end
+    if recipe[7]==1 then return FS.L.M_PROFESSIONS_CLIENT_MARKS_THIS_RECIPE_AS_LEARNED end
 end
 
 local function recipeInputs(recipe,prices)
@@ -157,12 +157,12 @@ function P:BuildProfessionRoute(professionID,first,last)
         if recipe then
             local source=self:KnownRecipeSource(recipe)
             if recipe[7]==0 then
-                source="Estimated unlock skill. Confirm the recipe source before buying materials."
+                source=FS.L.M_PROFESSIONS_ESTIMATED_UNLOCK_SKILL_CONFIRM_THE_RECIPE
                 plan.unverified=true
             end
-            local caption=("%d–%d | %s | %d+ crafts"):format(segment.first,segment.last,recipe[2],segment.crafts)
-            if recipe[7]==0 then caption=caption.." | Check source" end
-            if segment.color>0 then caption=caption.." | Variable gains" end
+            local caption=(FS.L.M_PROFESSIONS_D_D_S_D_CRAFTS):format(segment.first,segment.last,recipe[2],segment.crafts)
+            if recipe[7]==0 then caption=caption..FS.L.M_PROFESSIONS_CHECK_SOURCE end
+            if segment.color>0 then caption=caption..FS.L.M_PROFESSIONS_VARIABLE_GAINS end
             row(caption,source)
             for i=1,#recipe[8],2 do
                 local id,count=recipe[8][i],recipe[8][i+1]*segment.crafts
@@ -171,7 +171,7 @@ function P:BuildProfessionRoute(professionID,first,last)
             end
         else
             plan.gaps=true
-            row(("%d–%d | Find a skill-up recipe in game"):format(segment.first,segment.last))
+            row((FS.L.M_PROFESSIONS_D_D_FIND_A_SKILL_UP):format(segment.first,segment.last))
         end
         segment=nil
     end
@@ -228,17 +228,17 @@ function P:BuildProfessionRoute(professionID,first,last)
 end
 
 function P:ShowLevelRoute(profession,text)
-    if not profession then self.status="Choose a profession first."; return end
+    if not profession then self.status=FS.L.M_PROFESSIONS_CHOOSE_A_PROFESSION_FIRST; return end
     local first,last=text:match("^%s*(%d+)%s+(%d+)%s*$")
     if not first then first,last=1,text:match("^%s*(%d+)%s*$") end
     if text:match("^%s*$") then first,last=1,300 end
     first,last=tonumber(first),tonumber(last)
     if not first or not last or first<1 or last<=first or last>300 then
-        self.status="Enter a target skill or a range such as 40 300."
+        self.status=FS.L.M_PROFESSIONS_ENTER_A_TARGET_SKILL_OR_A
         return
     end
     local route=self:BuildProfessionRoute(profession,first,last)
-    if not route then self.status="ForeverSuite Profession Data could not load."; return end
+    if not route then self.status=FS.L.M_PROFESSIONS_FOREVERSUITE_PROFESSION_DATA_COULD_NOT_LOAD; return end
     self.levelRoute=route
     self.selected=nil; self.page=1
     if self.window then self.window.search:SetText("") end
@@ -248,23 +248,23 @@ end
 function P:BuildLevelRoutes()
     local catalog=self:LoadProfessionCatalog()
     if not catalog then
-        self.status="Enable ForeverSuite Profession Data in your AddOns list to use level routes."
+        self.status=FS.L.M_PROFESSIONS_ENABLE_FOREVERSUITE_PROFESSION_DATA_IN_YOUR
         return
     end
     local route=self.levelRoute
     if route then
         self.rows=route.rows
         local profession=catalog.professions[route.profession]
-        self.status=("%s %d–%d. Enter a new range, or use Back to choose another profession."):format(profession.name,route.first,route.last)
+        self.status=(FS.L.M_PROFESSIONS_S_D_D_ENTER_A_NEW):format(profession.name,route.first,route.last)
         if profession.gathering then return end
-        self.status=self.status.." Shopping uses the minimum direct reagents."
-        if route.unverified then self.status=self.status.." Verify estimated recipe sources." end
-        if route.gaps then self.status=self.status.." Some skill ranges need another recipe." end
+        self.status=self.status..FS.L.M_PROFESSIONS_SHOPPING_USES_THE_MINIMUM_DIRECT_REAGENTS
+        if route.unverified then self.status=self.status..FS.L.M_PROFESSIONS_VERIFY_ESTIMATED_RECIPE_SOURCES end
+        if route.gaps then self.status=self.status..FS.L.M_PROFESSIONS_SOME_SKILL_RANGES_NEED_ANOTHER_RECIPE end
         return
     end
     for id,profession in pairs(catalog.professions) do
-        self.rows[#self.rows+1]={id=id,profession=id,text=profession.name..(profession.gathering and " | Gathering" or " | Crafting")}
+        self.rows[#self.rows+1]={id=id,profession=id,text=profession.name..(profession.gathering and FS.L.M_PROFESSIONS_GATHERING or FS.L.M_PROFESSIONS_CRAFTING)}
     end
     table.sort(self.rows,function(a,b) return a.text<b.text end)
-    self.status="Choose a profession for a 1–300 plan. Use Plan range to start from your current skill."
+    self.status=FS.L.M_PROFESSIONS_CHOOSE_A_PROFESSION_FOR_A_1
 end

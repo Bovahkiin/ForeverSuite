@@ -37,7 +37,7 @@ function A:DisenchantValue(link,prices,scanTime)
     if (class~=2 and class~=4) or bind==4 or class==2 and subclass==20 or T:Text(equip)=="" then return end
     local actual=T:Call(C_Item and C_Item.GetDetailedItemLevelInfo or GetDetailedItemLevelInfo,link)
     if T:Number(actual) and actual>0 then level=actual end
-    if not T:Number(level) or level<5 or level>99 then return nil,nil,"No material estimate for this item level" end
+    if not T:Number(level) or level<5 or level>99 then return nil,nil,FS.L.M_AUCTIONHOUSE_NO_MATERIAL_ESTIMATE_FOR_THIS_ITEM end
     local raw=T:Call(C_TooltipInfo and C_TooltipInfo.GetHyperlink,link)
     if type(raw)=="table" and type(raw.lines)=="table" then
         for _,line in ipairs(raw.lines) do
@@ -60,18 +60,18 @@ function A:DisenchantValue(link,prices,scanTime)
     for _,output in ipairs(outputs) do
         local row=prices[output[1]]
         local price=A.PriceOf(row)
-        if not row or A.KindOf(row)~="per item" or not T:Number(price) or price<=0 then return nil,nil,"Scan missing enchanting material prices" end
+        if not row or A.KindOf(row)~="per item" or not T:Number(price) or price<=0 then return nil,nil,FS.L.M_AUCTIONHOUSE_SCAN_MISSING_ENCHANTING_MATERIAL_PRICES end
         low=math.min(low,price*output[2]); high=math.max(high,price*output[3]); oldest=math.min(oldest,A.TimeOf(row,scanTime) or 0)
     end
     return low,high,nil,oldest
 end
 function A:PriceAge(stamp)
-    if not T:Number(stamp) or stamp<=0 then return "date unknown" end
+    if not T:Number(stamp) or stamp<=0 then return FS.L.M_AUCTIONHOUSE_DATE_UNKNOWN end
     local seconds=math.max(0,(time and time() or stamp)-stamp)
-    if seconds<60 then return "just now" end
-    if seconds<3600 then return math.floor(seconds/60).."m ago" end
-    if seconds<86400 then return math.floor(seconds/3600).."h ago" end
-    return math.floor(seconds/86400).."d ago"
+    if seconds<60 then return FS.L.M_AUCTIONHOUSE_JUST_NOW end
+    if seconds<3600 then return math.floor(seconds/60)..FS.L.M_AUCTIONHOUSE_M_AGO end
+    if seconds<86400 then return math.floor(seconds/3600)..FS.L.M_AUCTIONHOUSE_H_AGO end
+    return math.floor(seconds/86400)..FS.L.M_AUCTIONHOUSE_D_AGO
 end
 function A:PriceTooltip(tooltip)
     if not FS:IsModuleEnabled(self.name) or not tooltip or not tooltip.GetItem
@@ -87,17 +87,17 @@ function A:PriceTooltip(tooltip)
     local id=FS.modules.Vendor:ItemID(link); if not id then return end
     local prices=self:Prices(); local scanTime=self:ScanTime(); local row=prices[id]; local added=false
     if db.tooltips and row then
-        tooltip:AddLine("AH "..(A.KindOf(row)=="per item" and "per item: " or "lowest listing: ")..FS.modules.Vendor:Money(A.PriceOf(row)),1,.82,0)
-        tooltip:AddLine("Last observed "..self:PriceAge(A.TimeOf(row,scanTime)).." | "..self:Scope(),.65,.7,.75,true); added=true
+        tooltip:AddLine(FS.L.M_AUCTIONHOUSE_AH..(A.KindOf(row)=="per item" and FS.L.M_AUCTIONHOUSE_PER_ITEM or FS.L.M_AUCTIONHOUSE_LOWEST_LISTING)..FS.modules.Vendor:Money(A.PriceOf(row)),1,.82,0)
+        tooltip:AddLine(FS.L.M_AUCTIONHOUSE_LAST_OBSERVED..self:PriceAge(A.TimeOf(row,scanTime)).." | "..self:Scope(),.65,.7,.75,true); added=true
     end
     if db.disenchant and self:IsEnchanter() then
         local low,high,reason,stamp=self:DisenchantValue(link,prices,scanTime)
         if low then
             local value=FS.modules.Vendor:Money(low)..(high~=low and " - "..FS.modules.Vendor:Money(high) or "")
-            tooltip:AddLine("Disenchant estimate: "..value,.55,.85,1)
-            tooltip:AddLine("Approximate range; special items may differ. Before AH fees.",.65,.7,.75,true)
-            tooltip:AddLine("Oldest material price: "..self:PriceAge(stamp),.65,.7,.75,true); added=true
-        elseif reason then tooltip:AddLine("Disenchant: "..reason,.65,.7,.75,true); added=true end
+            tooltip:AddLine(FS.L.M_AUCTIONHOUSE_DISENCHANT_ESTIMATE..value,.55,.85,1)
+            tooltip:AddLine(FS.L.M_AUCTIONHOUSE_APPROXIMATE_RANGE_SPECIAL_ITEMS_MAY_DIFFER,.65,.7,.75,true)
+            tooltip:AddLine(FS.L.M_AUCTIONHOUSE_OLDEST_MATERIAL_PRICE..self:PriceAge(stamp),.65,.7,.75,true); added=true
+        elseif reason then tooltip:AddLine(FS.L.M_AUCTIONHOUSE_DISENCHANT..reason,.65,.7,.75,true); added=true end
     end
     if added then tooltip.fsAuctionLink=link end
 end

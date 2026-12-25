@@ -1,13 +1,13 @@
 local _,FS=...
 local T=FS.Tools
-local A=T:Module('TalentAdvisor','talentAdvisor','Talent Advisor','Plan talents, compare your current build and match Gear Advisor to your play style.',
+local A=T:Module('TalentAdvisor','talentAdvisor',FS.L.M_TALENTADVISOR_TALENT_ADVISOR,FS.L.M_TALENTADVISOR_PLAN_TALENTS_COMPARE_YOUR_CURRENT_BUILD,
     {goal='All',library='All',selected='',activeBundle='',includeLayout=false,nativeHighlights=true},
     {'PLAYER_LEVEL_UP','PLAYER_TALENT_UPDATE','TRAIT_CONFIG_UPDATED','TRAIT_NODE_CHANGED','ACTIVE_TALENT_GROUP_CHANGED','PLAYER_EQUIPMENT_CHANGED','ADDON_LOADED','PLAYER_ENTERING_WORLD','PLAYER_REGEN_DISABLED'})
 FS.TalentCatalogLoaders={}
-A.options={{key='goal',label='Activity',values={'All','Leveling','Dungeons','Raids','PvP'}},
-    {key='library',label='Build library',values={'All','Guides','My builds','Community'}},
-    {key='includeLayout',label='Include layout when saving build profiles',help='Optional: save frame positions with a build and gear priorities. Loading a profile previews these choices before applying.'},
-    {key='nativeHighlights',label='Show build highlights in game Talents',help='Marks the selected build in the normal Talents screen. Gold: next point. Blue: planned. Green: matched. Purple: flexible. P is the planned rank.'}}
+A.options={{key='goal',label=FS.L.M_TALENTADVISOR_ACTIVITY,values={'All','Leveling','Dungeons','Raids','PvP'}},
+    {key='library',label=FS.L.M_TALENTADVISOR_BUILD_LIBRARY,values={'All','Guides','My builds','Community'}},
+    {key='includeLayout',label=FS.L.M_TALENTADVISOR_INCLUDE_LAYOUT_WHEN_SAVING_BUILD_PROFILES,help=FS.L.M_TALENTADVISOR_OPTIONAL_SAVE_FRAME_POSITIONS_WITH_A},
+    {key='nativeHighlights',label=FS.L.M_TALENTADVISOR_SHOW_BUILD_HIGHLIGHTS_IN_GAME_TALENTS,help=FS.L.M_TALENTADVISOR_MARKS_THE_SELECTED_BUILD_IN_THE}}
 A.current={}; A.dirty=true
 local function copy(v) if type(v)~='table' then return v end; local out={}; for k,x in pairs(v) do out[k]=copy(x) end; return out end
 A.Copy=copy
@@ -41,25 +41,27 @@ function A:Ranks(order,limit)
 end
 function A:CanAdd(id,ranks)
     local c=self:Catalog(); local n=c and c.nodes[id]
-    if not n then return false,'Talent is not in this class data.' end
-    if (ranks[id] or 0)>=n.max then return false,'Maximum rank reached.' end
+    if not n then return false,FS.L.M_TALENTADVISOR_TALENT_IS_NOT_IN_THIS_CLASS end
+    if (ranks[id] or 0)>=n.max then return false,FS.L.M_TALENTADVISOR_MAXIMUM_RANK_REACHED end
     local spent=0; for nid,r in pairs(ranks) do local other=c.nodes[nid]; if other and other.group==n.group then spent=spent+r end end
-    if spent<n.gate then return false,'Requires '..n.gate..' points in '..c.groups[n.group]..'.' end
-    if (ranks[n.pre] or 0)<n.preRank then return false,'Requires '..n.preRank..' ranks in '..c.nodes[n.pre].name..'.' end
+    if spent<n.gate then return false,FS.L.M_TALENTADVISOR_REQUIRES..n.gate..FS.L.M_TALENTADVISOR_POINTS_IN..c.groups[n.group]..'.' end
+    if (ranks[n.pre] or 0)<n.preRank then return false,FS.L.M_TALENTADVISOR_REQUIRES..n.preRank..FS.L.M_TALENTADVISOR_RANKS_IN..c.nodes[n.pre].name..'.' end
     return true
 end
 function A:ValidatePlan(plan)
     local c=self:Catalog()
-    if not c then return nil,'This class is not supported by the Forever catalog.' end
-    if type(plan)~='table' or plan.class~=c.class then return nil,'This build belongs to another class.' end
-    if plan.version~=c.version then return nil,'This build uses different talent data. Update its source before importing it.' end
-    if type(plan.order)~='table' or #plan.order>51 then return nil,'A build may contain up to 51 talent points.' end
+    if not c then return nil,FS.L.M_TALENTADVISOR_THIS_CLASS_IS_NOT_SUPPORTED_BY end
+    if type(plan)~='table' or plan.class~=c.class then return nil,FS.L.M_TALENTADVISOR_THIS_BUILD_BELONGS_TO_ANOTHER_CLASS end
+    -- These catalogs have identical nodes, ranks and prerequisites across all nine classes.
+    local compatible=c.version=='71542-f80bf3f8' and plan.version=='71427-116dcc74'
+    if plan.version~=c.version and not compatible then return nil,FS.L.M_TALENTADVISOR_THIS_BUILD_USES_DIFFERENT_TALENT_DATA end
+    if type(plan.order)~='table' or #plan.order>51 then return nil,FS.L.M_TALENTADVISOR_A_BUILD_MAY_CONTAIN_UP_TO end
     local ranks,count={},0
     for k,id in pairs(plan.order) do
         count=count+1
-        if not T:Number(k) or k%1~=0 or k<1 or k>#plan.order or not T:Number(id) or not c.nodes[id] then return nil,'Invalid talent point list.' end
+        if not T:Number(k) or k%1~=0 or k<1 or k>#plan.order or not T:Number(id) or not c.nodes[id] then return nil,FS.L.M_TALENTADVISOR_INVALID_TALENT_POINT_LIST end
     end
-    if count~=#plan.order then return nil,'The talent point list is incomplete.' end
+    if count~=#plan.order then return nil,FS.L.M_TALENTADVISOR_THE_TALENT_POINT_LIST_IS_INCOMPLETE end
     for _,id in ipairs(plan.order) do local ok,why=self:CanAdd(id,ranks); if not ok then return nil,why end; ranks[id]=(ranks[id] or 0)+1 end
     return ranks
 end
@@ -95,9 +97,9 @@ function A:Select(id)
         if G and FS:IsModuleEnabled('GearAdvisor') and G:Data().preset=='Auto' then
             G:Data().talentBuild=true
             G:SettingsChanged()
-            self.message='Selected '..b.name..'. Gear Advisor now uses this build\'s Icy Veins stat weights.'
+            self.message=FS.L.M_TALENTADVISOR_SELECTED..b.name..FS.L.M_TALENTADVISOR_GEAR_ADVISOR_NOW_USES_THIS_BUILD
         else
-            self.message='Selected '..b.name..'.'
+            self.message=FS.L.M_TALENTADVISOR_SELECTED..b.name..'.'
         end
         self:Refresh(); return true
     end end
@@ -106,7 +108,7 @@ end
 function A:NewDraft()
     local c=self:Catalog(); if not c or not self:Allowed() then return false end
     local guide=FS.modules.GearAdvisor.classGuides[c.class]
-    self.draft={name='My talent build',class=c.class,version=c.version,goal='Leveling',order={},optional={},scale=guide and guide[1] or 'Caster',origin='personal',author=T:Text(T:Call(UnitName,'player'))}
+    self.draft={name=FS.L.M_TALENTADVISOR_MY_TALENT_BUILD,class=c.class,version=c.version,goal='Leveling',order={},optional={},scale=guide and guide[1] or 'Caster',origin='personal',author=T:Text(T:Call(UnitName,'player'))}
     self.gearWeights=nil; self.tab='Talents'; return true
 end
 function A:EditTalent(id,remove,optional)
@@ -115,54 +117,54 @@ function A:EditTalent(id,remove,optional)
     if not selected then return false end
     local plan=self:AsDraft(selected); plan.optional=plan.optional or {}; local ranks=self:Ranks(plan.order)
     if optional then
-        if not ranks[id] then self.message='Add this talent before marking it flexible.'; return false end
+        if not ranks[id] then self.message=FS.L.M_TALENTADVISOR_ADD_THIS_TALENT_BEFORE_MARKING_IT; return false end
         plan.optional[id]=not plan.optional[id] or nil
     elseif remove then
         local at; for i=#plan.order,1,-1 do if plan.order[i]==id then at=i; break end end
         if not at then return false end
         table.remove(plan.order,at)
-        local valid,why=self:ValidatePlan(plan); if not valid then self.message='Keep required points: '..why; return false end
+        local valid,why=self:ValidatePlan(plan); if not valid then self.message=FS.L.M_TALENTADVISOR_KEEP_REQUIRED_POINTS..why; return false end
         if not valid[id] then plan.optional[id]=nil end
     else
-        if #plan.order>=51 then self.message='All 51 points are planned.'; return false end
+        if #plan.order>=51 then self.message=FS.L.M_TALENTADVISOR_ALL_51_POINTS_ARE_PLANNED; return false end
         local ok,why=self:CanAdd(id,ranks); if not ok then self.message=why; return false end
         plan.order[#plan.order+1]=id
     end
-    plan.orderKind='Your point order'
-    self.draft=plan; self.gearWeights=nil; self.message='Draft updated. Save it to keep this variation.'; return true
+    plan.orderKind=FS.L.M_TALENTADVISOR_YOUR_POINT_ORDER
+    self.draft=plan; self.gearWeights=nil; self.message=FS.L.M_TALENTADVISOR_DRAFT_UPDATED_SAVE_IT_TO_KEEP; return true
 end
 function A:SavePlan(name,author,notes)
-    if not self:Allowed() then return false,'Leave combat or finish the current action first.' end
-    if not FS.Hub:Writable() then return false,'Character data is read-only. Update the addon before saving builds.' end
+    if not self:Allowed() then return false,FS.L.M_TALENTADVISOR_LEAVE_COMBAT_OR_FINISH_THE_CURRENT end
+    if not FS.Hub:Writable() then return false,FS.L.M_TALENTADVISOR_CHARACTER_DATA_IS_READ_ONLY_UPDATE end
     local p=self:Selected(); local valid,why=self:ValidatePlan(p); if not valid then return false,why end
     name=T:Text(name):match('^%s*(.-)%s*$'); author=T:Text(author); notes=T:Text(notes)
-    if name=='' or #name>64 or #author>64 or #notes>600 or (name..author..notes):find('[|%c]') then return false,'Use a short name, author and notes without formatting codes.' end
+    if name=='' or #name>64 or #author>64 or #notes>600 or (name..author..notes):find('[|%c]') then return false,FS.L.M_TALENTADVISOR_USE_A_SHORT_NAME_AUTHOR_AND end
     local saved=self:Library().builds; local id='my:'..p.class..':'..name
     local count=0; for _ in pairs(saved) do count=count+1 end
-    if not saved[id] and count>=40 then return false,'Keep up to 40 saved builds.' end
+    if not saved[id] and count>=40 then return false,FS.L.M_TALENTADVISOR_KEEP_UP_TO_40_SAVED_BUILDS end
     p=self:AsDraft(p); p.id=id; p.name=name; p.author=author; p.notes=notes
     saved[id]=p; self:Data().selected=id; self:Data().activeBundle=''; self.draft=nil; self.gearWeights=nil; return true
 end
 function A:ReadCurrent()
     self.currentReady=false
-    local c=self:Catalog(); if not c then return nil,'Talent data is unavailable for this class.' end
+    local c=self:Catalog(); if not c then return nil,FS.L.M_TALENTADVISOR_TALENT_DATA_IS_UNAVAILABLE_FOR_THIS end
     local api=C_Traits; local spec=C_SpecializationInfo
     local group=T:Call(spec and spec.GetActiveSpecGroup)
     local config=group and T:Call(spec and spec.GetCombatConfigIDForSpecGroup,group) or T:Call(C_ClassTalents and C_ClassTalents.GetActiveConfigID)
-    if not T:Number(config) or not api then return nil,'Open the game Talents window once, then Refresh.' end
-    if T:Call(api.ConfigHasStagedChanges,config)~=false then return nil,'Apply or cancel pending changes in the game Talents window first.' end
+    if not T:Number(config) or not api then return nil,FS.L.M_TALENTADVISOR_OPEN_THE_GAME_TALENTS_WINDOW_ONCE end
+    if T:Call(api.ConfigHasStagedChanges,config)~=false then return nil,FS.L.M_TALENTADVISOR_APPLY_OR_CANCEL_PENDING_CHANGES_IN end
     local info=T:Call(api.GetConfigInfo,config)
-    if type(info)~='table' or type(info.treeIDs)~='table' then return nil,'The active talent tree is not ready.' end
+    if type(info)~='table' or type(info.treeIDs)~='table' then return nil,FS.L.M_TALENTADVISOR_THE_ACTIVE_TALENT_TREE_IS_NOT end
     local ranks,known,spent,available={}, {},0,0; local seenTree={}
     for _,tree in ipairs(info.treeIDs) do
-        if not T:Number(tree) or seenTree[tree] then return nil,'Talent tree data is incomplete.' end; seenTree[tree]=true
-        local nodes=T:Call(api.GetTreeNodes,tree); if type(nodes)~='table' or #nodes>256 then return nil,'Talent nodes are unavailable.' end
+        if not T:Number(tree) or seenTree[tree] then return nil,FS.L.M_TALENTADVISOR_TALENT_TREE_DATA_IS_INCOMPLETE end; seenTree[tree]=true
+        local nodes=T:Call(api.GetTreeNodes,tree); if type(nodes)~='table' or #nodes>256 then return nil,FS.L.M_TALENTADVISOR_TALENT_NODES_ARE_UNAVAILABLE end
         for _,id in ipairs(nodes) do
-            if not T:Number(id) or id%1~=0 then return nil,'A talent ID could not be read.' end
+            if not T:Number(id) or id%1~=0 then return nil,FS.L.M_TALENTADVISOR_A_TALENT_ID_COULD_NOT_BE end
             local n=T:Call(api.GetNodeInfo,config,id)
-            if type(n)~='table' or not T:Number(n.ranksPurchased) or not T:Number(n.maxRanks) or n.ranksPurchased<0 or n.ranksPurchased>n.maxRanks then return nil,'A talent node could not be read.' end
+            if type(n)~='table' or not T:Number(n.ranksPurchased) or not T:Number(n.maxRanks) or n.ranksPurchased<0 or n.ranksPurchased>n.maxRanks then return nil,FS.L.M_TALENTADVISOR_A_TALENT_NODE_COULD_NOT_BE end
             if c.nodes[id] then
-                if n.maxRanks~=c.nodes[id].max then return nil,'Talent ranks changed in the client. Update ForeverSuite before using advice.' end
+                if n.maxRanks~=c.nodes[id].max then return nil,FS.L.M_TALENTADVISOR_TALENT_RANKS_CHANGED_IN_THE_CLIENT end
                 local matches=false
                 for _,entryID in ipairs(type(n.entryIDs)=='table' and n.entryIDs or {}) do
                     local entry=T:Call(api.GetEntryInfo,config,entryID)
@@ -171,39 +173,39 @@ function A:ReadCurrent()
                         if T:Number(definition.spellID) and definition.spellID==spell or T:Number(definition.overriddenSpellID) and definition.overriddenSpellID==spell then matches=true end
                     end end
                 end
-                if not matches then return nil,'A live talent spell differs from this catalog. Update ForeverSuite before using advice.' end
+                if not matches then return nil,FS.L.M_TALENTADVISOR_A_LIVE_TALENT_SPELL_DIFFERS_FROM end
                 ranks[id]=n.ranksPurchased; known[id]=true; spent=spent+n.ranksPurchased
-            elseif n.ranksPurchased>0 then return nil,'Your build contains new talents outside this catalog. Update ForeverSuite.' end
+            elseif n.ranksPurchased>0 then return nil,FS.L.M_TALENTADVISOR_YOUR_BUILD_CONTAINS_NEW_TALENTS_OUTSIDE end
         end
         local currencies=T:Call(api.GetTreeCurrencyInfo,config,tree,true)
         if type(currencies)=='table' then for _,currency in ipairs(currencies) do if T:Number(currency.quantity) then available=available+math.max(0,currency.quantity) end end end
     end
-    for id in pairs(c.nodes) do if not known[id] then return nil,'The live tree differs from this catalog. Update the talent data.' end end
+    for id in pairs(c.nodes) do if not known[id] then return nil,FS.L.M_TALENTADVISOR_THE_LIVE_TREE_DIFFERS_FROM_THIS end end
     self.current=ranks; self.currentSpent=spent; self.available=available; self.currentConfig=config; self.currentReady=true; self.currentError=nil; self.dirty=false
     return ranks
 end
 function A:NextPoint()
     local p=self:Selected(); if not p or not self.currentReady then return nil end
     local target=self:ValidatePlan(p); if not target then return nil end
-    for id,r in pairs(self.current) do if r>(target[id] or 0) then return nil,'Your current build differs. Compare it before following the plan.' end end
+    for id,r in pairs(self.current) do if r>(target[id] or 0) then return nil,FS.L.M_TALENTADVISOR_YOUR_CURRENT_BUILD_DIFFERS_COMPARE_IT end end
     local used={}; for _,id in ipairs(p.order) do
         used[id]=(used[id] or 0)+1
         if used[id]>(self.current[id] or 0) then
             local ok,why=self:CanAdd(id,self.current)
-            return ok and id or nil,ok and (p.optional and p.optional[id] and 'Flexible choice in your selected plan.' or 'Next legal point in your selected plan.') or why
+            return ok and id or nil,ok and (p.optional and p.optional[id] and FS.L.M_TALENTADVISOR_FLEXIBLE_CHOICE_IN_YOUR_SELECTED_PLAN or FS.L.M_TALENTADVISOR_NEXT_LEGAL_POINT_IN_YOUR_SELECTED) or why
         end
     end
-    return nil,'Your current talents match the complete plan.'
+    return nil,FS.L.M_TALENTADVISOR_YOUR_CURRENT_TALENTS_MATCH_THE_COMPLETE
 end
 local priorityStatPatterns={
-    {'weapon dps','Dps'},{'weapon damage','Dps'},
-    {'ranged attack power','RangedAttackPower'},{'attack power','AttackPower'},
-    {'spell power','SpellPower'},{'healing power','Healing'},{'healing','Healing'},
-    {'hit chance','HitRating'},{'hit rating','HitRating'},
-    {'expertise','ExpertiseRating'},{'weapon skill','ExpertiseRating'},
-    {'critical strike','CritRating'},{'crit','CritRating'},
+    {FS.L.M_TALENTADVISOR_WEAPON_DPS,'Dps'},{FS.L.M_TALENTADVISOR_WEAPON_DAMAGE,'Dps'},
+    {FS.L.M_TALENTADVISOR_RANGED_ATTACK_POWER,'RangedAttackPower'},{FS.L.M_TALENTADVISOR_ATTACK_POWER,'AttackPower'},
+    {FS.L.M_TALENTADVISOR_SPELL_POWER,'SpellPower'},{FS.L.M_TALENTADVISOR_HEALING_POWER,'Healing'},{'healing','Healing'},
+    {FS.L.M_TALENTADVISOR_HIT_CHANCE,'HitRating'},{FS.L.M_TALENTADVISOR_HIT_RATING,'HitRating'},
+    {'expertise','ExpertiseRating'},{FS.L.M_TALENTADVISOR_WEAPON_SKILL,'ExpertiseRating'},
+    {FS.L.M_TALENTADVISOR_CRITICAL_STRIKE,'CritRating'},{'crit','CritRating'},
     {'haste','HasteRating'},{'mp5','ManaRegen'},{'mana','ManaRegen'},
-    {'spell pierce','SpellPenetration'},{'spell penetration','SpellPenetration'},
+    {FS.L.M_TALENTADVISOR_SPELL_PIERCE,'SpellPenetration'},{FS.L.M_TALENTADVISOR_SPELL_PENETRATION,'SpellPenetration'},
     {'defense','DefenseRating'},{'dodge','DodgeRating'},{'parry','ParryRating'},{'armor','Armor'},
     {'strength','Strength'},{'agility','Agility'},{'stamina','Stamina'},{'intellect','Intellect'},{'spirit','Spirit'},
 }
@@ -259,18 +261,18 @@ end
 function A:LinkGear()
     if not self:Allowed() or not self:Selected() then return false end
     local G=FS.modules.GearAdvisor; local d=G:Data()
-    if d.preset=='Custom' then return false,'Custom weights are preserved. Choose Auto in Gear Advisor before linking a talent plan.' end
-    d.preset='Auto'; d.talentBuild=true; self.gearWeights=nil; G:SettingsChanged(); self.message='Gear Advisor now uses the selected plan\'s Icy Veins stat weights.'; return true
+    if d.preset=='Custom' then return false,FS.L.M_TALENTADVISOR_CUSTOM_WEIGHTS_ARE_PRESERVED_CHOOSE_AUTO end
+    d.preset='Auto'; d.talentBuild=true; self.gearWeights=nil; G:SettingsChanged(); self.message=FS.L.M_TALENTADVISOR_GEAR_ADVISOR_NOW_USES_THE_SELECTED; return true
 end
 function A:GearNotes()
     local p=self:Selected(); local c=self:Catalog(); local out={}
     if not p or not c then return out end
     local ranks=self:Ranks(p.order)
-    local rules={['Mental Dexterity']='Intellect can contribute to melee attack power through this talent.',
-        ['Elemental Weapons']='Weapon imbues matter alongside raw item stats.', ['Dagger Specialization']='Compare daggers as well as their raw stats.',
-        ['Shield Specialization']='This talent depends on using a shield.', ['Dual Wield Specialization']='Off-hand weapons matter to this build.',
-        ['Two-Handed Weapon Specialization']='Compare suitable two-handed weapons.', ['Ranged Weapon Specialization']='Compare ranged weapons for this build.',
-        ['Nature\'s Swiftness']='Keep an accessible binding for the ability unlocked by this talent.'}
+    local rules={['Mental Dexterity']=FS.L.M_TALENTADVISOR_INTELLECT_CAN_CONTRIBUTE_TO_MELEE_ATTACK,
+        ['Elemental Weapons']=FS.L.M_TALENTADVISOR_WEAPON_IMBUES_MATTER_ALONGSIDE_RAW_ITEM, ['Dagger Specialization']=FS.L.M_TALENTADVISOR_COMPARE_DAGGERS_AS_WELL_AS_THEIR,
+        ['Shield Specialization']=FS.L.M_TALENTADVISOR_THIS_TALENT_DEPENDS_ON_USING_A, ['Dual Wield Specialization']=FS.L.M_TALENTADVISOR_OFF_HAND_WEAPONS_MATTER_TO_THIS,
+        ['Two-Handed Weapon Specialization']=FS.L.M_TALENTADVISOR_COMPARE_SUITABLE_TWO_HANDED_WEAPONS, ['Ranged Weapon Specialization']=FS.L.M_TALENTADVISOR_COMPARE_RANGED_WEAPONS_FOR_THIS_BUILD,
+        ['Nature\'s Swiftness']=FS.L.M_TALENTADVISOR_KEEP_AN_ACCESSIBLE_BINDING_FOR_THE}
     for id in pairs(ranks) do local n=c.nodes[id]; if n and rules[n.name] then out[#out+1]=n.name..': '..rules[n.name] end end
     table.sort(out); return out
 end

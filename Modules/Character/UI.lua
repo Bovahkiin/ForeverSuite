@@ -129,7 +129,7 @@ function C:CreateNavigation()
             b:HookScript("PreClick",function() b.wasTargeting=SpellIsTargeting and SpellIsTargeting() end)
             b.cooldown=CreateFrame("Cooldown",nil,b,"CooldownFrameTemplate"); b.cooldown:SetAllPoints(); b.cooldown:EnableMouse(false)
             local function pickup()
-                if InCombatLockdown() then FS:Print("Leave combat to move equipment."); return end
+                if InCombatLockdown() then FS:Print(FS.L.M_CHARACTER_LEAVE_COMBAT_TO_MOVE_EQUIPMENT); return end
                 if PickupInventoryItem then PickupInventoryItem(slot) end
             end
             b:HookScript("OnClick",function(_,button)
@@ -149,11 +149,11 @@ function C:CreateNavigation()
             b:SetScript("OnLeave",function() GameTooltip:Hide() end); self.slots[slot]=b
         end
     end
-    H:Button(self.character,"Rotate left",78,-342,128,function() self:RotateModel(-.35) end)
-    H:Button(self.character,"Rotate right",220,-342,128,function() self:RotateModel(.35) end)
+    H:Button(self.character,FS.L.M_CHARACTER_ROTATE_LEFT,78,-342,128,function() self:RotateModel(-.35) end)
+    H:Button(self.character,FS.L.M_CHARACTER_ROTATE_RIGHT,220,-342,128,function() self:RotateModel(.35) end)
     self.side=panel(f,456,-72,308,432); self.sideTabs={}
-    for i,entry in ipairs({{"Stats","Statistics"},{"Gear sets","Equipment"},{"Titles","Reputation"},{"Pet","Pet"}}) do
-        self.sideTabs[i]=self:IconButton(self.side,entry[1],entry[2],6+(i-1)*100,-6,96,function() if InCombatLockdown() then FS:Print("Leave combat to change Character panels."); return end; self.sideMode=i; self.listPage=1; self.confirmAction=nil; self:RefreshCharacter() end)
+    for i,entry in ipairs({{"Stats","Statistics"},{FS.L.M_CHARACTER_GEAR_SETS,"Equipment"},{"Titles","Reputation"},{"Pet","Pet"}}) do
+        self.sideTabs[i]=self:IconButton(self.side,entry[1],entry[2],6+(i-1)*100,-6,96,function() if InCombatLockdown() then FS:Print(FS.L.M_CHARACTER_LEAVE_COMBAT_TO_CHANGE_CHARACTER_PANELS); return end; self.sideMode=i; self.listPage=1; self.confirmAction=nil; self:RefreshCharacter() end)
     end
     self.sideHeading=label(self.side,"",12,-64,282)
     self.rows={}
@@ -164,17 +164,17 @@ function C:CreateNavigation()
     self.next=H:Button(self.side,">",56,-352,36,function() self.listPage=(self.listPage or 1)+1; self:RefreshCharacter() end)
     self.pageLabel=label(self.side,"",106,-360,182)
     self.setName=CreateFrame("EditBox",nil,self.side,"BackdropTemplate"); H:Skin(self.setName); self.setName:SetSize(176,26); self.setName:SetPoint("TOPLEFT",12,-391); self.setName:SetAutoFocus(false); self.setName:SetFont(FS.font,12,"")
-    self.createSet=H:Button(self.side,"Save new set",195,-391,100,function() self:CreateSet() end); self.createSet:SetHeight(26)
+    self.createSet=H:Button(self.side,FS.L.M_CHARACTER_SAVE_NEW_SET,195,-391,100,function() self:CreateSet() end); self.createSet:SetHeight(26)
     self.equip=CreateFrame("Button",nil,self.side,"SecureActionButtonTemplate,BackdropTemplate"); H:Skin(self.equip); self.equip:SetSize(94,26); self.equip:SetPoint("TOPLEFT",108,-352); self.equip:RegisterForClicks("AnyUp"); self.equip:SetAttribute("useOnKeyDown",false); self.equip:SetAttribute("type","equipmentset")
-    local caption=FS.Widgets:Label(self.equip); caption:SetPoint("CENTER"); caption:SetText("Equip set")
-    self.delete=H:Button(self.side,"Delete set",208,-352,86,function() self:DeleteSet() end); self.delete:SetHeight(26)
+    local caption=FS.Widgets:Label(self.equip); caption:SetPoint("CENTER"); caption:SetText(FS.L.M_CHARACTER_EQUIP_SET)
+    self.delete=H:Button(self.side,FS.L.M_CHARACTER_DELETE_SET,208,-352,86,function() self:DeleteSet() end); self.delete:SetHeight(26)
     self.content=panel(f,16,-72,748,432); self.content:SetClipsChildren(true); self.content:Hide()
     self.footer=panel(f,16,-516,748,52); self.tabs={}
     for i,page in ipairs(self.pages) do self.tabs[i]=self:IconButton(self.footer,page.name=="Player vs. Player" and "PvP" or page.name,page.icon,4+(i-1)*124,-2,120,function() self:SelectPage(i) end) end
     self.sideMode=1; self.listPage=1
 end
 function C:SelectPage(index)
-    if InCombatLockdown() then FS:Print("Leave combat to change Character pages."); return end
+    if InCombatLockdown() then FS:Print(FS.L.M_CHARACTER_LEAVE_COMBAT_TO_CHANGE_CHARACTER_PAGES); return end
     self.page=index
     -- Native Camelot tabs dispatch through OnMouseUp, not Button:Click.
     -- Use the same public page entry point directly from our own hardware click.

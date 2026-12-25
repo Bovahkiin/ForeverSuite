@@ -3,8 +3,8 @@ local A = { name = "ActionBars", key = "actionBars", originals = {}, buttons = {
 local H = FS.HUD
 local names = { "MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7", "StanceBar", "PetActionBar", "PossessActionBar" }
 A.options={
-    {key="mouseover",label="Mouseover mode"},
-    {key="fade",label="Idle opacity",values={100,50,10},format=function(value) return value.."%" end},
+    {key="mouseover",label=FS.L.M_ACTIONBARS_MOUSEOVER_MODE_2},
+    {key="fade",label=FS.L.M_ACTIONBARS_IDLE_OPACITY_2,values={100,50,10},format=function(value) return value.."%" end},
 }
 local function syncDecoration(f,state)
     if not state.wanted then
@@ -117,9 +117,9 @@ function A:Remember(bar,name)
     return self.originals[bar]
 end
 function A:OpenNativeLayout()
-    if InCombatLockdown() then FS:Print("Leave combat to edit action bars."); return end
+    if InCombatLockdown() then FS:Print(FS.L.M_ACTIONBARS_LEAVE_COMBAT_TO_EDIT_ACTION_BARS); return end
     if EditModeManagerFrame and ShowUIPanel then FS:CloseSettingsScreens(); ShowUIPanel(EditModeManagerFrame)
-    else FS:Print("Set action bar position and size in the game's interface settings.") end
+    else FS:Print(FS.L.M_ACTIONBARS_SET_ACTION_BAR_POSITION_AND_SIZE) end
 end
 function A:SkinButton(b, enabled, bar)
     if InCombatLockdown() then self.pending=true; return end
@@ -230,15 +230,15 @@ function A:Initialize()
     self:SettingsChanged()
 end
 function A:CreateSettings(host)
-    local f = H:Settings(self, host, "Action bar and menu settings", "ForeverSuite skin for your normal action buttons. Extra bars are enabled in the game's action bar options.")
+    local f = H:Settings(self, host, FS.L.M_ACTIONBARS_ACTION_BAR_AND_MENU_SETTINGS, FS.L.M_ACTIONBARS_FOREVERSUITE_SKIN_FOR_YOUR_NORMAL_ACTION)
     f.menu = H:Button(f, "", 450, -205, 400, function() FS.db.actionBars.menu = not FS.db.actionBars.menu; self:SettingsChanged() end)
     f.appearance=H:Button(f,"",20,-285,400,function()
         if FS.Themes:Current() then FS.Installer:ShowThemes(); return end
         for i,name in ipairs(self.styles) do if FS.db.actionBars.style==name then FS.db.actionBars.style=self.styles[i%#self.styles+1]; break end end
         self:SettingsChanged()
     end)
-    f.appearance.help="Choose Minimal, Floating, Compact dock or Gold & cyan. Saved in your profile."
-    f.setup=H:Button(f,"Open guided setup",450,-285,400,function() FS.Installer:Show() end)
+    f.appearance.help=FS.L.M_ACTIONBARS_CHOOSE_MINIMAL_FLOATING_COMPACT_DOCK_OR
+    f.setup=H:Button(f,FS.L.M_ACTIONBARS_OPEN_GUIDED_SETUP,450,-285,400,function() FS.Installer:Show() end)
     f.mouseover=H:Button(f,"",20,-330,400,function()
         FS.db.actionBars.mouseover=not FS.db.actionBars.mouseover; self:UpdateVisibilityDriver(); self:RefreshSettings()
     end)
@@ -247,22 +247,22 @@ function A:CreateSettings(host)
         db.fade=({[100]=50,[50]=10,[10]=100})[db.fade] or 100
         self:UpdateVisibilityDriver(); self:RefreshSettings()
     end)
-    f.quickBind=H:Button(f,"Quick keybind mode",20,-375,850,function() FS.modules.Bindings:OpenQuickBindings() end)
+    f.quickBind=H:Button(f,FS.L.M_ACTIONBARS_QUICK_KEYBIND_MODE,20,-375,850,function() FS.modules.Bindings:OpenQuickBindings() end)
     H:SetHelp(f.mouseover,FS.Beginner:OptionHelp(self.name,"mouseover",self.options[1]))
     H:SetHelp(f.fade,FS.Beginner:OptionHelp(self.name,"fade",self.options[2]))
-    H:SetHelp(f.quickBind,"Click an action button, then press a key. Escape cancels the selected binding.")
+    H:SetHelp(f.quickBind,FS.L.M_ACTIONBARS_CLICK_AN_ACTION_BUTTON_THEN_PRESS)
     f.scale:Hide(); f.reset:Hide()
-    f.move:SetText("Game action bar layout"); FS.Widgets:ClickOnce(f.move,function() self:OpenNativeLayout() end)
-    H:Label(f,"Action bar position and size use the game layout to keep combat actions secure. Saved ForeverSuite bar positions are retained but not applied.",20,-265,850)
+    f.move:SetText(FS.L.M_ACTIONBARS_GAME_ACTION_BAR_LAYOUT); FS.Widgets:ClickOnce(f.move,function() self:OpenNativeLayout() end)
+    H:Label(f,FS.L.M_ACTIONBARS_ACTION_BAR_POSITION_AND_SIZE_USE,20,-265,850)
     return f
 end
 function A:RefreshSettings()
     H:RefreshSettings(self)
-    if self.settings and self.settings.menu then self.settings.menu:SetText("Menu in top-left: " .. (FS.db.actionBars.menu and "On" or "Off")) end
-    if self.settings and self.settings.appearance then self.settings.appearance:SetText(FS.Themes:Current() and ("Appearance: "..FS.db.appearance.theme) or ("Bar style: "..FS.db.actionBars.style)) end
+    if self.settings and self.settings.menu then self.settings.menu:SetText(FS.L.M_ACTIONBARS_MAIN_MENU .. (FS.db.actionBars.menu and FS.L.WORD_ON or FS.L.WORD_OFF)) end
+    if self.settings and self.settings.appearance then self.settings.appearance:SetText(FS.Themes:Current() and (FS.L.M_ACTIONBARS_APPEARANCE..FS.db.appearance.theme) or (FS.L.M_ACTIONBARS_BAR_STYLE..FS.db.actionBars.style)) end
     if self.settings and self.settings.mouseover then
-        self.settings.mouseover:SetText("Mouseover mode: "..(FS.db.actionBars.mouseover and "On" or "Off"))
-        self.settings.fade:SetText("Idle opacity: "..FS.db.actionBars.fade.."%")
+        self.settings.mouseover:SetText(FS.L.M_ACTIONBARS_MOUSEOVER_MODE..(FS.db.actionBars.mouseover and FS.L.WORD_ON or FS.L.WORD_OFF))
+        self.settings.fade:SetText(FS.L.M_ACTIONBARS_IDLE_OPACITY..FS.db.actionBars.fade.."%")
     end
 end
 function A:ToggleMovers(show)

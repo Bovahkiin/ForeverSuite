@@ -8,34 +8,34 @@ function A:Form(title,fields,save,label)
 end
 function A:ShowSource()
     local p=self:Selected(); if not p then return end
-    local lines={p.name,'Author: '..safe(p.author),'Talent data: '..safe(p.version)}
+    local lines={p.name,FS.L.M_TALENTADVISOR_AUTHOR_2..safe(p.author),FS.L.M_TALENTADVISOR_TALENT_DATA..safe(p.version)}
     if p.origin=='guide' then
-        lines[#lines+1]='Checked: '..safe(p.checked); lines[#lines+1]=safe(p.orderKind)
+        lines[#lines+1]=FS.L.M_TALENTADVISOR_CHECKED..safe(p.checked); lines[#lines+1]=safe(p.orderKind)
         lines[#lines+1]=safe(p.source)
-    else lines[#lines+1]=p.reviewedAt and 'Reviewed locally by you.' or 'Not reviewed locally.' end
-    if p.origin~='guide' and (p.source or p.reference) then lines[#lines+1]='Guide reference: '..(p.source or p.reference) end
+    else lines[#lines+1]=p.reviewedAt and FS.L.M_TALENTADVISOR_REVIEWED_LOCALLY_BY_YOU or FS.L.M_TALENTADVISOR_NOT_REVIEWED_LOCALLY end
+    if p.origin~='guide' and (p.source or p.reference) then lines[#lines+1]=FS.L.M_TALENTADVISOR_GUIDE_REFERENCE..(p.source or p.reference) end
     if p.notes and p.notes~='' then lines[#lines+1]=''; lines[#lines+1]=p.notes end
-    FS.Extensions:TextDialog('Build details',table.concat(lines,'\n'),true,nil,nil,function() A:ShowWindow() end,nil,'TalentAdvisor')
+    FS.Extensions:TextDialog(FS.L.M_TALENTADVISOR_BUILD_DETAILS,table.concat(lines,'\n'),true,nil,nil,function() A:ShowWindow() end,nil,'TalentAdvisor')
 end
 function A:SaveForm()
     local p=self:Selected(); if not p then self:NewDraft();p=self:Selected() end
     if not p then return end
-    return self:Form('Save talent build',{{label='Build name',value=p.name,limit=64},{label='Author',value=p.origin=='guide' and T:Text(T:Call(UnitName,'player')) or p.author or '',limit=64},{label='Short notes',value=p.notes or '',limit=600}},
-        function(name,author,notes) return A:SavePlan(name,author,notes) end,'Save build')
+    return self:Form(FS.L.M_TALENTADVISOR_SAVE_TALENT_BUILD,{{label=FS.L.M_TALENTADVISOR_BUILD_NAME,value=p.name,limit=64},{label=FS.L.M_TALENTADVISOR_AUTHOR,value=p.origin=='guide' and T:Text(T:Call(UnitName,'player')) or p.author or '',limit=64},{label=FS.L.M_TALENTADVISOR_SHORT_NOTES,value=p.notes or '',limit=600}},
+        function(name,author,notes) return A:SavePlan(name,author,notes) end,FS.L.M_TALENTADVISOR_SAVE_BUILD)
 end
 function A:ImportForm()
-    return FS.Extensions:TextDialog('Import talent build or profile','',false,function(code)
-        local value,why=A:DecodeShare(code); return value and code or nil,why or 'Valid build. Import keeps it in your community library.'
+    return FS.Extensions:TextDialog(FS.L.M_TALENTADVISOR_IMPORT_TALENT_BUILD_OR_PROFILE,'',false,function(code)
+        local value,why=A:DecodeShare(code); return value and code or nil,why or FS.L.M_TALENTADVISOR_VALID_BUILD_IMPORT_KEEPS_IT_IN
     end,function(code) return A:ImportShare(code) end,function() A:ShowWindow() end,nil,'TalentAdvisor')
 end
 function A:ExportForm(profile)
     local code,why
     if profile then
         local p=self:Library().profiles[self.profileSelected]
-        if p then code='FSTA1:'..FS.Extensions:Encode(p) else why='Select a build profile.' end
+        if p then code='FSTA1:'..FS.Extensions:Encode(p) else why=FS.L.M_TALENTADVISOR_SELECT_A_BUILD_PROFILE end
     else code,why=self:ExportPlan() end
     if not code then self.message=why;self:Refresh(); return end
-    FS.Extensions:TextDialog('Share via Discord or copy to another installation',code,true,nil,nil,function() A:ShowWindow() end,nil,'TalentAdvisor')
+    FS.Extensions:TextDialog(FS.L.M_TALENTADVISOR_SHARE_VIA_DISCORD_OR_COPY_TO,code,true,nil,nil,function() A:ShowWindow() end,nil,'TalentAdvisor')
 end
 function A:CreateWindow()
     if self.window then return self.window end
@@ -43,8 +43,8 @@ function A:CreateWindow()
     f.fsFontModule='TalentAdvisor';H:Skin(f);f:SetSize(980,760);f:SetPoint('CENTER');f:SetFrameStrata('DIALOG');f:SetClampedToScreen(true);f:EnableMouse(true)
     f:SetMovable(true);f:RegisterForDrag('LeftButton');f:SetScript('OnDragStart',function() if not InCombatLockdown() then f:StartMoving() end end);f:SetScript('OnDragStop',function() f:StopMovingOrSizing() end)
     f.logo=f:CreateTexture(nil,'ARTWORK');f.logo:SetSize(32,32);f.logo:SetPoint('TOPLEFT',22,-20);FS:SetMenuIcon(f.logo,'Talents')
-    f.heading=H:Label(f,'Talent Advisor',64,-23,470)
-    f.control=H:Button(f,'Control Center',754,-20,204,function() FS:ShowConfig() end)
+    f.heading=H:Label(f,FS.L.M_TALENTADVISOR_TALENT_ADVISOR,64,-23,470)
+    f.control=H:Button(f,FS.L.M_TALENTADVISOR_CONTROL_CENTER,754,-20,204,function() FS:ShowConfig() end)
     f.state=H:Label(f,'',24,-66,932);f.nav={}
     for i,tab in ipairs(tabs) do local name=tab;f.nav[i]=H:Button(f,name,24+(i-1)*188,-106,180,function() A.tab=name;A.page=1;A.message=nil;A:Refresh() end) end
     f.note=H:Label(f,'',24,-150,932)
@@ -53,7 +53,7 @@ function A:CreateWindow()
         local b=H:Button(f,'',24,-190-(i-1)*50,932,function()
             local row=f.rows[i].row;if row and row.run then row.run() end
         end)
-        b.fsLabel:SetJustifyH('LEFT');H:SetHelp(b,'Click to select.');f.rows[i]=b
+        b.fsLabel:SetJustifyH('LEFT');H:SetHelp(b,FS.L.M_TALENTADVISOR_CLICK_TO_SELECT);f.rows[i]=b
     end
     f.talentButtons={};f.treeLabels={}
     for g=1,3 do f.treeLabels[g]=H:Label(f,'',24+(g-1)*316,-192,300) end
@@ -62,10 +62,10 @@ function A:CreateWindow()
     for i=1,7 do f.actions[i]=H:Button(f,'',24+(i-1)%3*316,-606-math.floor((i-1)/3)*40,300,function()
         local action=A.actionList and A.actionList[i];if action and action.run then action.run();A:Refresh() end
     end) end
-    f.previous=H:Button(f,'Previous',24,-714,150,function() A.page=math.max(1,(A.page or 1)-1);A:RenderAdvisor() end)
+    f.previous=H:Button(f,FS.L.M_TALENTADVISOR_PREVIOUS,24,-714,150,function() A.page=math.max(1,(A.page or 1)-1);A:RenderAdvisor() end)
     f.page=H:Label(f,'',196,-720,460)
-    f.next=H:Button(f,'Next',640,-714,150,function() A.page=(A.page or 1)+1;A:RenderAdvisor() end)
-    f.close=H:Button(f,'Close',808,-714,148,function() f:Hide() end)
+    f.next=H:Button(f,FS.L.M_TALENTADVISOR_NEXT,640,-714,150,function() A.page=(A.page or 1)+1;A:RenderAdvisor() end)
+    f.close=H:Button(f,FS.L.M_TALENTADVISOR_CLOSE,808,-714,148,function() f:Hide() end)
     f.LayoutText=function() A:LayoutAdvisor() end
     f:HookScript('OnShow',function() A:SyncLifecycle() end);f:HookScript('OnHide',function() A:SyncLifecycle() end)
     UISpecialFrames[#UISpecialFrames+1]=f:GetName();f:Hide();FS.Layout:Register('Tool:TalentAdvisor',f,'Talent Advisor');return f
@@ -114,11 +114,11 @@ function A:DrawTalents()
             b:SetScript('OnEnter',function()
                 local active=A:Selected();local target=active and A:Ranks(active.order) or {}
                 GameTooltip:SetOwner(b,'ANCHOR_RIGHT');GameTooltip:AddLine(n.name)
-                GameTooltip:AddLine('Learned '..(A.currentReady and (A.current[id] or 0) or '?')..' / Planned '..(target[id] or 0)..' / Max '..n.max,1,1,1,true)
-                if n.gate>0 then GameTooltip:AddLine('Requires '..n.gate..' points in '..c.groups[n.group],.8,.8,.8,true) end
-                if n.pre~=0 then GameTooltip:AddLine('Requires '..n.preRank..' ranks in '..c.nodes[n.pre].name,.8,.8,.8,true) end
+                GameTooltip:AddLine(FS.L.M_TALENTADVISOR_LEARNED_2..(A.currentReady and (A.current[id] or 0) or '?')..FS.L.M_TALENTADVISOR_PLANNED..(target[id] or 0)..FS.L.M_TALENTADVISOR_MAX..n.max,1,1,1,true)
+                if n.gate>0 then GameTooltip:AddLine(FS.L.M_TALENTADVISOR_REQUIRES..n.gate..FS.L.M_TALENTADVISOR_POINTS_IN..c.groups[n.group],.8,.8,.8,true) end
+                if n.pre~=0 then GameTooltip:AddLine(FS.L.M_TALENTADVISOR_REQUIRES..n.preRank..FS.L.M_TALENTADVISOR_RANKS_IN..c.nodes[n.pre].name,.8,.8,.8,true) end
                 local desc=T:Text(T:Call(C_Spell and C_Spell.GetSpellDescription,n.spells[1]));if desc~='' then GameTooltip:AddLine(desc,1,1,1,true) end
-                GameTooltip:AddLine('Left-click: plan a point | Right-click: remove | Shift-click: flexible',.5,.85,1,true);GameTooltip:Show()
+                GameTooltip:AddLine(FS.L.M_TALENTADVISOR_LEFT_CLICK_PLAN_A_POINT_RIGHT,.5,.85,1,true);GameTooltip:Show()
             end);b:SetScript('OnLeave',function() GameTooltip:Hide() end)
             f.talentButtons[id]=b
         end
@@ -133,66 +133,66 @@ function A:RenderAdvisor()
     local c=self:Catalog();local p=self:Selected();local rows,actions={},{}
     local function add(label,run) rows[#rows+1]={text=label,run=run} end
     local function action(label,run,enabled) actions[#actions+1]={label=label,run=run,enabled=enabled~=false} end
-    f.state:SetText((c and c.class or 'Unsupported class')..'  |  '..(p and p.name or 'Choose a build')..'  |  '..(self.currentReady and ((self.currentSpent or 0)..' learned / '..(self.available or 0)..' unspent points') or 'Live talents unavailable'))
+    f.state:SetText((c and c.class or FS.L.M_TALENTADVISOR_UNSUPPORTED_CLASS)..'  |  '..(p and p.name or FS.L.M_TALENTADVISOR_CHOOSE_A_BUILD)..'  |  '..(self.currentReady and ((self.currentSpent or 0)..FS.L.M_TALENTADVISOR_LEARNED..(self.available or 0)..FS.L.M_TALENTADVISOR_UNSPENT_POINTS) or FS.L.M_TALENTADVISOR_LIVE_TALENTS_UNAVAILABLE))
     for _,b in ipairs(f.rows) do b:Hide() end;for _,b in pairs(f.talentButtons) do b:Hide() end;for _,l in ipairs(f.treeLabels) do l:Hide() end
     f.detail:SetText('');f.note:SetText('')
-    if not c then add('This class is not available in the WoW Forever talent catalog.')
+    if not c then add(FS.L.M_TALENTADVISOR_THIS_CLASS_IS_NOT_AVAILABLE_IN)
     elseif self.tab=='Overview' then
-        f.note:SetText('Your next point and the differences that matter. Advice does not spend talents for you.')
-        local id,reason=self:NextPoint();add(id and ('Next point: '..c.nodes[id].name..(self.available>0 and ' — point available' or ' — when you earn a point')) or (reason or 'Choose a build and read your current talents.'))
+        f.note:SetText(FS.L.M_TALENTADVISOR_YOUR_NEXT_POINT_AND_THE_DIFFERENCES)
+        local id,reason=self:NextPoint();add(id and (FS.L.M_TALENTADVISOR_NEXT_POINT..c.nodes[id].name..(self.available>0 and FS.L.M_TALENTADVISOR_POINT_AVAILABLE or FS.L.M_TALENTADVISOR_WHEN_YOU_EARN_A_POINT)) or (reason or FS.L.M_TALENTADVISOR_CHOOSE_A_BUILD_AND_READ_YOUR))
         if p then
             local target,why=self:ValidatePlan(p)
             if target then
                 local differences=0;for nid in pairs(c.nodes) do if (self.current[nid] or 0)~=(target[nid] or 0) then differences=differences+1 end end
-                add(#p.order..' planned points  |  '..p.goal..'  |  '..(self.currentReady and differences..' differing talents' or 'Read current talents to compare'),function() A.tab='Talents';A:Refresh() end)
-                add('Gear scale: '..p.scale..' — starter estimate',function() A.tab='Gear';A:Refresh() end)
-                add('Source: '..(p.origin=='guide' and 'Icy Veins' or p.origin=='community' and 'Community' or 'Your build')..'  |  '..safe(p.author),function() A:ShowSource() end)
+                add(#p.order..FS.L.M_TALENTADVISOR_PLANNED_POINTS..p.goal..'  |  '..(self.currentReady and differences..FS.L.M_TALENTADVISOR_DIFFERING_TALENTS or FS.L.M_TALENTADVISOR_READ_CURRENT_TALENTS_TO_COMPARE),function() A.tab='Talents';A:Refresh() end)
+                add(FS.L.M_TALENTADVISOR_GEAR_SCALE_2..p.scale..FS.L.M_TALENTADVISOR_STARTER_ESTIMATE,function() A.tab='Gear';A:Refresh() end)
+                add(FS.L.M_TALENTADVISOR_SOURCE..(p.origin=='guide' and FS.L.M_TALENTADVISOR_ICY_VEINS_2 or p.origin=='community' and 'Community' or FS.L.M_TALENTADVISOR_YOUR_BUILD)..'  |  '..safe(p.author),function() A:ShowSource() end)
             else add(why) end
         end
-        action('Choose build',function() A.tab='Builds';A.page=1 end)
-        action('Refresh live talents',function() A.dirty=true end)
-        action('Open game Talents',function() A:OpenGameTalents() end)
-        action('Save variation',function() A:SaveForm() end,p~=nil)
-        action('Build details',function() A:ShowSource() end,p~=nil)
-        action('Compare point order',function() A:ShowPointOrder() end,p~=nil)
+        action(FS.L.M_TALENTADVISOR_CHOOSE_BUILD,function() A.tab='Builds';A.page=1 end)
+        action(FS.L.M_TALENTADVISOR_REFRESH_LIVE_TALENTS,function() A.dirty=true end)
+        action(FS.L.M_TALENTADVISOR_OPEN_GAME_TALENTS,function() A:OpenGameTalents() end)
+        action(FS.L.M_TALENTADVISOR_SAVE_VARIATION,function() A:SaveForm() end,p~=nil)
+        action(FS.L.M_TALENTADVISOR_BUILD_DETAILS,function() A:ShowSource() end,p~=nil)
+        action(FS.L.M_TALENTADVISOR_COMPARE_POINT_ORDER,function() A:ShowPointOrder() end,p~=nil)
     elseif self.tab=='Builds' then
-        f.note:SetText(self:Data().goal..' activities  |  '..self:Data().library..' sources. Click a build to select it.')
+        f.note:SetText(self:Data().goal..FS.L.M_TALENTADVISOR_ACTIVITIES..self:Data().library..FS.L.M_TALENTADVISOR_SOURCES_CLICK_A_BUILD_TO_SELECT)
         local entries=self:Builds();table.sort(entries,function(a,b)return a.name<b.name end)
         for _,b in ipairs(entries) do
             local d=self:Data();local activity=d.goal=='All' or b.goal==d.goal or b.goal=='PvE' and (d.goal=='Dungeons' or d.goal=='Raids')
             local library=d.library=='All' or d.library=='Guides' and b.origin=='guide' or d.library=='My builds' and b.origin=='personal' or d.library=='Community' and b.origin=='community'
             if activity and library then local id=b.id
-                local status=b.origin=='guide' and 'Icy Veins · '..safe(b.checked) or b.origin=='community' and (b.reviewedAt and 'Reviewed by you' or 'Not reviewed') or 'Personal'
-                add(b.name..'  |  '..#b.order..' points  |  '..status,function() A:Select(id);A.tab='Overview';A.page=1 end)
+                local status=b.origin=='guide' and FS.L.M_TALENTADVISOR_ICY_VEINS..safe(b.checked) or b.origin=='community' and (b.reviewedAt and FS.L.M_TALENTADVISOR_REVIEWED_BY_YOU or FS.L.M_TALENTADVISOR_NOT_REVIEWED) or 'Personal'
+                add(b.name..'  |  '..#b.order..FS.L.M_TALENTADVISOR_POINTS..status,function() A:Select(id);A.tab='Overview';A.page=1 end)
             end
         end
-        action('Activity: '..self:Data().goal,function() A:Cycle('goal') end)
-        action('Library: '..self:Data().library,function() A:Cycle('library') end)
-        action('New build',function() A:NewDraft() end)
-        action('Import shared build',function() A:ImportForm() end)
-        action('Share selected build',function() A:ExportForm() end,p~=nil)
-        action('Mark reviewed by me',function() A:ReviewBuild() end,p and p.origin=='community')
-        if p and p.id and self:Library().builds[p.id] then action('Delete saved build',function()
+        action(FS.L.M_TALENTADVISOR_ACTIVITY_2..self:Data().goal,function() A:Cycle('goal') end)
+        action(FS.L.M_TALENTADVISOR_LIBRARY..self:Data().library,function() A:Cycle('library') end)
+        action(FS.L.M_TALENTADVISOR_NEW_BUILD,function() A:NewDraft() end)
+        action(FS.L.M_TALENTADVISOR_IMPORT_SHARED_BUILD,function() A:ImportForm() end)
+        action(FS.L.M_TALENTADVISOR_SHARE_SELECTED_BUILD,function() A:ExportForm() end,p~=nil)
+        action(FS.L.M_TALENTADVISOR_MARK_REVIEWED_BY_ME,function() A:ReviewBuild() end,p and p.origin=='community')
+        if p and p.id and self:Library().builds[p.id] then action(FS.L.M_TALENTADVISOR_DELETE_SAVED_BUILD,function()
             local id=p.id
-            A:Form('Delete '..p.name..'?',{},function()
-                if not FS.Hub:Writable() then return false,'Character data is read-only.' end
+            A:Form(FS.L.M_TALENTADVISOR_DELETE..p.name..'?',{},function()
+                if not FS.Hub:Writable() then return false,FS.L.M_TALENTADVISOR_CHARACTER_DATA_IS_READ_ONLY end
                 A:Library().builds[id]=nil;A:Data().selected='';A.draft=nil;A.gearWeights=nil;return true
-            end,'Delete build')
+            end,FS.L.M_TALENTADVISOR_DELETE_BUILD)
         end) end
     elseif self.tab=='Talents' then
-        f.note:SetText('Learned > Planned. Left-click adds, right-click removes; Shift-click marks a flexible choice. Gold marks the next point.')
-        self:DrawTalents();f.detail:SetText(p and (#p.order..' / 51 planned points. '..safe(p.orderKind)..'. Changes are a draft until saved.') or 'Start a draft or choose a guide build.')
-        action('Save build',function() A:SaveForm() end,p~=nil)
-        action('Point-by-point route',function() A:ShowPointOrder() end,p~=nil)
-        action('Discard draft',function() A.draft=nil;A.gearWeights=nil end,self.draft~=nil)
-        action('Activity: '..(p and p.goal or 'Leveling'),function() A:CycleDraftGoal() end,p~=nil)
-        action('Stat scale: '..(p and p.scale or 'Caster'),function() A:CycleDraftScale() end,p~=nil)
-        action('Open game Talents',function() A:OpenGameTalents() end)
+        f.note:SetText(FS.L.M_TALENTADVISOR_LEARNED_PLANNED_LEFT_CLICK_ADDS_RIGHT)
+        self:DrawTalents();f.detail:SetText(p and (#p.order..FS.L.M_TALENTADVISOR_51_PLANNED_POINTS..safe(p.orderKind)..FS.L.M_TALENTADVISOR_CHANGES_ARE_A_DRAFT_UNTIL_SAVED) or FS.L.M_TALENTADVISOR_START_A_DRAFT_OR_CHOOSE_A)
+        action(FS.L.M_TALENTADVISOR_SAVE_BUILD,function() A:SaveForm() end,p~=nil)
+        action(FS.L.M_TALENTADVISOR_POINT_BY_POINT_ROUTE,function() A:ShowPointOrder() end,p~=nil)
+        action(FS.L.M_TALENTADVISOR_DISCARD_DRAFT,function() A.draft=nil;A.gearWeights=nil end,self.draft~=nil)
+        action(FS.L.M_TALENTADVISOR_ACTIVITY_2..(p and p.goal or 'Leveling'),function() A:CycleDraftGoal() end,p~=nil)
+        action(FS.L.M_TALENTADVISOR_STAT_SCALE..(p and p.scale or 'Caster'),function() A:CycleDraftScale() end,p~=nil)
+        action(FS.L.M_TALENTADVISOR_OPEN_GAME_TALENTS,function() A:OpenGameTalents() end)
     elseif self.tab=='Gear' then
-        f.note:SetText('Selecting a build automatically updates Gear Advisor (when Stat scale is Auto) using the Icy Veins stat priority.')
+        f.note:SetText(FS.L.M_TALENTADVISOR_SELECTING_A_BUILD_AUTOMATICALLY_UPDATES_GEAR)
         if p then
-            add('Selected plan: '..p.name..'  |  Role scale: '..p.scale)
-            if p.priority and #p.priority>0 then add('Icy Veins stat priority: '..table.concat(p.priority,' > ')) end
+            add(FS.L.M_TALENTADVISOR_SELECTED_PLAN..p.name..FS.L.M_TALENTADVISOR_ROLE_SCALE..p.scale)
+            if p.priority and #p.priority>0 then add(FS.L.M_TALENTADVISOR_ICY_VEINS_STAT_PRIORITY..table.concat(p.priority,' > ')) end
             local weights=self:GearWeights()
             if type(weights)=='table' then
                 local ranked={}
@@ -200,41 +200,41 @@ function A:RenderAdvisor()
                 table.sort(ranked,function(a,b) if a.val~=b.val then return a.val>b.val end; return a.stat<b.stat end)
                 local parts={}
                 for i=1,math.min(6,#ranked) do parts[#parts+1]=ranked[i].stat..' '..ranked[i].val end
-                if #parts>0 then add('Active weights: '..table.concat(parts,', ')) end
+                if #parts>0 then add(FS.L.M_TALENTADVISOR_ACTIVE_WEIGHTS..table.concat(parts,', ')) end
             end
             local notes=self:GearNotes();for _,line in ipairs(notes) do add(line) end
             local gd=FS.modules.GearAdvisor:Data()
-            add(gd.preset=='Custom' and 'Your Custom stat weights are preserved.' or (gd.preset=='Auto' and gd.talentBuild and 'Gear Advisor and Gear Planner are actively using this build\'s Icy Veins stat weights.' or 'Click Link Gear Advisor to switch Gear Advisor back to Auto for this build.'))
-        else add('Choose a talent build before linking gear advice.') end
-        action('Link Gear Advisor',function() local ok,why=A:LinkGear();if not ok then A.message=why end end,p~=nil)
-        action('Open Gear Advisor',function() FS.modules.GearAdvisor:ShowWindow() end)
-        action('Open Gear Planner',function() FS.modules.Workbench:Choose('Gear Planner') end)
-        action('Build abilities',function() A:ShowAbilities() end,p~=nil)
-        action('Key bindings',function() FS.modules.Bindings:ShowWindow() end)
-        action('Build details',function() A:ShowSource() end,p~=nil)
+            add(gd.preset=='Custom' and FS.L.M_TALENTADVISOR_YOUR_CUSTOM_STAT_WEIGHTS_ARE_PRESERVED or (gd.preset=='Auto' and gd.talentBuild and FS.L.M_TALENTADVISOR_GEAR_ADVISOR_AND_GEAR_PLANNER_ARE or FS.L.M_TALENTADVISOR_CLICK_LINK_GEAR_ADVISOR_TO_SWITCH))
+        else add(FS.L.M_TALENTADVISOR_CHOOSE_A_TALENT_BUILD_BEFORE_LINKING) end
+        action(FS.L.M_TALENTADVISOR_LINK_GEAR_ADVISOR,function() local ok,why=A:LinkGear();if not ok then A.message=why end end,p~=nil)
+        action(FS.L.M_TALENTADVISOR_OPEN_GEAR_ADVISOR,function() FS.modules.GearAdvisor:ShowWindow() end)
+        action(FS.L.M_TALENTADVISOR_OPEN_GEAR_PLANNER,function() FS.modules.Workbench:Choose('Gear Planner') end)
+        action(FS.L.M_TALENTADVISOR_BUILD_ABILITIES,function() A:ShowAbilities() end,p~=nil)
+        action(FS.L.M_TALENTADVISOR_KEY_BINDINGS,function() FS.modules.Bindings:ShowWindow() end)
+        action(FS.L.M_TALENTADVISOR_BUILD_DETAILS,function() A:ShowSource() end,p~=nil)
     elseif self.tab=='Profiles' then
-        f.note:SetText('A build profile combines a talent plan, gear preferences and optional layout. Learned talents stay under your control.')
-        for id,b in pairs(self:Library().profiles) do if type(b)=='table' and b.plan and b.plan.class==c.class then local key=id;add((id==self.profileSelected and '> ' or '')..b.name..(b.layout and '  |  Includes layout' or ''),function() A.profileSelected=key end) end end
+        f.note:SetText(FS.L.M_TALENTADVISOR_A_BUILD_PROFILE_COMBINES_A_TALENT)
+        for id,b in pairs(self:Library().profiles) do if type(b)=='table' and b.plan and b.plan.class==c.class then local key=id;add((id==self.profileSelected and '> ' or '')..b.name..(b.layout and FS.L.M_TALENTADVISOR_INCLUDES_LAYOUT or ''),function() A.profileSelected=key end) end end
         table.sort(rows,function(a,b)return a.text<b.text end)
-        action('Save build profile',function() A:Form('Save build profile',{{label='Profile name',value=p and p.name or 'My build',limit=64}},function(name) return A:SaveBundle(name) end,'Save profile') end,p~=nil)
-        action('Preview / load',function() A:PreviewBundle() end,self.profileSelected~=nil)
-        action('Undo profile load',function() A:UndoBundle() end,self.bundleUndo~=nil)
-        action('Include layout: '..(self:Data().includeLayout and 'On' or 'Off'),function() A:Data().includeLayout=not A:Data().includeLayout end)
-        action('Share profile',function() A:ExportForm(true) end,self.profileSelected~=nil)
-        action('Import build / profile',function() A:ImportForm() end)
-        if self.profileSelected and self:Library().profiles[self.profileSelected] then action('Delete build profile',function()
+        action(FS.L.M_TALENTADVISOR_SAVE_BUILD_PROFILE,function() A:Form(FS.L.M_TALENTADVISOR_SAVE_BUILD_PROFILE,{{label=FS.L.M_TALENTADVISOR_PROFILE_NAME,value=p and p.name or FS.L.M_TALENTADVISOR_MY_BUILD,limit=64}},function(name) return A:SaveBundle(name) end,FS.L.M_TALENTADVISOR_SAVE_PROFILE) end,p~=nil)
+        action(FS.L.M_TALENTADVISOR_PREVIEW_LOAD,function() A:PreviewBundle() end,self.profileSelected~=nil)
+        action(FS.L.M_TALENTADVISOR_UNDO_PROFILE_LOAD,function() A:UndoBundle() end,self.bundleUndo~=nil)
+        action(FS.L.M_TALENTADVISOR_INCLUDE_LAYOUT..(self:Data().includeLayout and FS.L.WORD_ON or FS.L.WORD_OFF),function() A:Data().includeLayout=not A:Data().includeLayout end)
+        action(FS.L.M_TALENTADVISOR_SHARE_PROFILE,function() A:ExportForm(true) end,self.profileSelected~=nil)
+        action(FS.L.M_TALENTADVISOR_IMPORT_BUILD_PROFILE,function() A:ImportForm() end)
+        if self.profileSelected and self:Library().profiles[self.profileSelected] then action(FS.L.M_TALENTADVISOR_DELETE_BUILD_PROFILE,function()
             local id=A.profileSelected
-            A:Form('Delete this build profile?',{},function()
-                if not FS.Hub:Writable() then return false,'Character data is read-only.' end
+            A:Form(FS.L.M_TALENTADVISOR_DELETE_THIS_BUILD_PROFILE,{},function()
+                if not FS.Hub:Writable() then return false,FS.L.M_TALENTADVISOR_CHARACTER_DATA_IS_READ_ONLY end
                 A:Library().profiles[id]=nil;if A:Data().activeBundle==id then A:Data().activeBundle='' end;A.profileSelected=nil;A.gearWeights=nil;return true
-            end,'Delete profile')
+            end,FS.L.M_TALENTADVISOR_DELETE_PROFILE)
         end) end
     end
     local pages=math.max(1,math.ceil(#rows/6));self.page=math.max(1,math.min(pages,self.page))
     for i,b in ipairs(f.rows) do local row=rows[(self.page-1)*6+i];b.row=row
         if row then b:SetText(row.text);b:SetEnabled(row.run~=nil);b:Show();H:SetHelp(b,row.text) end
     end
-    if #rows==0 and self.tab~='Talents' then f.detail:SetText('No entries in this view. Change filters or add your first build.') end
+    if #rows==0 and self.tab~='Talents' then f.detail:SetText(FS.L.M_TALENTADVISOR_NO_ENTRIES_IN_THIS_VIEW_CHANGE) end
     self.actionList=actions
     for i,b in ipairs(f.actions) do local action=actions[i];b:SetShown(action~=nil);if action then b:SetText(action.label);b:SetEnabled(action.enabled) end end
     f.message:SetText(self.message or (not self.currentReady and self.currentError) or '')
@@ -243,18 +243,18 @@ function A:RenderAdvisor()
 end
 function A:ShowAbilities()
     local p=self:Selected();local c=self:Catalog();if not p or not c then return end
-    local lines={p.name,'Active talents in this plan. Visit a class trainer for other skill ranks; Train all is available in the trainer window.'}
+    local lines={p.name,FS.L.M_TALENTADVISOR_ACTIVE_TALENTS_IN_THIS_PLAN_VISIT}
     local names={}
     for id in pairs(self:Ranks(p.order)) do
         local n=c.nodes[id];local spell=n.spells[1]
         if T:Call(C_Spell and C_Spell.IsSpellPassive,spell)==false then
             local known=T:Call(IsPlayerSpell,spell)
-            names[#names+1]=n.name..' | '..(known==true and 'Learned' or known==false and 'Not learned' or 'Check spellbook')..' | Spell '..spell
+            names[#names+1]=n.name..' | '..(known==true and 'Learned' or known==false and FS.L.M_TALENTADVISOR_NOT_LEARNED or FS.L.M_TALENTADVISOR_CHECK_SPELLBOOK)..FS.L.M_TALENTADVISOR_SPELL..spell
         end
     end
     table.sort(names);for _,name in ipairs(names) do lines[#lines+1]=name end
-    if #names==0 then lines[#lines+1]='Active talent spell information is not available from this client yet.' end
-    FS.Extensions:TextDialog('Build abilities',table.concat(lines,'\n'),true,nil,nil,function() A:ShowWindow() end,nil,'TalentAdvisor')
+    if #names==0 then lines[#lines+1]=FS.L.M_TALENTADVISOR_ACTIVE_TALENT_SPELL_INFORMATION_IS_NOT end
+    FS.Extensions:TextDialog(FS.L.M_TALENTADVISOR_BUILD_ABILITIES,table.concat(lines,'\n'),true,nil,nil,function() A:ShowWindow() end,nil,'TalentAdvisor')
 end
 function A:Cycle(key)
     if not self:Allowed() then return end
@@ -276,20 +276,20 @@ function A:CycleDraftScale()
 end
 function A:ShowPointOrder()
     local p=self:Selected();local c=self:Catalog();if not p or not c then return end
-    local lines={p.name,safe(p.orderKind),'Level estimates use earned live points when readable; future levels assume one point per level.'}
+    local lines={p.name,safe(p.orderKind),FS.L.M_TALENTADVISOR_LEVEL_ESTIMATES_USE_EARNED_LIVE_POINTS}
     local ranks={};local level=T:Call(UnitLevel,'player') or 1
     local budget=self.currentReady and ((self.currentSpent or 0)+(self.available or 0)) or math.max(0,level-9)
     for i,id in ipairs(p.order) do
         ranks[id]=(ranks[id] or 0)+1;local expected=math.max(5,level+i-budget)
-        lines[#lines+1]=string.format('%02d | Level ~%d | %s %d/%d%s',i,expected,c.nodes[id].name,ranks[id],c.nodes[id].max,p.optional and p.optional[id] and ' (flexible)' or '')
+        lines[#lines+1]=string.format(FS.L.M_TALENTADVISOR_02D_LEVEL_D_S_D_D,i,expected,c.nodes[id].name,ranks[id],c.nodes[id].max,p.optional and p.optional[id] and FS.L.M_TALENTADVISOR_FLEXIBLE or '')
     end
-    FS.Extensions:TextDialog('Talent leveling route',table.concat(lines,'\n'),true,nil,nil,function() A:ShowWindow() end,nil,'TalentAdvisor')
+    FS.Extensions:TextDialog(FS.L.M_TALENTADVISOR_TALENT_LEVELING_ROUTE,table.concat(lines,'\n'),true,nil,nil,function() A:ShowWindow() end,nil,'TalentAdvisor')
 end
 function A:PreviewBundle()
     local b=self:Library().profiles[self.profileSelected];if not b then return end
     local id=self.profileSelected
-    self:Form('Load '..b.name..'? '..#b.plan.order..' planned talents, '..b.gear.preset..' gear scale'..(b.layout and ', saved layout' or ''),{},
-        function() return A:UseBundle(id,b.layout~=nil) end,'Load build profile')
+    self:Form(FS.L.M_TALENTADVISOR_LOAD..b.name..'? '..#b.plan.order..FS.L.M_TALENTADVISOR_PLANNED_TALENTS..b.gear.preset..FS.L.M_TALENTADVISOR_GEAR_SCALE..(b.layout and FS.L.M_TALENTADVISOR_SAVED_LAYOUT or ''),{},
+        function() return A:UseBundle(id,b.layout~=nil) end,FS.L.M_TALENTADVISOR_LOAD_BUILD_PROFILE)
 end
 function A:OpenGameTalents()
     if not self:Allowed() then return end
@@ -297,10 +297,10 @@ function A:OpenGameTalents()
     local frame=PlayerSpellsFrame
     local tab=PlayerSpellsUtil and PlayerSpellsUtil.FrameTabs and PlayerSpellsUtil.FrameTabs.ClassTalents
     if frame and tab and type(frame.TrySetTab)=='function' then
-        if not T:Call(frame.TrySetTab,frame,tab) then self.message='The game Talents tab is not available for this character yet.';return end
+        if not T:Call(frame.TrySetTab,frame,tab) then self.message=FS.L.M_TALENTADVISOR_THE_GAME_TALENTS_TAB_IS_NOT;return end
         FS:CloseOtherWindows(frame)
         if ShowUIPanel then ShowUIPanel(frame) else frame:Show() end
-    else self.message='Open the game Talents window using its normal keybind.' end
+    else self.message=FS.L.M_TALENTADVISOR_OPEN_THE_GAME_TALENTS_WINDOW_USING end
 end
 function A:ShowWindow()
     if not self:Allowed() then return end
@@ -338,7 +338,7 @@ function A:InstallNative()
         -- The native talent canvas has high-level input layers. Keep this
         -- header control on the window root, above those layers and outside
         -- the talent canvas's hit-test/clipping hierarchy.
-        local b=H:Button(root,'Talent Advisor',0,0,184,function()
+        local b=H:Button(root,FS.L.M_TALENTADVISOR_TALENT_ADVISOR,0,0,184,function()
             if not A:Selected() then A.tab='Builds';A.page=1 end
             A:ShowWindow()
         end)
@@ -397,18 +397,18 @@ function A:RefreshNative()
     local viewed=T:Call(f.GetConfigID,f)
     local active=self.currentReady and T:Number(viewed) and viewed==self.currentConfig
     local nextID=active and self:NextPoint() or nil
-    f.fsAdvisorPlan:SetText(p and ('Following: '..p.name) or 'Choose a build')
-    H:SetHelp(f.fsAdvisorPlan,p and p.name or 'Open Talent Advisor to choose a guide or a saved build.')
+    f.fsAdvisorPlan:SetText(p and (FS.L.M_TALENTADVISOR_FOLLOWING..p.name) or FS.L.M_TALENTADVISOR_CHOOSE_A_BUILD)
+    H:SetHelp(f.fsAdvisorPlan,p and p.name or FS.L.M_TALENTADVISOR_OPEN_TALENT_ADVISOR_TO_CHOOSE_A)
     if f.fsAdvisorPlan.fsHelpFrame then f.fsAdvisorPlan.fsHelpFrame.fsSuiteStyle=true end
-    H:SetHelp(b,'Choose or edit your talent plan. Gold: next point. Blue: planned. Green: matched. Purple: flexible. P = planned rank. You spend points in the game as usual.')
-    if inspect then f.fsAdvisorPlan:SetText('Your build is hidden while inspecting.');return end
+    H:SetHelp(b,FS.L.M_TALENTADVISOR_CHOOSE_OR_EDIT_YOUR_TALENT_PLAN)
+    if inspect then f.fsAdvisorPlan:SetText(FS.L.M_TALENTADVISOR_YOUR_BUILD_IS_HIDDEN_WHILE_INSPECTING);return end
     if not ranks or not c or not self:Data().nativeHighlights then return end
     if self.currentError and (self.currentError:find('catalog',1,true) or self.currentError:find('Update ForeverSuite',1,true)) then
-        f.fsAdvisorPlan:SetText('Update talent data before following this plan.');return
+        f.fsAdvisorPlan:SetText(FS.L.M_TALENTADVISOR_UPDATE_TALENT_DATA_BEFORE_FOLLOWING_THIS);return
     end
     if not active then
-        f.fsAdvisorPlan:SetText(self.currentReady and viewed~=self.currentConfig and 'Plan only: viewed talents are inactive.' or 'Plan only: live talents unavailable.')
-        H:SetHelp(f.fsAdvisorPlan,p.name..'\n'..(self.currentError or 'Select the active talent group to see your next point.'))
+        f.fsAdvisorPlan:SetText(self.currentReady and viewed~=self.currentConfig and FS.L.M_TALENTADVISOR_PLAN_ONLY_VIEWED_TALENTS_ARE_INACTIVE or FS.L.M_TALENTADVISOR_PLAN_ONLY_LIVE_TALENTS_UNAVAILABLE)
+        H:SetHelp(f.fsAdvisorPlan,p.name..'\n'..(self.currentError or FS.L.M_TALENTADVISOR_SELECT_THE_ACTIVE_TALENT_GROUP_TO))
     end
     for id,rank in pairs(ranks) do
         local node=T:Call(f.GetTalentButtonByNodeID,f,id) or type(f.nodeIDToButton)=='table' and f.nodeIDToButton[id]

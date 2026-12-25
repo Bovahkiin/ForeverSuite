@@ -395,6 +395,8 @@ function P:ExportCommunity(name,description,author,version)
     if not exported then return nil,exportErr end
     local parsed,err=E:Decode(exported)
     if not parsed then return nil,err end
+    local layout=parsed.settings.layout
+    if layout then layout.viewport=FS.Layout:ExportViewport(layout) end
     local ok,encoded=pcall(E.Encode,E,{
         format=1,
         preset={
@@ -410,6 +412,9 @@ function P:ExportCommunity(name,description,author,version)
 end
 local function validateSettingsTable(parsed)
     if type(parsed)~="table" or parsed.format~=1 or type(parsed.settings)~="table" then return nil,"Unknown export format" end
+    if type(parsed.preset)=="table" and parsed.preset.scope~=nil and not P:ValidPublicPreset(parsed) then
+        return nil,FS:Tr("PRESET_UNSUPPORTED")
+    end
     local count=0
     for key,value in pairs(parsed.settings) do
         if key=="profiles" or key=="setup" or key=="patchLog" or key=="compatibility" or FS.defaults[key]==nil or type(value)~=type(FS.defaults[key]) then return nil,"Invalid settings section: "..tostring(key) end
@@ -424,9 +429,7 @@ function P:PreviewImport(text)
     local parsed,err=E:Decode(text); if not parsed then return nil,err end
     return validateSettingsTable(parsed)
 end
-function P:PreviewCommunityImport(text)
-    local parsed,err=E:Decode(text)
-    if not parsed then return nil,err end
+local function communitySettings(parsed)
     if type(parsed)~="table" or parsed.format~=1 or type(parsed.settings)~="table" or type(parsed.preset)~="table" then
         return nil,"Unknown community preset format"
     end
@@ -434,6 +437,8 @@ function P:PreviewCommunityImport(text)
     for _,field in ipairs({"name","description","author","version"}) do
         if preset[field]~=nil and type(preset[field])~="string" then return nil,"Invalid community preset metadata" end
     end
+    local settings,message=validateSettingsTable(parsed)
+    if not settings then return nil,message end
     preset.name=type(preset.name)=='string' and preset.name:match('^%s*(.-)%s*$') or ''
     preset.description=type(preset.description)=='string' and preset.description:match('^%s*(.-)%s*$') or ''
     preset.author=type(preset.author)=='string' and preset.author:match('^%s*(.-)%s*$') or ''
@@ -442,9 +447,12 @@ function P:PreviewCommunityImport(text)
         or preset.name:find('[|%c]') or preset.description:find('[|%c]') or preset.author:find('[|%c]') or preset.version:find('[|%c]') then
         return nil,"Invalid community preset metadata"
     end
-    local settings,message=validateSettingsTable(parsed)
-    if not settings then return nil,message end
     return settings,preset
+end
+function P:PreviewCommunityImport(text)
+    local parsed,err=E:Decode(text)
+    if not parsed then return nil,err end
+    return communitySettings(parsed)
 end
 local privatePersonalKeys={guildNotes=true,recentGroups=true,gatheringRuns=true,runNotes=true,encounterLoot=true}
 local function saveImport(self,name,data)
@@ -503,23 +511,33 @@ local function sameValue(left,right)
 end
 
 function P:ReviewImport(code)
-    local incoming,message=self:PreviewImport(code)
+    return self:ReviewAnyImport(code)
+end
+local function reviewCommunity(self,parsed)
+    local incoming,preset=communitySettings(parsed)
+    if not incoming then return nil,preset end
+    local review,message=self:ReviewSections(incoming,"This preset matches your current settings.",preset.scope)
+    if not review then return nil,message,incoming end
+    review.preset=preset
+    local version=preset.version~="" and " v"..preset.version or ""
+    return review,"Community preset: "..preset.name..version..(preset.author~="" and " by "..preset.author or "")..". Click Select all or Include section, then Apply.",incoming
+end
+function P:ReviewCommunityImport(code)
+    local parsed,err=E:Decode(code)
+    if not parsed then return nil,err end
+    return reviewCommunity(self,parsed)
+end
+function P:ReviewAnyImport(code,online)
+    local parsed,err=E:Decode(code)
+    if not parsed then return nil,err end
+    if online and (type(parsed)~="table" or type(parsed.preset)~="table" or parsed.preset.scope~="hud-v1") then
+        return nil,FS:Tr("PRESET_UNSUPPORTED")
+    end
+    if type(parsed)=="table" and parsed.preset~=nil then return reviewCommunity(self,parsed) end
+    local incoming,message=validateSettingsTable(parsed)
     if not incoming then return nil,message end
     local review,reviewMsg=self:ReviewSections(incoming,"This export matches your current settings.")
     return review,reviewMsg,incoming
-end
-function P:ReviewCommunityImport(code)
-    local incoming,preset=self:PreviewCommunityImport(code)
-    if not incoming then return nil,preset end
-    local review,message=self:ReviewSections(incoming,"This preset matches your current settings.")
-    if not review then return nil,message,incoming end
-    review.preset=preset
-    return review,"Community preset: "..preset.name..(preset.author~="" and " by "..preset.author or "")..". Click Select all or Include section, then Apply.",incoming
-end
-function P:ReviewAnyImport(code)
-    local incoming=self:PreviewCommunityImport(code)
-    if incoming then return self:ReviewCommunityImport(code) end
-    return self:ReviewImport(code)
 end
 function P:OpenExportDialog(defaultName,onReturn)
     if not self:Allowed() then return false end
@@ -574,8 +592,9 @@ function P:ReviewSaved(name)
     if not saved then return nil,"This profile is no longer available." end
     return self:ReviewSections(copy(saved),"This profile matches your current settings.")
 end
-function P:ReviewSections(incoming,unchanged)
+function P:ReviewSections(incoming,unchanged,scope)
     local baseline=self:Snapshot()
+    if scope=="hud-v1" then incoming.layout=self:MergePublicLayout(incoming.layout,baseline.layout) end
     local migrated=FS:MigrateData(incoming)
     if migrated=="newer" then return nil,"This profile was saved by a newer ForeverSuite version. Update the addon to use it." end
     if migrated==false then return nil,"This profile could not be upgraded to the current settings format." end
@@ -587,6 +606,7 @@ function P:ReviewSections(incoming,unchanged)
         if type(value)=="table" then
             value.history=type(current)=="table" and copy(current.history) or nil
             if type(FS.defaults[key])=="table" then FS:ApplyDefaults(value,FS.defaults[key]) end
+            if key=="quests" then value.partyProgress=nil end
             -- Personal lists never belong to a profile; compare and apply without them.
             if key=="extras" then
                 personalLists={}
@@ -622,8 +642,11 @@ function P:ImportSelected(name,review)
     local included=false
     for _,section in ipairs(review.sections) do
         if review.selected[section.key] then
-            local incoming=copy(review.incoming[section.key])
             local current=data[section.key]
+            local incoming
+            if section.key=="layout" and review.preset and review.preset.scope=="hud-v1" then
+                incoming=self:MergePublicLayout(review.incoming.layout,current)
+            else incoming=copy(review.incoming[section.key]) end
             if type(incoming)=="table" then incoming.history=type(current)=="table" and copy(current.history) or nil end
             data[section.key]=incoming
             included=true
@@ -769,7 +792,19 @@ function E:RecordReputations()
     record.time=stamp; records[key]=record; FS.Hub:Trim()
     return true,"Recorded "..#reps.items.." factions for "..key.."."
 end
-function E:ObservedAchievements()
+local function achievementCriteria(id)
+    if type(GetAchievementNumCriteria)~="function" or type(GetAchievementCriteriaInfo)~="function" then return 0,0 end
+    local T=FS.Tools
+    local count=T:Call(GetAchievementNumCriteria,id)
+    if not T:Number(count) or count<=0 then return 0,0 end
+    local done,total=0,math.min(count,50)
+    for i=1,total do
+        local _,_,complete=T:Call(GetAchievementCriteriaInfo,id,i)
+        if complete==true then done=done+1 end
+    end
+    return done,total
+end
+function E:ObservedAchievements(summaryOnly)
     local T=FS.Tools
     if type(GetCategoryList)~="function" or type(GetCategoryNumAchievements)~="function" or type(GetAchievementInfo)~="function" then
         return nil
@@ -777,41 +812,38 @@ function E:ObservedAchievements()
     local categories=T:Call(GetCategoryList)
     if type(categories)~="table" then return nil end
     local items,seen={},{}
-    local completedCount,totalPoints=0,0
+    local completedCount,totalPoints,observed=0,0,0
     for _,catID in ipairs(categories) do
-        if #items>=1000 then break end
+        if observed>=1000 then break end
         if T:Number(catID) then
-            local catName=type(GetCategoryInfo)=="function" and T:Text(T:Call(GetCategoryInfo,catID)) or ("Category "..catID)
-            local lowCat=catName:lower()
-            local isLegacy=lowCat:find("legacy",1,true)~=nil or lowCat:find("challenge",1,true)~=nil or lowCat:find("forever",1,true)~=nil
+            local catName,isLegacy
+            if not summaryOnly then
+                catName=type(GetCategoryInfo)=="function" and T:Text(T:Call(GetCategoryInfo,catID)) or ("Category "..catID)
+                local lowCat=catName:lower()
+                isLegacy=lowCat:find("legacy",1,true)~=nil or lowCat:find("challenge",1,true)~=nil or lowCat:find("forever",1,true)~=nil
+            end
             local total=T:Call(GetCategoryNumAchievements,catID)
             if T:Number(total) and total>0 then
                 for i=1,math.min(total,200) do
-                    if #items>=1000 then break end
+                    if observed>=1000 then break end
                     local id,name,points,completed,_,_,_,description=T:Call(GetAchievementInfo,catID,i)
                     if T:Number(id) and not seen[id] and T:Text(name)~="" then
                         seen[id]=true
                         local pts=T:Number(points) and points or 0
                         local done=completed==true
-                        local doneCrit,totalCrit=0,0
-                        if type(GetAchievementNumCriteria)=="function" and type(GetAchievementCriteriaInfo)=="function" then
-                            local nc=T:Call(GetAchievementNumCriteria,id)
-                            if T:Number(nc) and nc>0 then
-                                totalCrit=math.min(nc,50)
-                                for ci=1,totalCrit do
-                                    local _,_,cDone=T:Call(GetAchievementCriteriaInfo,id,ci)
-                                    if cDone==true then doneCrit=doneCrit+1 end
-                                end
-                            end
-                        end
+                        observed=observed+1
                         if done then completedCount=completedCount+1; totalPoints=totalPoints+pts end
-                        items[#items+1]={id=id,name=name,points=pts,completed=done,category=catName,legacy=isLegacy,
-                            doneCriteria=doneCrit,totalCriteria=totalCrit,description=T:Text(description)}
+                        if not summaryOnly then
+                            local doneCrit,totalCrit=achievementCriteria(id)
+                            items[#items+1]={id=id,name=name,points=pts,completed=done,category=catName,legacy=isLegacy,
+                                doneCriteria=doneCrit,totalCriteria=totalCrit,description=T:Text(description)}
+                        end
                     end
                 end
             end
         end
     end
+    if summaryOnly then return {completed=completedCount,total=observed,points=totalPoints} end
     table.sort(items,function(a,b)
         if a.legacy~=b.legacy then return a.legacy end
         if a.completed~=b.completed then return not a.completed end
@@ -825,7 +857,7 @@ function E:RecordAchievements()
     if not FS.Hub:Writable() then return false,"Character data is read-only. Update ForeverSuite to record achievements." end
     local key=self:CharacterKey()
     if not key then return false,"The current character is unavailable." end
-    local data=self:ObservedAchievements()
+    local data=self:ObservedAchievements(true)
     if not data or data.total==0 then return false,"No readable achievements or Legacy Challenges available." end
     local records=self:StockRecords()
     local record=type(records[key])=="table" and records[key] or {}
@@ -848,9 +880,11 @@ function E:RecordCharacter()
     local professions=self:ObservedProfessions()
     if professions then record.professions={items=professions,time=stamp} end
     local reps=self:ObservedReputations()
-    if reps and #reps.items>0 then record.reputations={items=reps.items,watched=reps.watched,time=stamp} end
-    local achs=self:ObservedAchievements()
-    if achs and achs.total>0 then record.achievements={completed=achs.completed,total=achs.total,points=achs.points,time=stamp} end
+    local repRead=reps and #reps.items>0
+    if repRead then record.reputations={items=reps.items,watched=reps.watched,time=stamp} end
+    local achs=self:ObservedAchievements(true)
+    local achRead=achs and achs.total>0
+    if achRead then record.achievements={completed=achs.completed,total=achs.total,points=achs.points,time=stamp} end
     local ok,gear=pcall(FS.modules.Gear.Snapshot,FS.modules.Gear)
     local gearRead=ok and type(gear)=="table" and not gear.incomplete and FS.Tools:Number(gear.equipped) and gear.equipped>0 and type(gear.items)=="table"
     if gearRead then
@@ -867,9 +901,11 @@ function E:RecordCharacter()
     if bags then recorded[#recorded+1]="bags" end
     if professions then recorded[#recorded+1]="professions" end
     if gearRead then recorded[#recorded+1]="gear" end
+    if repRead then recorded[#recorded+1]="reputations" end
+    if achRead then recorded[#recorded+1]="achievements" end
     if #recorded==0 then return false,"No readable sections. Previous records were kept." end
     record.time=stamp; records[key]=record; FS.Hub:Trim()
-    local partial=#recorded<3 and " Previous records were kept for unreadable sections." or ""
+    local partial=#recorded<5 and " Previous records were kept for unreadable sections." or ""
     return true,"Updated "..table.concat(recorded,", ").."."..partial
 end
 function E:ObservedStock(id,sameRealmOnly)

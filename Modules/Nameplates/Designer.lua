@@ -1,8 +1,8 @@
 local _,FS=...
 local N,H=FS.modules.Nameplates,FS.HUD
-N.parts={{"name","Name"},{"healthText","Health text"},{"level","Level"},{"threat","Threat text"},{"cast","Cast bar"}}
+N.parts={{"name","Name"},{"healthText",FS.L.M_NAMEPLATES_HEALTH_TEXT},{"level","Level"},{"threat",FS.L.M_NAMEPLATES_THREAT_TEXT},{"cast",FS.L.M_NAMEPLATES_CAST_BAR}}
 function N:SetDesignOption(option,value)
-    if InCombatLockdown() then FS:Print("Leave combat to edit nameplates."); return false end
+    if InCombatLockdown() then FS:Print(FS.L.M_NAMEPLATES_LEAVE_COMBAT_TO_EDIT_NAMEPLATES); return false end
     if option.min then
         value=FS.modules.Vendor:ValidNumber(tonumber(value),option.min,option.max)
         if not value then return false end
@@ -25,25 +25,22 @@ end
 function N:UpdatePreview()
     local editor=self.editor; if not editor or not editor:IsShown() then return end
     local f,db=editor.preview,FS.db.nameplates; self:StyleCanvas(f,db)
-    f.name:SetText("ForeverSuite Training Target"); f.level:SetText("60"); f.value:SetText(self:HealthText(7200,10000,db))
+    f.name:SetText(FS.L.M_NAMEPLATES_FOREVERSUITE_TRAINING_TARGET); f.level:SetText("60"); f.value:SetText(self:HealthText(7200,10000,db))
     local disposition=editor.previewDisposition or 1
     f.quest:SetShown(db.showQuest and disposition~=3)
-    f.threat:SetText(db.showThreat and disposition==1 and "You have aggro" or ""); f.threat:SetTextColor(1,.3,.2)
+    f.threat:SetText(db.showThreat and disposition==1 and FS.L.M_NAMEPLATES_YOU_HAVE_AGGRO or ""); f.threat:SetTextColor(1,.3,.2)
     local colorKey=disposition==2 and db.neutralColor or disposition==3 and db.friendlyColor or db.enemyColor
     f.health:SetMinMaxValues(0,10000); f.health:SetValue(7200); f.health:SetStatusBarColor(unpack(self.colors[colorKey]))
-    if editor.reactionPreview then editor.reactionPreview:SetText("Preview: "..({"Hostile","Neutral","Friendly"})[disposition]) end
+    if editor.reactionPreview then editor.reactionPreview:SetText(FS.L.M_NAMEPLATES_PREVIEW..({"Hostile","Neutral","Friendly"})[disposition]) end
     local border=self.colors[db.targetHighlight and db.targetColor or db.borderColor]
     f:SetBackdropBorderColor(border[1],border[2],border[3],db.borderColor=="None" and not db.targetHighlight and 0 or 1)
     f:SetScale(math.min(db.scale*db.targetScale,(editor.stage:GetWidth()-60)/(db.width+50),(editor.stage:GetHeight()-50)/(db.height+90)))
-    f.cast:SetMinMaxValues(0,2); f.cast:SetValue(1.2); f.cast.label:SetText("Frostbolt"); f.cast:SetStatusBarColor(unpack(self.colors[db.castColor])); f.cast:SetShown(db.showCast)
+    f.cast:SetMinMaxValues(0,2); f.cast:SetValue(1.2); f.cast.label:SetText(FS.L.M_NAMEPLATES_FROSTBOLT); f.cast:SetStatusBarColor(unpack(self.colors[db.castColor])); f.cast:SetShown(db.showCast)
     f.cast.icon:SetTexture(135846); f.cast.icon:SetShown(db.castIcon); f.cast.time:SetText(db.castTime and "1.2s" or "")
-    for i,cell in ipairs(f.auras) do
-        cell:SetShown(false); cell.icon:SetTexture(i%2==0 and 135991 or 136208)
-        cell.cooldown:SetShown(db.auraCountdown); if db.auraCountdown then cell.cooldown:SetCooldown(GetTime(),20) end
-    end
+    self:AuraPreview(editor,db)
     f:Show()
     local regions={name=f.name,healthText=f.value,level=f.level,threat=f.threat,cast=f.cast,auras=f.auraAnchor}
-    local shown={name=db.showName,healthText=db.showHealth,level=db.showLevel,threat=db.showThreat,cast=db.showCast,auras=false}
+    local shown={name=db.showName,healthText=db.showHealth,level=db.showLevel,threat=db.showThreat,cast=db.showCast,auras=db.debuffs}
     for key,handle in pairs(editor.handles) do
         handle:ClearAllPoints(); handle:SetAllPoints(regions[key]); handle:SetShown(shown[key]); handle:SetBackdropColor(.12,.72,.86,.04)
         handle:SetBackdropBorderColor(key==self.selectedPart and .95 or .12,key==self.selectedPart and .68 or .72,key==self.selectedPart and .24 or .86,.65)
@@ -56,7 +53,7 @@ function N:UpdatePreview()
         if option then
             local value=db[option.key]
             if cell.input then if not cell.input:HasFocus() then cell.input:SetText(tostring(value)) end
-            else cell:SetText(option.label..": "..(option.values and tostring(value) or value and "On" or "Off")) end
+            else cell:SetText(option.label..": "..(option.values and tostring(value) or value and FS.L.WORD_ON or FS.L.WORD_OFF)) end
         end
     end
 end
@@ -86,7 +83,7 @@ function N:EditorGroup(index)
                 H:Label(cell,option.label,8,-6,286)
                 cell.input=FS.Tools:Edit(cell,338,0,72); cell.input:SetHeight(30)
                 local function submit(input)
-                    if not self:SetDesignOption(option,input:GetText()) then f.message:SetText("Enter a value from "..option.min.." to "..option.max..".") end
+                    if not self:SetDesignOption(option,input:GetText()) then f.message:SetText(FS.L.M_NAMEPLATES_ENTER_A_VALUE_FROM..option.min.." to "..option.max..".") end
                     input:ClearFocus(); input:SetText(tostring(FS.db.nameplates[option.key]))
                 end
                 cell.input:SetScript("OnEnterPressed",submit)
@@ -105,15 +102,15 @@ function N:CreateDesigner()
     if self.editor then return self.editor end
     local f=CreateFrame("Frame","ForeverSuiteNameplateDesigner",UIParent,"BackdropTemplate"); self.editor=f; self.window=f; H:Skin(f)
     f:SetSize(960,650); f:SetPoint("CENTER"); f:SetScale(math.min(1,(UIParent:GetWidth()-32)/960,(UIParent:GetHeight()-32)/650)); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
-    H:Label(f,"FOREVERSUITE / NAMEPLATE DESIGNER",20,-18,650)
-    H:Button(f,"Back to settings",742,-12,198,function() f:Hide(); FS:ConfigureModule(self.name) end)
-    H:Label(f,"Drag the outlined parts. Enter numbers or use +/- below; changes save automatically.",20,-55,918)
+    H:Label(f,FS.L.M_NAMEPLATES_FOREVERSUITE_NAMEPLATE_DESIGNER,20,-18,650)
+    H:Button(f,FS.L.M_NAMEPLATES_BACK_TO_SETTINGS,742,-12,198,function() f:Hide(); FS:ConfigureModule(self.name) end)
+    H:Label(f,FS.L.M_NAMEPLATES_DRAG_THE_OUTLINED_PARTS_ENTER_NUMBERS,20,-55,918)
     f.stage=CreateFrame("Frame",nil,f,"BackdropTemplate"); H:Skin(f.stage); f.stage:SetSize(696,260); f.stage:SetPoint("TOPLEFT",244,-84); f.stage:SetBackdropColor(.025,.045,.06,.96); f.stage:SetClipsChildren(true)
-    H:Label(f.stage,"Example target - preview fits this panel",12,-10,660)
-    f.reactionPreview=H:Button(f.stage,"Preview: Hostile",12,-222,204,function()
+    H:Label(f.stage,FS.L.M_NAMEPLATES_EXAMPLE_TARGET_PREVIEW_FITS_THIS_PANEL,12,-10,660)
+    f.reactionPreview=H:Button(f.stage,FS.L.M_NAMEPLATES_PREVIEW_HOSTILE,12,-222,204,function()
         f.previewDisposition=(f.previewDisposition or 1)%3+1;self:UpdatePreview()
     end)
-    H:SetHelp(f.reactionPreview,"Cycle hostile, neutral and friendly examples. This preview does not change your settings. Aggro and player class colors can override reaction colors in game.")
+    H:SetHelp(f.reactionPreview,FS.L.M_NAMEPLATES_CYCLE_HOSTILE_NEUTRAL_AND_FRIENDLY_EXAMPLES)
     f.preview=self:CreateCanvas(f.stage); f.preview:SetPoint("CENTER",f.stage,"CENTER",0,0); f.preview.cast:SetScript("OnUpdate",nil)
     self:CreateAuras(f.preview)
     f.partButtons={}; f.handles={}; self.selectedPart="name"
@@ -136,51 +133,51 @@ function N:CreateDesigner()
         end)
         handle:SetScript("OnDragStop",function() self:StopPartDrag(); self:UpdatePreview() end)
     end
-    H:Label(f,"Position X",16,-280,98); H:Label(f,"Position Y",126,-280,98)
+    H:Label(f,FS.L.M_NAMEPLATES_POSITION_X,16,-280,98); H:Label(f,FS.L.M_NAMEPLATES_POSITION_Y,126,-280,98)
     for i,axis in ipairs({"x","y"}) do
         local input=FS.Tools:Edit(f,16+(i-1)*110,-300,98); f[axis]=input
         local function submit(b)
             local value=tonumber(b:GetText()); local p=FS.db.nameplates.positions[self.selectedPart]
-            if not FS.Tools:Number(value) or value<-300 or value>300 or not self:MovePart(self.selectedPart,axis=="x" and value or p.x,axis=="y" and value or p.y) then f.message:SetText("Positions must be between -300 and 300.") end
+            if not FS.Tools:Number(value) or value<-300 or value>300 or not self:MovePart(self.selectedPart,axis=="x" and value or p.x,axis=="y" and value or p.y) then f.message:SetText(FS.L.M_NAMEPLATES_POSITIONS_MUST_BE_BETWEEN_300_AND) end
             b:ClearFocus(); b:SetText(tostring(p[axis]))
         end
         input:SetScript("OnEnterPressed",submit); input:SetScript("OnEditFocusLost",function(b) if b:GetText()~=tostring(FS.db.nameplates.positions[self.selectedPart][axis]) then submit(b) end end)
         input:SetScript("OnEscapePressed",function(b) b:SetText(tostring(FS.db.nameplates.positions[self.selectedPart][axis])); b:ClearFocus() end)
     end
     f.groupButtons={}; for i,group in ipairs(self.designGroups) do f.groupButtons[i]=H:Button(f,group.name,16+(i-1)*158,-352,148,function() self:EditorGroup(i) end) end
-    H:Button(f,"Reset selected position",662,-352,278,function() local p=self.designDefaults.positions[self.selectedPart]; self:MovePart(self.selectedPart,p.x,p.y) end)
-    f.message=H:Label(f,"Saved automatically. Visibility and V stay in the game's control.",16,-582,920)
+    H:Button(f,FS.L.M_NAMEPLATES_RESET_SELECTED_POSITION,662,-352,278,function() local p=self.designDefaults.positions[self.selectedPart]; self:MovePart(self.selectedPart,p.x,p.y) end)
+    f.message=H:Label(f,FS.L.M_NAMEPLATES_SAVED_AUTOMATICALLY_VISIBILITY_AND_V_STAY,16,-582,920)
     local presets={"Normal","Compact","Large","Minimal"}
     for i,name in ipairs(presets) do H:Button(f,name,16+(i-1)*138,-610,128,function() self:ApplyPreset(name) end) end
-    H:Button(f,"Save current profile",584,-610,216,function() local P=FS.modules.Profiles; if P:Save(FS.db.profiles.current) then f.message:SetText("Current profile updated.") end end)
-    H:Button(f,"Close",812,-610,128,function() f:Hide() end)
+    H:Button(f,FS.L.M_NAMEPLATES_SAVE_CURRENT_PROFILE,584,-610,216,function() local P=FS.modules.Profiles; if P:Save(FS.db.profiles.current) then f.message:SetText(FS.L.M_NAMEPLATES_CURRENT_PROFILE_UPDATED) end end)
+    H:Button(f,FS.L.M_NAMEPLATES_CLOSE,812,-610,128,function() f:Hide() end)
     f:SetScript("OnHide",function() self:StopPartDrag(); GameTooltip:Hide() end)
     UISpecialFrames[#UISpecialFrames+1]=f:GetName(); f:Hide(); self:EditorGroup(1); return f
 end
 function N:ShowWindow()
-    if InCombatLockdown() then FS:Print("Leave combat to open the nameplate designer."); return end
+    if InCombatLockdown() then FS:Print(FS.L.M_NAMEPLATES_LEAVE_COMBAT_TO_OPEN_THE_NAMEPLATE); return end
     self:NormalizeSettings(); local f=self:CreateDesigner(); FS:CloseOtherWindows(f); f:Show(); self:UpdatePreview()
 end
 function N:CreateSettings(host)
     local f=CreateFrame("Frame",nil,host,"BackdropTemplate"); H:Skin(f); self.settings=f
     f:SetSize(892,420); f:SetPoint("TOPLEFT",24,FS.settingsTop); f:SetFrameLevel(host:GetFrameLevel()+30); f:EnableMouse(true)
-    H:Button(f,"Back to Control Center",20,-12,220,function() f:Hide() end); H:Label(f,"Nameplate settings",260,-20,590)
-    H:Label(f,"Design your plates with a live sample: drag parts, change text, bars, colors and auras.",20,-70,850)
+    H:Button(f,FS.L.M_NAMEPLATES_BACK_TO_CONTROL_CENTER,20,-12,220,function() f:Hide() end); H:Label(f,FS.L.M_NAMEPLATES_NAMEPLATE_SETTINGS,260,-20,590)
+    H:Label(f,FS.L.M_NAMEPLATES_DESIGN_YOUR_PLATES_WITH_A_LIVE,20,-70,850)
     f.size=H:Button(f,"",20,-110,400,function() local db=FS.db.nameplates; db.scale=db.scale>=1.4 and .6 or math.floor((db.scale+.1)*10+.5)/10; self:SettingsChanged() end)
-    for i,entry in ipairs({{"enemies","Enemies"},{"friendlyPlayers","Friendly players"},{"friendlyNPCs","Friendly NPCs"}}) do
+    for i,entry in ipairs({{"enemies","Enemies"},{"friendlyPlayers",FS.L.M_NAMEPLATES_FRIENDLY_PLAYERS},{"friendlyNPCs",FS.L.M_NAMEPLATES_FRIENDLY_NPCS}}) do
         local key=entry[1]; f[key]=H:Button(f,"",i==1 and 450 or i==2 and 20 or 450,i==1 and -110 or -160,400,function() FS.db.nameplates[key]=not FS.db.nameplates[key]; self:SettingsChanged() end)
     end
     f.status=H:Label(f,"",20,-230,850); f.status:SetHeight(60)
-    f.designer=H:Button(f,"Open nameplate designer",20,-330,830,function() self:ShowWindow() end)
-    H:Label(f,"Designs are included in Profiles. Nameplates follow their units and stay outside Move Frames.",20,-380,850)
+    f.designer=H:Button(f,FS.L.M_NAMEPLATES_OPEN_NAMEPLATE_DESIGNER,20,-330,830,function() self:ShowWindow() end)
+    H:Label(f,FS.L.M_NAMEPLATES_DESIGNS_ARE_INCLUDED_IN_PROFILES_NAMEPLATES,20,-380,850)
     self:RefreshSettings(); f:Hide(); return f
 end
 function N:RefreshSettings()
     local f=self.settings
     if f and f.size then
-        local db=FS.db.nameplates; f.size:SetText("Size: "..math.floor(db.scale*100+.5).."% (click to change)")
-        for _,entry in ipairs({{"enemies","Enemies"},{"friendlyPlayers","Friendly players"},{"friendlyNPCs","Friendly NPCs"}}) do f[entry[1]]:SetText(entry[2]..": "..(db[entry[1]] and "On" or "Off")) end
-        f.status:SetText(self.appearancePending and "Appearance changes apply when combat ends." or "Designer > Colors: hostile (red), neutral (yellow) and friendly (green) by default.\nNeutral NPCs can be attacked but normally leave you alone until attacked.")
+        local db=FS.db.nameplates; f.size:SetText(FS.L.M_NAMEPLATES_SIZE..math.floor(db.scale*100+.5)..FS.L.M_NAMEPLATES_CLICK_TO_CHANGE)
+        for _,entry in ipairs({{"enemies","Enemies"},{"friendlyPlayers",FS.L.M_NAMEPLATES_FRIENDLY_PLAYERS},{"friendlyNPCs",FS.L.M_NAMEPLATES_FRIENDLY_NPCS}}) do f[entry[1]]:SetText(entry[2]..": "..(db[entry[1]] and FS.L.WORD_ON or FS.L.WORD_OFF)) end
+        f.status:SetText(self.appearancePending and FS.L.M_NAMEPLATES_APPEARANCE_CHANGES_APPLY_WHEN_COMBAT_ENDS or FS.L.M_NAMEPLATES_DESIGNER_COLORS_HOSTILE_RED_NEUTRAL_YELLOW)
     end
     self:UpdatePreview()
 end

@@ -518,6 +518,12 @@ for file in files:
     compile_lua(path.read_text(encoding='utf-8'), '@'+file)('ForeverSuite', namespace)
 lua.execute("ForeverSuite.Style.events:GetScript('OnEvent')(ForeverSuite.Style.events,'ADDON_LOADED','ForeverSuite')")
 lua.execute("ForeverSuite.events:GetScript('OnEvent')(ForeverSuite.events,'ADDON_LOADED','ForeverSuite'); Drain()")
+# Initialize catches module errors so the remaining modules can still start.
+lua.execute(r"""
+assert(ForeverSuite.initialized, 'Addon initialization did not finish')
+local errors=ForeverSuite.runtimeErrors or {}
+assert(#errors==0, table.concat(errors, '\n'))
+""")
 print(f'PASS: Lua 5.1 syntax and startup in TOC order ({len(files)} files)')
 print(f'TIMING: lua env + addon startup: {time.perf_counter() - _t_start:.2f}s')
 
@@ -542,7 +548,9 @@ for item,entry in pairs(catalog.items) do
     end
     count=count+1
 end
-assert(count>=2000 and kinds.Quest and kinds.Vendor and kinds.Boss)
+assert(count>=3543 and kinds.Quest and kinds.Vendor and kinds.Boss)
+local blackmaw=catalog.items[280076]
+assert(blackmaw and catalog.sources[blackmaw[3][1]][2]=='Blackmaw Hold')
 ForeverSuite.GearCatalog=nil
 ''')
 print('PASS: optional gear catalog compiles and all equipment source links resolve')
@@ -1559,10 +1567,22 @@ FS:SetModuleEnabled('Character',false); assert(original:IsMouseEnabled())
 FS:SetModuleEnabled('Character',true); assert(not original:IsMouseEnabled())
 C_PaperDollInfo=nil
 """
+# Check direct locale lookups even on paths the simulated client never opens.
+_english = lua.globals().ForeverSuite.locales.enUS
+_locale_refs = set()
+for _path in files:
+    if '/Data/' not in _path:
+        _locale_refs.update(_re.findall(r'\bFS\.L\.([A-Za-z0-9_]+)', Path(_path).read_text(encoding="utf-8")))
+_missing_locale = sorted(key for key in _locale_refs if not isinstance(_english[key], str))
+assert not _missing_locale, f"Missing enUS text: {_missing_locale}"
+print(f"PASS: {len(_locale_refs)} direct locale lookups have English text")
+
 _check_files = ['work/check_expansion.lua', 'work/check_trail.lua', 'work/check_native_chrome.lua',
                 'work/check_extensions.lua', 'work/check_systems.lua', 'work/check_services.lua',
                 'work/check_beginner.lua', 'work/check_talents.lua', 'work/check_111.lua',
-                'work/check_context.lua', 'work/check_loot_feed.lua']
+                'work/check_context.lua', 'work/check_loot_feed.lua', 'work/check_monitor.lua',
+                'work/check_gear_runs.lua', 'work/check_quest_dashboard.lua', 'work/check_statistics.lua',
+                'work/check_guild.lua', 'work/check_community.lua', 'work/check_qol.lua']
 # Every work/check_*.lua file must be in _check_files. An unlisted file fails the run
 # instead of silently never running.
 _unlisted = sorted(p.name for p in Path('work').glob('check_*.lua') if 'work/' + p.name not in _check_files)

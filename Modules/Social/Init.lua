@@ -1,11 +1,11 @@
 local _,FS=...
 local T=FS.Tools
-local S=T:Module("Social","social","Social","Customize Contacts and your searchable friends list. Select a friend to prepare a whisper.",
+local S=T:Module("Social","social",FS.L.M_SOCIAL_SOCIAL,FS.L.M_SOCIAL_CUSTOMIZE_CONTACTS_AND_YOUR_SEARCHABLE_FRIENDS,
     {styleContacts=true,onlineOnly=false,onlineFirst=true,sortByName=true,showLevel=true,showClass=true,showZone=true,showNotes=false},
     {"FRIENDLIST_UPDATE","PLAYER_ENTERING_WORLD"})
-S.options={{key="styleContacts",label="Style Contacts window"},{key="onlineOnly",label="Online friends only"},{key="onlineFirst",label="Online friends first"},{key="sortByName",label="Sort names alphabetically"},{key="showLevel",label="Show level"},{key="showClass",label="Show class"},{key="showZone",label="Show zone"},{key="showNotes",label="Show friend notes"}}
+S.options={{key="styleContacts",label=FS.L.M_SOCIAL_STYLE_CONTACTS_WINDOW},{key="onlineOnly",label=FS.L.M_SOCIAL_ONLINE_FRIENDS_ONLY},{key="onlineFirst",label=FS.L.M_SOCIAL_ONLINE_FRIENDS_FIRST},{key="sortByName",label=FS.L.M_SOCIAL_SORT_NAMES_ALPHABETICALLY},{key="showLevel",label=FS.L.M_SOCIAL_SHOW_LEVEL},{key="showClass",label=FS.L.M_SOCIAL_SHOW_CLASS},{key="showZone",label=FS.L.M_SOCIAL_SHOW_ZONE},{key="showNotes",label=FS.L.M_SOCIAL_SHOW_FRIEND_NOTES}}
 function T:PlayerCaption(info,data)
-    local parts={info.name,info.online and "Online" or "Offline"}
+    local parts={info.name,info.online and FS.L.WORD_ONLINE or FS.L.WORD_OFFLINE}
     if data.showRank and T:Text(info.rank)~="" then parts[#parts+1]=info.rank end
     if data.showLevel and T:Number(info.level) then parts[#parts+1]="Lv "..info.level end
     if data.showClass and T:Text(info.class)~="" then parts[#parts+1]=info.class end
@@ -33,8 +33,8 @@ function S:Build()
             end
         end
     end
-    T:SortPlayers(self.rows,data); self.status=#self.rows.." friends. Select a friend; Whisper prepares your message."
+    T:SortPlayers(self.rows,data); self.status=#self.rows..FS.L.M_SOCIAL_FRIENDS_SELECT_A_FRIEND_WHISPER_PREPARES
 end
 local base=S.SettingsChanged
 function S:SettingsChanged() base(self); if FS.NativeWindows then FS.NativeWindows:Refresh() end end
-S.actions={{label="Whisper",run=function(self) if self.selected and self.selected.name then T:Call(ChatFrame_SendTell,self.selected.name) end end},{label="Contacts",run=function() T:Call(ToggleFriendsFrame) end},{label="Refresh",run=function() T:Call(C_FriendList and C_FriendList.ShowFriends or ShowFriends) end}}
+S.actions={{label=FS.L.M_SOCIAL_WHISPER,run=function(self) if self.selected and self.selected.name then T:Call(ChatFrame_SendTell,self.selected.name) end end},{label=FS.L.M_SOCIAL_CONTACTS,run=function() T:Call(ToggleFriendsFrame) end},{label=FS.L.M_SOCIAL_REFRESH,run=function() T:Call(C_FriendList and C_FriendList.ShowFriends or ShowFriends) end}}

@@ -53,6 +53,7 @@ function FS:SetModuleEnabled(name, enabled)
     if self.Extensions and self.Extensions.UpdateFilters then self.Extensions:UpdateFilters() end
     if self.Extensions and self.Extensions.SyncEvents then self.Extensions:SyncEvents() end
     if self.Context then self.Context:Discover() end
+    self.Plugins:Emit("module",name,self:IsModuleEnabled(name))
 end
 
 function FS:Initialize()
@@ -85,6 +86,8 @@ function FS:Initialize()
     if self.Typography then self.Typography:Apply() end
     if self.Compatibility then self.Compatibility:Initialize() end
     self.initialized = true
+    self.Statistics:Checkpoint()
     if self.db.welcome then self:Print(string.format(self.L.LOADED, self.version)) end
     self.Performance:FinishStartup(started)
+    self.Plugins:Emit("ready")
 end

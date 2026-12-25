@@ -379,14 +379,47 @@ function FS:CreateConfigWindow()
     frame.patchLog = button(frame,self:Tr("CC_PATCH_LOG"),160,function() self:ShowPatchLog() end,true)
     frame.credits = button(frame,self:Tr("CC_CREDITS"),160,function() self:ShowCredits() end,true)
     frame.quickLinksHeading=text(frame,self:Tr("CC_QUICK_LINKS"),18,-320,150)
-    frame.quickLinks={frame.patchLog,frame.setup,frame.tour,frame.credits,frame.layoutPresets}
     frame.move = button(frame, self:Tr("CC_MOVE_FRAMES"), 160, function() self.Layout:Start() end, true)
     frame.move:SetPoint("BOTTOM", 95, 16)
     self:CreateConfigViewport(frame)
     self.Workspace:Build(frame)
+    local function quickTool(id,key)
+        for _,tool in ipairs(self.Workspace.tools) do
+            if tool.id==id then
+                local b=button(frame,self:Tr(key),158,function()
+                    if InCombatLockdown() then self:Print(self.Text.leaveCombat); return end
+                    if self:IsModuleEnabled("Workbench") and (not tool.owner or self:IsModuleEnabled(tool.owner)) then tool.open() end
+                end,true)
+                b.quickTool=tool
+                self.HUD:SetHelp(b,tool.description)
+                return b
+            end
+        end
+    end
+    frame.quickPrep=quickTool("prep","CC_PREP")
+    frame.quickAlts=quickTool("stock","CC_ALT_TRACKER")
+    frame.quickLoot=quickTool("loot","CC_LOOT_SESSION")
+    frame.quickThemes=button(frame,self:Tr("CC_THEMES"),158,function() self:ShowThemePicker() end,true)
+    frame.quickOnline=button(frame,self:Tr("PRESET_BROWSE"),158,function()
+        local profiles=self.modules.Profiles
+        if not profiles:Allowed() then return end
+        self:ShowWorkspacePage("profiles"); profiles:ShowInlineImport(true); self:ScrollConfig(0)
+    end,true)
+    self.HUD:SetHelp(frame.quickThemes,self:Tr("CC_THEME_HELP"))
+    self.HUD:SetHelp(frame.quickOnline,self:Tr("CC_ONLINE_HELP"))
+    frame.quickLinks={frame.quickPrep,frame.quickLoot,frame.quickAlts,frame.quickThemes,frame.layoutPresets,
+        frame.quickOnline,frame.setup,frame.tour,frame.patchLog,frame.credits}
+    self:CreateQuickLinksViewport(frame)
     frame:SetScript("OnUpdate",function(_,elapsed)
         frame.moduleStateElapsed=(frame.moduleStateElapsed or 0)+elapsed
         if frame.moduleStateElapsed<.25 then return end; frame.moduleStateElapsed=0
+        if frame.workspacePage=="tools" and not frame.embeddedPage then
+            local now=GetTime()
+            if not frame.nextDashboardUpdate or now>=frame.nextDashboardUpdate then
+                frame.nextDashboardUpdate=now+2
+                self.Workspace:RefreshDashboard()
+            end
+        end
         for name,card in pairs(frame.cards) do
             if card.displayedEnabled~=self:IsModuleEnabled(name) then self:RefreshConfig(); break end
         end
@@ -415,24 +448,22 @@ function FS:LayoutConfigText()
 
     fitButton(f.close,math.max(32,(f.close.fsLabel and size(f.close.fsLabel) or 12)+16),1)
     f.title:SetText("Control Center"); place(f.title,SIDEBAR_WIDTH+28,24,390,1)
-    place(f.author,20,60,150,1); place(f.sidebarHeading,18,108,150,1)
+    place(f.author,20,60,150,1)
+    local sideY=108+place(f.sidebarHeading,18,108,150,1)+8
     local searchHeight=math.max(34,size(f.moduleSearch)+12)
     local searchLeft=660; local searchWidth=math.min(404,WINDOW_WIDTH-searchLeft-f.close:GetWidth()-24)
     f.moduleSearch:ClearAllPoints(); f.moduleSearch:SetPoint("TOPLEFT",searchLeft,-16); f.moduleSearch:SetSize(searchWidth,searchHeight)
     local headerBottom=math.max(72,44,16+searchHeight+10,8+f.close:GetHeight()+10); local bodyTop=headerBottom+8
-    for i,entry in ipairs(tabs) do
+    for _,entry in ipairs(tabs) do
         local tab=f.tabs[entry[1]]
         tab:ClearAllPoints(); fitButton(tab,SIDEBAR_WIDTH-32,1)
-        tab:SetPoint("TOPLEFT",16,-(132+(i-1)*44)); tab:SetHeight(math.max(34,tab:GetHeight()))
+        tab:SetPoint("TOPLEFT",16,-sideY); tab:SetHeight(math.max(34,tab:GetHeight()))
+        sideY=sideY+tab:GetHeight()+10
         tab.fsLabel:SetJustifyH("LEFT"); tab.fsLabel:ClearAllPoints(); tab.fsLabel:SetPoint("LEFT",tab,"LEFT",12,0)
         local section=entry[1]=="home" and "tools" or entry[1]; tab.indicator:SetShown(section==f.activeSection)
     end
-    place(f.quickLinksHeading,18,318,150,1)
-    for i,b in ipairs(f.quickLinks) do
-        b:ClearAllPoints(); fitButton(b,SIDEBAR_WIDTH-32,1)
-        b:SetPoint("TOPLEFT",16,-(344+(i-1)*38)); b:SetHeight(math.max(30,b:GetHeight())); b:Show()
-        b.fsLabel:SetJustifyH("LEFT"); b.fsLabel:ClearAllPoints(); b.fsLabel:SetPoint("LEFT",b,"LEFT",12,0)
-    end
+    sideY=sideY+10
+    f.quickTop=sideY+place(f.quickLinksHeading,18,sideY,156,2)+8
     f.headerFill:SetHeight(bodyTop-2)
     f.searchHint:ClearAllPoints(); f.searchHint:SetPoint("LEFT",f.moduleSearch,"LEFT",12,0)
     f.searchHint:SetWidth(searchWidth-24); f.searchHint:SetHeight(size(f.searchHint)+5)
@@ -575,6 +606,7 @@ function FS:ShowThemePicker()
         p:SetSize(860,480)
         p.back=H:Button(p,"Back to Settings",24,-14,170,function() self:ClearEmbedded(true) end)
         p.setupBtn=H:Button(p,"Open Guided Setup",206,-14,190,function() self.Installer:ShowThemes() end)
+        p.community=H:Button(p,self:Tr("MARKET_TITLE"),410,-14,244,function() self.Community:ShowThemes() end)
         p.heading=H:Label(p,"Themes",24,-56,420,"ForeverSuiteFontLarge")
         p.hint=H:Label(p,"Choose an appearance theme. Changes apply immediately across all ForeverSuite windows, bars, minimap and unit frames.",24,-82,812)
         p.cards={}
@@ -617,8 +649,8 @@ function FS:RefreshThemePicker()
     local p=self.themePicker; if not p then return end
     local current=self.db and self.db.appearance and self.db.appearance.theme or "Celestial Titan"
     for _,card in ipairs(p.cards) do
-        local pal=self.Themes:Palette(card.themeIndex)
-        local active=card.themeName==current
+        local pal=self.Themes:Palette(card.themeIndex or false)
+        local active=card.themeName==current and not self.Themes.custom
         card:SetBackdropColor(pal.surface[1],pal.surface[2],pal.surface[3],.96)
         if active then
             card:SetBackdropBorderColor(pal.accent[1],pal.accent[2],pal.accent[3],1)

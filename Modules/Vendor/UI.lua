@@ -6,10 +6,10 @@ local function skin(frame)
     frame:SetBackdropColor(0.035, 0.045, 0.065, 0.98); frame:SetBackdropBorderColor(0.3, 0.24, 0.12, 1)
 end
 local hints = {
-    ["Sell junk"] = "Sell only the items allowed by your rules. Protected items and saved quantities stay in your bags.",
-    ["Repair gear"] = "Repair your equipment using the chosen funds and spending limit.",
-    ["Buy supplies"] = "Buy missing shopping-list items within your budget.",
-    ["Never sell"] = "Protect every copy of this item from junk sales.",
+    ["Sell junk"] = FS.L.M_VENDOR_SELL_ONLY_THE_ITEMS_ALLOWED_BY,
+    ["Repair gear"] = FS.L.M_VENDOR_REPAIR_YOUR_EQUIPMENT_USING_THE_CHOSEN,
+    ["Buy supplies"] = FS.L.M_VENDOR_BUY_MISSING_SHOPPING_LIST_ITEMS_WITHIN,
+    ["Never sell"] = FS.L.M_VENDOR_PROTECT_EVERY_COPY_OF_THIS_ITEM,
 }
 
 local function label(parent, text, x, y, width, font)
@@ -78,16 +78,16 @@ function V:CreateWindow()
     frame:SetScale(math.min(1, (UIParent:GetWidth() - 32) / 760, (UIParent:GetHeight() - 32) / 610))
     local accent = frame:CreateTexture(nil, "ARTWORK"); accent:SetColorTexture(0.95, 0.68, 0.24, 1)
     accent:SetHeight(2); accent:SetPoint("TOPLEFT", 1, -1); accent:SetPoint("TOPRIGHT", -1, -1)
-    frame.back = button(frame, "Back to Control Center", 530, -17, 190, function() FS:ShowConfig() end)
+    frame.back = button(frame, FS.L.M_VENDOR_BACK_TO_CONTROL_CENTER, 530, -17, 190, function() FS:ShowConfig() end)
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -4, -4)
     local logo = frame:CreateTexture(nil, "ARTWORK"); logo:SetTexture(FS.icon)
     logo:SetSize(30, 30); logo:SetPoint("TOPLEFT", 22, -13)
-    label(frame, "ForeverSuite | Vendor & Junk", 62, -20, 450, "ForeverSuiteFontLarge")
-    label(frame, "Review your junk before selling. Your protected items stay safe.", 22, -45, 690)
+    label(frame, FS.L.M_VENDOR_FOREVERSUITE_VENDOR_JUNK, 62, -20, 450, "ForeverSuiteFontLarge")
+    label(frame, FS.L.M_VENDOR_REVIEW_YOUR_JUNK_BEFORE_SELLING_YOUR, 22, -45, 690)
     frame.tabs = {}
     for i, name in ipairs({ "Overview", "Rules", "Supplies", "Settings", "Buy Back", "History" }) do
-        frame.tabs[name] = button(frame, ({ Overview = "Junk", Rules = "Item rules", Supplies = "Shopping list", ["Buy Back"] = "Buyback" })[name] or name, 20 + (i - 1) * 120, -70, 114, function() if name == "Settings" then FS:ConfigureModule("Vendor"); return end; self.tab = name; self.page = 1; self:RefreshWindow() end)
+        frame.tabs[name] = button(frame, ({ Overview = "Junk", Rules = FS.L.M_VENDOR_ITEM_RULES, Supplies = FS.L.M_VENDOR_SHOPPING_LIST, ["Buy Back"] = "Buyback" })[name] or name, 20 + (i - 1) * 120, -70, 114, function() if name == "Settings" then FS:ConfigureModule("Vendor"); return end; self.tab = name; self.page = 1; self:RefreshWindow() end)
     end
     frame.summary = label(frame, "", 22, -108, 712, "ForeverSuiteFontNormal")
     frame.summary:SetHeight(42)
@@ -111,7 +111,7 @@ function V:CreateWindow()
     self:CreateHistory(frame.pages.History)
     UISpecialFrames[#UISpecialFrames + 1] = "ForeverSuiteVendorWindow"
     frame:Hide()
-    if FS.Layout then FS.Layout:Register("Vendor",frame,"Vendor & Junk") end
+    if FS.Layout then FS.Layout:Register("Vendor",frame,FS.L.M_VENDOR_VENDOR_JUNK) end
     return frame
 end
 
@@ -152,14 +152,14 @@ function V:CreateRows(parent, count, startY)
         row.reason = label(row, "", 42, -19, 370)
         row.reason:SetTextColor(0.7, 0.7, 0.7)
         row.action = button(row, "", 420, -5, 130, function() if row.onAction then row.onAction() end end)
-        row.keep = button(row, "Never sell", 556, -5, 130, function() if row.item then self:KeepItem(row.item.id) end end)
+        row.keep = button(row, FS.L.M_VENDOR_NEVER_SELL, 556, -5, 130, function() if row.item then self:KeepItem(row.item.id) end end)
         row.icon:SetScript("OnEnter", function(icon)
             if not row.item then return end
             GameTooltip:SetOwner(icon, "ANCHOR_RIGHT")
-            if row.item.link then GameTooltip:SetHyperlink(row.item.link) else GameTooltip:AddLine(row.item.name or ("Item #" .. row.item.id)) end
-            GameTooltip:AddLine("ForeverSuite: " .. (row.item.reason or ""), 0.3, 1, 0.7, true)
+            if row.item.link then GameTooltip:SetHyperlink(row.item.link) else GameTooltip:AddLine(row.item.name or (FS.L.M_VENDOR_ITEM .. row.item.id)) end
+            GameTooltip:AddLine(FS.L.M_VENDOR_FOREVERSUITE .. (row.item.reason or ""), 0.3, 1, 0.7, true)
             if row.item.sellCount and row.item.sellCount > 0 and row.item.sellCount < row.item.count then
-                GameTooltip:AddLine("Partial stack: use ForeverSuite Sell to preserve reserved stock.", 1, 0.65, 0.15, true)
+                GameTooltip:AddLine(FS.L.M_VENDOR_PARTIAL_STACK_USE_FOREVERSUITE_SELL_TO, 1, 0.65, 0.15, true)
             end
             GameTooltip:Show()
         end)
@@ -167,8 +167,8 @@ function V:CreateRows(parent, count, startY)
         row:Hide()
         parent.rows[index] = row
     end
-    parent.previous = button(parent, "Previous", 0, -345, 96, function() self.page = math.max(1, self.page - 1); self:RefreshWindow() end)
-    parent.next = button(parent, "Next", 102, -345, 96, function() self.page = self.page + 1; self:RefreshWindow() end)
+    parent.previous = button(parent, FS.L.M_VENDOR_PREVIOUS, 0, -345, 96, function() self.page = math.max(1, self.page - 1); self:RefreshWindow() end)
+    parent.next = button(parent, FS.L.M_VENDOR_NEXT, 102, -345, 96, function() self.page = self.page + 1; self:RefreshWindow() end)
     parent.pageLabel = label(parent, "", 218, -353, 460)
 end
 
@@ -190,74 +190,74 @@ function V:FillRows(parent, entries, callback)
     end
     parent.previous:SetEnabled(self.page > 1)
     parent.next:SetEnabled(self.page < pages)
-    parent.pageLabel:SetText("Page " .. self.page .. " of " .. pages)
+    parent.pageLabel:SetText(FS.L.M_VENDOR_PAGE .. self.page .. " of " .. pages)
     parent.previous:SetShown(pages > 1); parent.next:SetShown(pages > 1); parent.pageLabel:SetShown(pages > 1)
 end
 
 function V:CreateOverview(parent)
-    parent.sell = button(parent, "Sell junk", 0, 0, 130, function() self:ReviewSales() end)
-    parent.repair = button(parent, "Repair gear", 136, 0, 140, function()
+    parent.sell = button(parent, FS.L.M_VENDOR_SELL_JUNK, 0, 0, 130, function() self:ReviewSales() end)
+    parent.repair = button(parent, FS.L.M_VENDOR_REPAIR_GEAR, 136, 0, 140, function()
         self:TryRepair(self.repairConfirmation ~= nil, function() if self:Settings().autoRestock then self:StartRestock() end end)
     end)
-    parent.restock = button(parent, "Buy supplies", 282, 0, 120, function() self:StartRestock() end)
-    parent.stop = button(parent, "Stop", 408, 0, 95, function() self:StopTransactions("Stopped. Issued transactions may already have completed."); self:Refresh() end)
-    parent.filter = button(parent, "Show All Items", 509, 0, 177, function() self.showAll = not self.showAll; self.page = 1; self:RefreshWindow() end)
-    parent.hint = label(parent, "Colored items can be sold. A number on the border means only that amount will be sold.", 0, -35, 700)
-    parent.empty = label(parent, "Nothing ready to sell. Mark unwanted items as junk in your bags.", 0, -90, 700)
+    parent.restock = button(parent, FS.L.M_VENDOR_BUY_SUPPLIES, 282, 0, 120, function() self:StartRestock() end)
+    parent.stop = button(parent, FS.L.M_VENDOR_STOP, 408, 0, 95, function() self:StopTransactions(FS.L.M_VENDOR_STOPPED_ISSUED_TRANSACTIONS_MAY_ALREADY_HAVE); self:Refresh() end)
+    parent.filter = button(parent, FS.L.M_VENDOR_SHOW_ALL_ITEMS, 509, 0, 177, function() self.showAll = not self.showAll; self.page = 1; self:RefreshWindow() end)
+    parent.hint = label(parent, FS.L.M_VENDOR_COLORED_ITEMS_CAN_BE_SOLD_A, 0, -35, 700)
+    parent.empty = label(parent, FS.L.M_VENDOR_NOTHING_READY_TO_SELL_MARK_UNWANTED, 0, -90, 700)
     self:CreateRows(parent, 7, -60)
 end
 
 function V:CreateRulesEditor(parent)
-    label(parent, "Enter an item ID, paste a link or drop an item here. Rules apply to that item ID.", 0, 0, 700)
+    label(parent, FS.L.M_VENDOR_ENTER_AN_ITEM_ID_PASTE_A, 0, 0, 700)
     parent.id = edit(parent, 6, -26, 310)
     parent.id:SetScript("OnReceiveDrag", function(box)
         local kind, id, link = GetCursorInfo()
         if kind == "item" then box:SetText(link or tostring(id)); ClearCursor() end
     end)
-    button(parent, "Load Rule", 330, -26, 120, function()
+    button(parent, FS.L.M_VENDOR_LOAD_RULE, 330, -26, 120, function()
         local id = self:ItemID(parent.id:GetText())
-        if not id then self.status = "Enter a valid item ID or item link."; self:RefreshWindow(); return end
+        if not id then self.status = FS.L.M_VENDOR_ENTER_A_VALID_ITEM_ID_OR; self:RefreshWindow(); return end
         local rule = self:Settings().rules[id] or { keep = 0, target = 0 }
         parent.keep:SetText(tostring(rule.keep)); parent.target:SetText(tostring(rule.target))
         self.status = self:ItemName(id); self:RefreshWindow()
     end)
-    label(parent, "Keep at least", 0, -62, 115)
+    label(parent, FS.L.M_VENDOR_KEEP_AT_LEAST, 0, -62, 115)
     parent.keep = edit(parent, 122, -56, 72, "0")
-    label(parent, "Restock to", 216, -62, 100)
+    label(parent, FS.L.M_VENDOR_RESTOCK_TO, 216, -62, 100)
     parent.target = edit(parent, 318, -56, 72, "0")
-    label(parent, "The larger of Keep and Restock is reserved. Never sell below that quantity.", 0, -87, 700)
+    label(parent, FS.L.M_VENDOR_THE_LARGER_OF_KEEP_AND_RESTOCK, 0, -87, 700)
     local function save(junk)
         local id = self:ItemID(parent.id:GetText())
         local keep = self:ValidNumber(tonumber(parent.keep:GetText()), 0, 100000)
         local target = self:ValidNumber(tonumber(parent.target:GetText()), 0, 100000)
         if not id or not keep or not target or keep ~= math.floor(keep) or target ~= math.floor(target) then
-            self.status = "Enter a valid item ID and whole quantities from 0 to 100000."; self:RefreshWindow(); return
+            self.status = FS.L.M_VENDOR_ENTER_A_VALID_ITEM_ID_AND; self:RefreshWindow(); return
         end
         self:SetRule(id, junk, keep, target)
-        self.status = "Saved " .. self:ItemName(id) .. (junk and " as custom junk." or " as stock only.")
+        self.status = FS.L.M_VENDOR_SAVED .. self:ItemName(id) .. (junk and FS.L.M_VENDOR_AS_CUSTOM_JUNK or FS.L.M_VENDOR_AS_STOCK_ONLY)
         self:RefreshWindow()
     end
-    button(parent, "Save as Junk", 0, -112, 132, function() save(true) end)
-    button(parent, "Save Stock Only", 138, -112, 145, function() save(false) end)
-    button(parent, "Always Keep", 289, -112, 125, function()
+    button(parent, FS.L.M_VENDOR_SAVE_AS_JUNK, 0, -112, 132, function() save(true) end)
+    button(parent, FS.L.M_VENDOR_SAVE_STOCK_ONLY, 138, -112, 145, function() save(false) end)
+    button(parent, FS.L.M_VENDOR_ALWAYS_KEEP, 289, -112, 125, function()
         local id = self:ItemID(parent.id:GetText()); if id then self:KeepItem(id) end
     end)
-    button(parent, "Remove Rule", 420, -112, 126, function()
+    button(parent, FS.L.M_VENDOR_REMOVE_RULE, 420, -112, 126, function()
         local id = self:ItemID(parent.id:GetText())
         if id then self:Settings().rules[id] = nil; self:SettingsChanged() end
     end)
-    button(parent, "Remove Keep", 552, -112, 132, function()
+    button(parent, FS.L.M_VENDOR_REMOVE_KEEP, 552, -112, 132, function()
         local id = self:ItemID(parent.id:GetText())
         if id then self:Settings().alwaysKeep[id] = nil; self:SettingsChanged() end
     end)
-    label(parent, "Always Keep and item protection override custom junk. Auto Junk ignores custom junk rules.", 0, -147, 700)
+    label(parent, FS.L.M_VENDOR_ALWAYS_KEEP_AND_ITEM_PROTECTION_OVERRIDE, 0, -147, 700)
     self:CreateRows(parent, 4, -175)
 end
 
 function V:CreateSupplies(parent)
-    label(parent, "Set Restock to in Rules. Purchases use only gold and never exceed your budget or target.", 0, 0, 700)
-    label(parent, "Targets use carried bags only. Merchant bundles may leave a small shortfall.", 0, -20, 700)
-    parent.restock = button(parent, "Restock Now", 0, -43, 145, function() self:StartRestock() end)
+    label(parent, FS.L.M_VENDOR_SET_RESTOCK_TO_IN_RULES_PURCHASES, 0, 0, 700)
+    label(parent, FS.L.M_VENDOR_TARGETS_USE_CARRIED_BAGS_ONLY_MERCHANT, 0, -20, 700)
+    parent.restock = button(parent, FS.L.M_VENDOR_RESTOCK_NOW, 0, -43, 145, function() self:StartRestock() end)
     self:CreateRows(parent, 6, -90)
 end
 
@@ -268,44 +268,44 @@ function V:CreateSettings(parent)
             self:Settings()[key] = value; self:SettingsChanged()
         end)
     end
-    check("enabled", "Enable Vendor module", 0, 0)
-    check("showPanel", "Open panel at merchants", 354, 0)
+    check("enabled", FS.L.M_VENDOR_ENABLE_VENDOR_MODULE, 0, 0)
+    check("showPanel", FS.L.M_VENDOR_OPEN_PANEL_AT_MERCHANTS, 354, 0)
     parent.mode = button(parent, "", 6, -43, 320, function()
         local current = self:Settings().mode
         for index, mode in ipairs(self.modes) do if mode == current then self:SetMode(self.modes[index % #self.modes + 1]); break end end
     end)
-    check("includeGray", "Include gray items", 0, -78)
-    check("protectRare", "Protect rare and higher quality", 354, -78)
-    check("autoRepair", "Repair automatically", 0, -112)
-    check("confirmRepair", "Confirm repairs above limit", 354, -112)
-    check("autoRestock", "Restock automatically", 0, -146)
-    check("report", "Print visit report", 354, -146)
+    check("includeGray", FS.L.M_VENDOR_INCLUDE_GRAY_ITEMS, 0, -78)
+    check("protectRare", FS.L.M_VENDOR_PROTECT_RARE_AND_HIGHER_QUALITY, 354, -78)
+    check("autoRepair", FS.L.M_VENDOR_REPAIR_AUTOMATICALLY, 0, -112)
+    check("confirmRepair", FS.L.M_VENDOR_CONFIRM_REPAIRS_ABOVE_LIMIT, 354, -112)
+    check("autoRestock", FS.L.M_VENDOR_RESTOCK_AUTOMATICALLY, 0, -146)
+    check("report", FS.L.M_VENDOR_PRINT_VISIT_REPORT, 354, -146)
     parent.source = button(parent, "", 6, -185, 320, function()
         local nextSource = { personal = "guild", guild = "guildFirst", guildFirst = "personal" }
         self:Settings().repairSource = nextSource[self:Settings().repairSource]; self:SettingsChanged()
     end)
     parent.money = {}
-    for index, data in ipairs({ { "repairLimit", "Repair limit (gold; 0 = unlimited)", 0, -228 },
-        { "restockBudget", "Restock budget per visit (gold)", 354, -228 }, { "moneyReserve", "Keep this much gold", 0, -287 } }) do
+    for index, data in ipairs({ { "repairLimit", FS.L.M_VENDOR_REPAIR_LIMIT_GOLD_0_UNLIMITED, 0, -228 },
+        { "restockBudget", FS.L.M_VENDOR_RESTOCK_BUDGET_PER_VISIT_GOLD, 354, -228 }, { "moneyReserve", FS.L.M_VENDOR_KEEP_THIS_MUCH_GOLD, 0, -287 } }) do
         label(parent, data[2], data[3] + 6, data[4], 330)
         parent.money[data[1]] = edit(parent, data[3] + 12, data[4] - 22, 145)
     end
-    button(parent, "Save Budgets", 366, -309, 175, function()
+    button(parent, FS.L.M_VENDOR_SAVE_BUDGETS, 366, -309, 175, function()
         local values = {}
         for key, box in pairs(parent.money) do
             local gold = self:ValidNumber(tonumber(box:GetText()), 0, 1000000)
-            if not gold then self.status = "Enter gold amounts from 0 to 1000000 using a decimal point."; self:RefreshWindow(); return end
+            if not gold then self.status = FS.L.M_VENDOR_ENTER_GOLD_AMOUNTS_FROM_0_TO; self:RefreshWindow(); return end
             values[key] = math.floor(gold * 10000 + 0.5)
         end
         for key, value in pairs(values) do self:Settings()[key] = value end
-        self:SettingsChanged(); self.status = "Budgets saved."; self:RefreshWindow()
+        self:SettingsChanged(); self.status = FS.L.M_VENDOR_BUDGETS_SAVED; self:RefreshWindow()
     end)
-    label(parent, "Guild first falls back to personal funds. Changes take effect for the next automatic visit.", 6, -353, 695)
+    label(parent, FS.L.M_VENDOR_GUILD_FIRST_FALLS_BACK_TO_PERSONAL, 6, -353, 695)
 end
 
 function V:CreateBuyback(parent)
-    label(parent, "Only items still in this merchant's buyback list can be recovered. There is no unlimited undo.", 0, 0, 700)
-    label(parent, "Buy back consumes gold. Always Keep an item before recovering it to avoid future auto-sales.", 0, -20, 700)
+    label(parent, FS.L.M_VENDOR_ONLY_ITEMS_STILL_IN_THIS_MERCHANT, 0, 0, 700)
+    label(parent, FS.L.M_VENDOR_BUY_BACK_CONSUMES_GOLD_ALWAYS_KEEP, 0, -20, 700)
     self:CreateRows(parent, 7, -58)
 end
 
@@ -313,8 +313,8 @@ function V:CreateHistory(parent)
     parent.text = label(parent, "", 0, 0, 700)
     parent.text:SetHeight(330)
     parent.text:SetJustifyV("TOP")
-    button(parent, "Previous", 0, -345, 96, function() self.page = math.max(1, self.page - 1); self:RefreshWindow() end)
-    button(parent, "Next", 102, -345, 96, function() self.page = self.page + 1; self:RefreshWindow() end)
+    button(parent, FS.L.M_VENDOR_PREVIOUS, 0, -345, 96, function() self.page = math.max(1, self.page - 1); self:RefreshWindow() end)
+    button(parent, FS.L.M_VENDOR_NEXT, 102, -345, 96, function() self.page = self.page + 1; self:RefreshWindow() end)
 end
 
 function V:CreateGlowControls(parent)
@@ -328,26 +328,26 @@ function V:CreateGlowControls(parent)
     frame:EnableMouse(true)
     skin(frame)
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", -4, -4)
-    label(frame, "Junk Highlight Effect", 22, -20, 330, "ForeverSuiteFontLarge")
-    frame.enabled = checkbox(frame, "Highlight eligible junk", 15, -54, function(value) self:Settings().glow.enabled = value; self:SettingsChanged() end)
-    frame.pulse = checkbox(frame, "Pulse effect", 15, -90, function(value) self:Settings().glow.pulse = value; self:SettingsChanged() end)
+    label(frame, FS.L.M_VENDOR_JUNK_HIGHLIGHT_EFFECT, 22, -20, 330, "ForeverSuiteFontLarge")
+    frame.enabled = checkbox(frame, FS.L.M_VENDOR_HIGHLIGHT_ELIGIBLE_JUNK, 15, -54, function(value) self:Settings().glow.enabled = value; self:SettingsChanged() end)
+    frame.pulse = checkbox(frame, FS.L.M_VENDOR_PULSE_EFFECT, 15, -90, function(value) self:Settings().glow.pulse = value; self:SettingsChanged() end)
     frame.color = button(frame, "", 22, -132, 155, function()
         local nextColor = { green = "gold", gold = "cyan", cyan = "green" }
         self:Settings().glow.color = nextColor[self:Settings().glow.color]; self:SettingsChanged()
     end)
-    label(frame, "Intensity (0.1 - 1)", 195, -137, 165)
+    label(frame, FS.L.M_VENDOR_INTENSITY_0_1_1, 195, -137, 165)
     frame.intensity = edit(frame, 202, -161, 75)
-    button(frame, "Save", 287, -161, 75, function()
+    button(frame, FS.L.M_VENDOR_SAVE, 287, -161, 75, function()
         local value = self:ValidNumber(tonumber(frame.intensity:GetText()), 0.1, 1)
         if value then self:Settings().glow.intensity = value; self:SettingsChanged() end
     end)
-    label(frame, "Amber always marks a partial stack. The number is the quantity eligible for sale.", 22, -211, 340)
+    label(frame, FS.L.M_VENDOR_AMBER_ALWAYS_MARKS_A_PARTIAL_STACK, 22, -211, 340)
     UISpecialFrames[#UISpecialFrames + 1] = "ForeverSuiteGlowWindow"
     frame:Hide()
-    button(parent, "Highlight Effect...", 484, -26, 200, function()
+    button(parent, FS.L.M_VENDOR_HIGHLIGHT_EFFECT, 484, -26, 200, function()
         frame.enabled:SetChecked(self:Settings().glow.enabled)
         frame.pulse:SetChecked(self:Settings().glow.pulse)
-        frame.color:SetText("Color: " .. self:Settings().glow.color)
+        frame.color:SetText(FS.L.M_VENDOR_COLOR .. self:Settings().glow.color)
         frame.intensity:SetText(tostring(self:Settings().glow.intensity))
         frame:Show()
     end)
@@ -359,26 +359,26 @@ function V:RefreshWindow()
     for name, page in pairs(frame.pages) do page:SetShown(name == self.tab) end
     for name, tab in pairs(frame.tabs) do tab:SetEnabled(name ~= self.tab) end
     local quote = self:RepairQuote()
-    frame.summary:SetText("Junk worth " .. self:Money(plan.value) .. "  |  " .. plan.units .. " items ready to sell")
+    frame.summary:SetText(FS.L.M_VENDOR_JUNK_WORTH .. self:Money(plan.value) .. "  |  " .. plan.units .. FS.L.M_VENDOR_ITEMS_READY_TO_SELL)
     frame.status:SetText(self.status or "")
-    frame.footer:SetText(self.merchantOpen and "Your item protections and saved quantities apply to every sale." or "Visit a merchant to sell junk, repair gear or buy supplies.")
+    frame.footer:SetText(self.merchantOpen and FS.L.M_VENDOR_YOUR_ITEM_PROTECTIONS_AND_SAVED_QUANTITIES or FS.L.M_VENDOR_VISIT_A_MERCHANT_TO_SELL_JUNK)
     local canAct = self:CanTransact() and not self.busy
     if self.tab == "Overview" then
         local page = frame.pages.Overview
         page.sell:SetEnabled(canAct and #plan.sale > 0)
         page.repair:SetEnabled(canAct and quote ~= nil)
-        page.repair:SetText(self.repairConfirmation and "Confirm Repair" or "Repair gear")
+        page.repair:SetText(self.repairConfirmation and FS.L.M_VENDOR_CONFIRM_REPAIR or FS.L.WORD_REPAIR_GEAR)
         page.repair:SetShown(self.merchantOpen); page.restock:SetShown(self.merchantOpen); page.stop:SetShown(self.busy)
         page.empty:SetShown((self.showAll and #plan.items or #plan.sale) == 0)
         page.restock:SetEnabled(canAct)
         page.stop:SetEnabled(self.busy or self.repairConfirmation ~= nil)
-        page.filter:SetText(self.showAll and "Show Eligible Only" or "Show All Items")
+        page.filter:SetText(self.showAll and FS.L.M_VENDOR_SHOW_ELIGIBLE_ONLY or FS.L.M_VENDOR_SHOW_ALL_ITEMS)
         self:FillRows(page, self.showAll and plan.items or plan.sale, function(row, item)
             row.name:SetText((item.link or item.name) .. " x" .. item.count)
             row.reason:SetText(item.reason .. (item.sellCount > 0 and (" | " .. self:Money(item.price * item.sellCount)) or ""))
             row.keep:Show()
             row.action:Show()
-            row.action:SetText(item.sellCount > 0 and ("Sell " .. item.sellCount) or "Mark as Junk")
+            row.action:SetText(item.sellCount > 0 and (FS.L.M_VENDOR_SELL .. item.sellCount) or FS.L.M_VENDOR_MARK_AS_JUNK)
             row.action:SetEnabled(item.sellCount <= 0 or canAct)
             row.onAction = function()
                 if item.sellCount > 0 then self:StartSelling(item)
@@ -397,14 +397,14 @@ function V:RefreshWindow()
         for id in pairs(ids) do
             local rule = db.rules[id] or { keep = 0, target = 0 }
             local name, link = self:ItemName(id)
-            entries[#entries + 1] = { id = id, name = name, link = link, reason = (db.alwaysKeep[id] and "Always Keep | " or "")
-                .. (rule.junk and "Junk" or "Stock only") .. " | Keep " .. rule.keep .. " | Restock " .. rule.target }
+            entries[#entries + 1] = { id = id, name = name, link = link, reason = (db.alwaysKeep[id] and FS.L.M_VENDOR_ALWAYS_KEEP_2 or "")
+                .. (rule.junk and "Junk" or FS.L.M_VENDOR_STOCK_ONLY) .. FS.L.M_VENDOR_KEEP_2 .. rule.keep .. FS.L.M_VENDOR_RESTOCK .. rule.target }
         end
         table.sort(entries, function(a, b) return a.id < b.id end)
         self:FillRows(page, entries, function(row, entry)
             row.name:SetText(entry.id .. " | " .. (entry.link or entry.name))
             row.reason:SetText(entry.reason)
-            row.action:Show(); row.action:SetText("Edit"); row.action:SetEnabled(true)
+            row.action:Show(); row.action:SetText(FS.L.M_VENDOR_EDIT); row.action:SetEnabled(true)
             row.onAction = function()
                 local rule = db.rules[entry.id] or { keep = 0, target = 0 }
                 page.id:SetText(tostring(entry.id)); page.keep:SetText(tostring(rule.keep)); page.target:SetText(tostring(rule.target))
@@ -417,28 +417,28 @@ function V:RefreshWindow()
         if not self.merchantOpen then
             entries = {}
             for id, rule in pairs(db.rules) do
-                if rule.target > 0 then entries[#entries + 1] = { id = id, name = self:ItemName(id), missing = math.max(0, rule.target - (plan.totals[id] or 0)), count = 0, reason = "Visit a merchant to check availability" } end
+                if rule.target > 0 then entries[#entries + 1] = { id = id, name = self:ItemName(id), missing = math.max(0, rule.target - (plan.totals[id] or 0)), count = 0, reason = FS.L.M_VENDOR_VISIT_A_MERCHANT_TO_CHECK_AVAILABILITY } end
             end
             table.sort(entries, function(a, b) return a.id < b.id end)
         end
         self:FillRows(page, entries, function(row, entry)
-            row.name:SetText(entry.name .. " | Missing " .. entry.missing .. " | Buy now " .. entry.count)
+            row.name:SetText(entry.name .. FS.L.M_VENDOR_MISSING .. entry.missing .. FS.L.M_VENDOR_BUY_NOW .. entry.count)
             row.reason:SetText(entry.reason .. (entry.cost and (" | " .. self:Money(entry.cost)) or ""))
         end)
     elseif self.tab == "Settings" then
         local page = frame.pages.Settings
         for key, check in pairs(page.checks) do check:SetChecked(db[key]) end
-        page.mode:SetText("Selling mode: " .. self.modeNames[db.mode] .. " (click to change)")
-        local sources = { personal = "Personal", guild = "Guild only", guildFirst = "Guild first, then personal" }
-        page.source:SetText("Repair funds: " .. sources[db.repairSource])
+        page.mode:SetText(FS.L.M_VENDOR_SELLING_MODE .. self.modeNames[db.mode] .. FS.L.M_VENDOR_CLICK_TO_CHANGE)
+        local sources = { personal = "Personal", guild = FS.L.M_VENDOR_GUILD_ONLY, guildFirst = FS.L.M_VENDOR_GUILD_FIRST_THEN_PERSONAL }
+        page.source:SetText(FS.L.M_VENDOR_REPAIR_FUNDS .. sources[db.repairSource])
         for key, box in pairs(page.money) do if not box:HasFocus() then box:SetText(tostring(db[key] / 10000)) end end
     elseif self.tab == "Buy Back" then
         self:FillRows(frame.pages["Buy Back"], self:BuybackList(), function(row, entry)
             row.name:SetText((entry.link or entry.name) .. " x" .. entry.count)
-            row.reason:SetText("Buy back: " .. self:Money(entry.price))
+            row.reason:SetText(FS.L.M_VENDOR_BUY_BACK_4 .. self:Money(entry.price))
             row.keep:Show(); entry.id = self:ItemID(entry.link)
             row.keep:SetEnabled(entry.id ~= nil)
-            row.action:Show(); row.action:SetText("Buy Back"); row.action:SetEnabled(canAct)
+            row.action:Show(); row.action:SetText(FS.L.M_VENDOR_BUY_BACK_3); row.action:SetEnabled(canAct)
             row.onAction = function() self:BuyBack(entry) end
         end)
     elseif self.tab == "History" then
@@ -449,12 +449,12 @@ function V:RefreshWindow()
             local entry = db.history[index]
             texts[#texts + 1] = entry.date .. "\n" .. entry.text
         end
-        frame.pages.History.text:SetText(#texts > 0 and table.concat(texts, "\n\n") or "No completed vendor visits yet.")
+        frame.pages.History.text:SetText(#texts > 0 and table.concat(texts, "\n\n") or FS.L.M_VENDOR_NO_COMPLETED_VENDOR_VISITS_YET)
     end
     if self.glowWindow and self.glowWindow:IsShown() then
         self.glowWindow.enabled:SetChecked(db.glow.enabled)
         self.glowWindow.pulse:SetChecked(db.glow.pulse)
-        self.glowWindow.color:SetText("Color: " .. db.glow.color)
+        self.glowWindow.color:SetText(FS.L.M_VENDOR_COLOR .. db.glow.color)
     end
 end
 
@@ -483,9 +483,9 @@ function V:ReviewSales()
         skin(f); f:SetSize(530, 480); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true)
         f:SetScale(math.min(1, (UIParent:GetWidth() - 32) / 530, (UIParent:GetHeight() - 32) / 480))
         f:EnableMouse(true); f:SetFrameLevel(100)
-        label(f, "REVIEW JUNK SALE", 18, -18, 490, "ForeverSuiteFontLarge")
+        label(f, FS.L.M_VENDOR_REVIEW_JUNK_SALE, 18, -18, 490, "ForeverSuiteFontLarge")
         f.summary = label(f, "", 18, -52, 494); f.summary:SetHeight(40)
-        f.view=button(f, "Show kept items", 18, -95, 494, function()
+        f.view=button(f, FS.L.M_VENDOR_SHOW_KEPT_ITEMS, 18, -95, 494, function()
             f.showKept=not f.showKept; f.page=1; self:RefreshSaleReview()
         end)
         f.rows = {}
@@ -493,7 +493,7 @@ function V:ReviewSales()
             local row = { text = label(f, "", 58, -132 - (i - 1) * 32, 444) }
             row.text:SetHeight(28)
             row.icon = f:CreateTexture(nil, "ARTWORK"); row.icon:SetSize(26, 26); row.icon:SetPoint("TOPLEFT", 18, -128 - (i - 1) * 32)
-            row.keep = button(f, "Never sell", 392, -130 - (i - 1) * 32, 120, function()
+            row.keep = button(f, FS.L.M_VENDOR_NEVER_SELL, 392, -130 - (i - 1) * 32, 120, function()
                 if row.item and not self.busy and self:CanTransact() then
                     self:KeepItem(row.item.id)
                     self:RefreshSaleReview()
@@ -501,17 +501,17 @@ function V:ReviewSales()
             end)
             f.rows[i] = row
         end
-        f.previous = button(f, "Previous", 18, -359, 110, function() f.page = math.max(1, f.page - 1); self:RefreshSaleReview() end)
+        f.previous = button(f, FS.L.M_VENDOR_PREVIOUS, 18, -359, 110, function() f.page = math.max(1, f.page - 1); self:RefreshSaleReview() end)
         f.pages = label(f, "", 148, -367, 220)
-        f.next = button(f, "Next", 402, -359, 110, function() f.page = f.page + 1; self:RefreshSaleReview() end)
+        f.next = button(f, FS.L.M_VENDOR_NEXT, 402, -359, 110, function() f.page = f.page + 1; self:RefreshSaleReview() end)
         f.message = label(f, "", 18, -400, 494); f.message:SetHeight(32)
-        f.cancel = button(f, "Cancel", 18, -442, 160, function() f:Hide() end)
-        f.confirm = button(f, "Sell listed junk", 192, -442, 320, function() self:ConfirmSaleReview() end)
+        f.cancel = button(f, FS.L.M_VENDOR_CANCEL, 18, -442, 160, function() f:Hide() end)
+        f.confirm = button(f, FS.L.M_VENDOR_SELL_LISTED_JUNK, 192, -442, 320, function() self:ConfirmSaleReview() end)
         UISpecialFrames[#UISpecialFrames + 1] = "ForeverSuiteSaleReview"
         f:Hide()
     end
     f.page = 1; f.showKept=false; f.fingerprint = self:SaleFingerprint(self:BuildPlan()); f.feedback = nil
-    if FS.Layout then FS.Layout:Register("JunkReview",f,"Junk Review") end
+    if FS.Layout then FS.Layout:Register("JunkReview",f,FS.L.M_VENDOR_JUNK_REVIEW) end
     f:Show(); self:RefreshSaleReview()
 end
 function V:RefreshSaleReview()
@@ -526,8 +526,8 @@ function V:RefreshSaleReview()
         end
     end
     local pages = math.max(1, math.ceil(#entries / 7)); f.page = math.min(f.page, pages)
-    f.view:SetText(f.showKept and "Show items for sale" or "Show kept items")
-    f.summary:SetText(plan.units .. " items  |  " .. plan.slots .. " spaces freed\nExpected earnings: " .. self:Money(plan.value))
+    f.view:SetText(f.showKept and FS.L.M_VENDOR_SHOW_ITEMS_FOR_SALE or FS.L.M_VENDOR_SHOW_KEPT_ITEMS)
+    f.summary:SetText(plan.units .. FS.L.M_VENDOR_ITEMS .. plan.slots .. FS.L.M_VENDOR_SPACES_FREED_NEXPECTED_EARNINGS .. self:Money(plan.value))
     for i, row in ipairs(f.rows) do
         local item = entries[(f.page - 1) * 7 + i]
         row.item = not f.showKept and item or nil
@@ -539,20 +539,20 @@ function V:RefreshSaleReview()
         if item then
             if f.showKept then text=item.name.." x"..(item.count-item.sellCount).."  |  "..(item.reason or "Kept")
             else text=item.name.." x"..item.sellCount.."  |  "..self:Money(item.price*item.sellCount) end
-        elseif i==1 then text=f.showKept and "No items are being kept." or "Nothing is ready to sell." end
+        elseif i==1 then text=f.showKept and FS.L.M_VENDOR_NO_ITEMS_ARE_BEING_KEPT or FS.L.M_VENDOR_NOTHING_IS_READY_TO_SELL end
         row.text:SetText(text)
     end
-    f.pages:SetText("Page " .. f.page .. " of " .. pages)
+    f.pages:SetText(FS.L.M_VENDOR_PAGE .. f.page .. " of " .. pages)
     f.previous:SetShown(pages > 1); f.next:SetShown(pages > 1); f.pages:SetShown(pages > 1)
     f.confirm:SetEnabled(not f.showKept and plan.units > 0 and self:CanTransact() and not self.busy)
-    f.message:SetText(f.feedback or "Protected items and saved quantities stay in your bags.")
+    f.message:SetText(f.feedback or FS.L.M_VENDOR_PROTECTED_ITEMS_AND_SAVED_QUANTITIES_STAY)
 end
 function V:ConfirmSaleReview()
     local f = self.saleReview
     if not f or not f:IsShown() or f.showKept or self.busy or not self:CanTransact() then return end
     local plan = self:BuildPlan(); local fingerprint = self:SaleFingerprint(plan)
     if fingerprint ~= f.fingerprint then
-        f.fingerprint = fingerprint; f.feedback = "Your bags or rules changed. Review the updated list and click Sell again."
+        f.fingerprint = fingerprint; f.feedback = FS.L.M_VENDOR_YOUR_BAGS_OR_RULES_CHANGED_REVIEW
         self:RefreshSaleReview(); return
     end
     if plan.units == 0 then return end

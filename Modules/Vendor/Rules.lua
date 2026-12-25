@@ -2,17 +2,17 @@ local _, FS = ...
 local V = FS.modules.Vendor
 
 function V:Protection(item)
-    if item.pending then return "Item data not ready" end
-    if item.quest then return "Quest item" end
-    if item.lootable then return "Contains loot" end
-    if item.inSet then return "Saved equipment set" end
-    if item.refundable then return "Refundable purchase" end
-    if self:Settings().alwaysKeep[item.id] then return "Always Keep" end
-    if self:Settings().protectRare and item.quality >= 3 then return "Rare or higher quality protected" end
-    if item.noValue or item.price <= 0 then return "No vendor value" end
+    if item.pending then return FS.L.M_VENDOR_ITEM_DATA_NOT_READY end
+    if item.quest then return FS.L.M_VENDOR_QUEST_ITEM end
+    if item.lootable then return FS.L.M_VENDOR_CONTAINS_LOOT end
+    if item.inSet then return FS.L.M_VENDOR_SAVED_EQUIPMENT_SET end
+    if item.refundable then return FS.L.M_VENDOR_REFUNDABLE_PURCHASE end
+    if self:Settings().alwaysKeep[item.id] then return FS.L.M_VENDOR_ALWAYS_KEEP end
+    if self:Settings().protectRare and item.quality >= 3 then return FS.L.M_VENDOR_RARE_OR_HIGHER_QUALITY_PROTECTED end
+    if item.noValue or item.price <= 0 then return FS.L.M_VENDOR_NO_VENDOR_VALUE end
     for name, provider in pairs(self.providers) do
         local ok, reason = pcall(provider, item)
-        if not ok then return "Protection unavailable: " .. name end
+        if not ok then return FS.L.M_VENDOR_PROTECTION_UNAVAILABLE .. name end
         if reason then return tostring(reason) end
     end
 end
@@ -29,10 +29,10 @@ end
 
 function V:IsJunk(item)
     local db = self:Settings()
-    if item.quality == 0 and db.includeGray then return true, "Gray quality" end
+    if item.quality == 0 and db.includeGray then return true, FS.L.M_VENDOR_GRAY_QUALITY end
     local rule = db.rules[item.id]
-    if db.mode ~= "auto" and rule and rule.junk then return true, "Custom junk rule" end
-    return false, "No matching junk rule"
+    if db.mode ~= "auto" and rule and rule.junk then return true, FS.L.M_VENDOR_CUSTOM_JUNK_RULE end
+    return false, FS.L.M_VENDOR_NO_MATCHING_JUNK_RULE
 end
 
 function V:BuildPlan()
@@ -61,13 +61,13 @@ function V:BuildPlan()
     for _, item in ipairs(items) do
         item.sellCount = 0
         if item.protection then item.reason = item.protection
-        elseif item.locked then item.reason = "Item locked"
+        elseif item.locked then item.reason = FS.L.M_VENDOR_ITEM_LOCKED
         elseif not item.junk then item.reason = item.ruleReason
         else
             item.sellCount = math.min(item.count, remaining[item.id] or 0)
             remaining[item.id] = (remaining[item.id] or 0) - item.sellCount
-            if item.sellCount == 0 then item.reason = "Reserved stock: " .. (plan.reserves[item.id] or 0)
-            elseif item.sellCount < item.count then item.reason = "Sell " .. item.sellCount .. "; keep " .. (item.count - item.sellCount)
+            if item.sellCount == 0 then item.reason = FS.L.M_VENDOR_RESERVED_STOCK .. (plan.reserves[item.id] or 0)
+            elseif item.sellCount < item.count then item.reason = FS.L.M_VENDOR_SELL .. item.sellCount .. FS.L.M_VENDOR_KEEP .. (item.count - item.sellCount)
             else item.reason = item.ruleReason end
         end
         if item.sellCount > 0 then
@@ -84,15 +84,15 @@ end
 function V:AvailableSale(item,manual)
     local plan = self:BuildPlan()
     local current = plan.bySlot[item.bag .. ":" .. item.slot]
-    if not current or current.id ~= item.id or current.link ~= item.link then return nil,"This item moved. Select it again." end
-    if item.guid and current.guid ~= item.guid then return nil,"This item moved. Select it again." end
+    if not current or current.id ~= item.id or current.link ~= item.link then return nil,FS.L.M_VENDOR_THIS_ITEM_MOVED_SELECT_IT_AGAIN end
+    if item.guid and current.guid ~= item.guid then return nil,FS.L.M_VENDOR_THIS_ITEM_MOVED_SELECT_IT_AGAIN end
     if manual or item.manualSale then
         if current.protection then return nil,current.protection end
-        if current.locked then return nil,"Item locked" end
+        if current.locked then return nil,FS.L.M_VENDOR_ITEM_LOCKED end
         current.sellCount=math.min(current.count,math.max(0,(plan.totals[current.id] or 0)-(plan.reserves[current.id] or 0)),item.manualLimit or current.count)
-        if current.sellCount<=0 then return nil,"Kept for your saved quantity." end
+        if current.sellCount<=0 then return nil,FS.L.M_VENDOR_KEPT_FOR_YOUR_SAVED_QUANTITY end
         current.manualSale=true; current.manualLimit=current.sellCount
     end
-    if current.sellCount <= 0 then return nil,current.reason or "Kept for your saved quantity." end
+    if current.sellCount <= 0 then return nil,current.reason or FS.L.M_VENDOR_KEPT_FOR_YOUR_SAVED_QUANTITY end
     return current
 end

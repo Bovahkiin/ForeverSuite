@@ -1,9 +1,9 @@
 local _,FS=...
 local U,H=FS.modules.UnitFrames,FS.HUD
 local moods={
-    [1]={atlas="UI-PetMad",title="Unhappy",note="Feed your pet suitable food to improve its happiness."},
-    [2]={atlas="UI-PetNeutral",title="Content",note="Feeding can improve your pet's happiness."},
-    [3]={atlas="UI-PetHappiness",title="Happy",note="Your pet is happy. It does not need more food right now."},
+    [1]={atlas="UI-PetMad",title=FS.L.M_UNITFRAMES_UNHAPPY,note=FS.L.M_UNITFRAMES_FEED_YOUR_PET_SUITABLE_FOOD_TO},
+    [2]={atlas="UI-PetNeutral",title=FS.L.M_UNITFRAMES_CONTENT,note=FS.L.M_UNITFRAMES_FEEDING_CAN_IMPROVE_YOUR_PET_S},
+    [3]={atlas="UI-PetHappiness",title=FS.L.M_UNITFRAMES_HAPPY,note=FS.L.M_UNITFRAMES_YOUR_PET_IS_HAPPY_IT_DOES},
 }
 function U:CreatePetHappiness(f)
     local badge=CreateFrame("Frame",nil,f); f.happiness=badge
@@ -32,13 +32,13 @@ function U:PetHappinessTooltip(badge)
     GameTooltip:SetOwner(badge,"ANCHOR_RIGHT")
     GameTooltip:AddLine(_G["PET_HAPPINESS"..badge.mood] or mood.title)
     GameTooltip:AddLine(mood.note,1,1,1,true)
-    if badge.damage then GameTooltip:AddLine("Pet damage: "..H:Number(badge.damage).."%",1,1,1) end
+    if badge.damage then GameTooltip:AddLine(FS.L.M_UNITFRAMES_PET_DAMAGE..H:Number(badge.damage).."%",1,1,1) end
     local get=C_PetInfo and C_PetInfo.GetPetFoodTypes or GetPetFoodTypes
     local diet=FS.Tools:Call(get); local names={}
     if type(diet)=="table" then for _,food in ipairs(diet) do
         if H:Safe(food) and type(food)=="string" then names[#names+1]=food end
     end end
-    if #names>0 then GameTooltip:AddLine("Diet: "..table.concat(names,", "),1,1,1,true) end
+    if #names>0 then GameTooltip:AddLine(FS.L.M_UNITFRAMES_DIET..table.concat(names,", "),1,1,1,true) end
     GameTooltip:Show()
 end
 function U:ApplyPetDefault()
@@ -73,10 +73,9 @@ function U:CreateGroup(kind,count)
     local header=CreateFrame("Frame","ForeverSuite"..kind.."Group",UIParent,"SecureHandlerStateTemplate"); self.groups[kind]=header
     header:SetSize(kind=="party" and 180 or 552,kind=="party" and 256 or 272)
     for i=1,count do
-        local unit=kind..i; local f=self:CreateUnit(unit); f:SetParent(header); f.portrait:SetAlpha(0)
+        local unit=kind..i; local f=self:CreateUnit(unit,kind); f:SetParent(header); f.portrait:SetAlpha(0)
         self:ApplyCompactStyle(f)
         local raid=kind=="raid"; local width=raid and 108 or 176; local left=4; local nameLeft=(kind=="party") and 22 or 4
-        f.raid=raid
         f:SetSize(width,raid and 34 or 50)
         f.health:ClearAllPoints(); f.health:SetPoint("TOPLEFT",left,raid and -3 or -4); f.health:SetSize(width-left-4,raid and 25 or 34)
         f.name:SetWidth(width-(raid and 38 or 16)); f.value:SetWidth(width-16)
@@ -96,8 +95,14 @@ function U:CreateGroup(kind,count)
         end
         f.power:ClearAllPoints(); f.power:SetPoint("TOPLEFT",left,raid and -29 or -39); f.power:SetSize(width-left-4,raid and 2 or 10)
         if raid and f.powerValue then f.powerValue:Hide() end
-        f.cast:SetSize(width,10); f.cast.label:SetWidth(width-10); FS:ApplyFont(f.cast.label,9)
+        if f.cast then f.cast:SetSize(width,10); f.cast.label:SetWidth(width-10); FS:ApplyFont(f.cast.label,9) end
     end
+end
+function U:RaidCapacity()
+    if not FS.db.unitFrames.autoRaidSize or not FS.Tools:Call(IsInRaid) then return 40 end
+    local count=FS.Tools:Call(GetNumGroupMembers)
+    if not FS.Tools:Number(count) or count<1 or count>20 then return 40 end
+    return count<=10 and 10 or 20
 end
 local oldNormalize=U.NormalizeSettings
 function U:NormalizeSettings()
@@ -120,9 +125,16 @@ function U:SettingsChanged()
     if not self.frames.pet then self:CreateUnit("pet") end
     if not self.frames.targettarget then self:CreateUnit("targettarget") end
     self:CreateGroup("party",4); self:CreateGroup("raid",40)
+    -- Keep all unit watches. Players joining during lockdown can still appear.
+    local slots=self:RaidCapacity()
+    if self.raidCapacity~=slots then
+        self.raidCapacity=slots
+        self.groups.raid:SetHeight(slots/5*34)
+        FS.Layout.fit=nil
+    end
     local db=FS.db.unitFrames
     for unit,f in pairs(self.frames) do
-        local kind=unit:match("^(party)") or unit:match("^(raid)")
+        local kind=f.groupKind
         UnregisterUnitWatch(f); f:ClearAllPoints()
         if kind then
             local i=tonumber(unit:match("(%d+)$"))-1
@@ -130,7 +142,8 @@ function U:SettingsChanged()
             f:SetScale(1)
         else f:SetPoint("CENTER",UIParent,"BOTTOM",db[unit].x,db[unit].y); f:SetScale(db.scale) end
         local enabled=self.active and (unit~="pet" or db.showPet) and (unit~="targettarget" or db.showTargetTarget) and (unit~="focus" or db.showFocus) and (kind~="party" or db.showParty) and (kind~="raid" or db.showRaid)
-        if enabled then RegisterUnitWatch(f); self:RefreshUnit(unit) else f:Hide() end
+        f.unitEnabled=enabled
+        if enabled then RegisterUnitWatch(f); self:RefreshUnit(unit) else f.unitReady=nil; f:Hide() end
     end
     for kind,header in pairs(self.groups) do
         header:ClearAllPoints(); header:SetPoint("CENTER",UIParent,"BOTTOM",db[kind].x,db[kind].y); header:SetScale(db.scale)
@@ -138,6 +151,7 @@ function U:SettingsChanged()
         if enabled then RegisterStateDriver(header,"visibility",kind=="party" and "[group:raid] hide; [group:party] show; hide" or "[group:raid] show; hide")
         else if UnregisterStateDriver then UnregisterStateDriver(header,"visibility") end; header:Hide() end
     end
+    self:SyncDispels()
     self:ApplyPetDefault(); self:ApplyTargetTargetDefault()
     if self.totTicker then self.totTicker:SetShown(self.active and db.showTargetTarget and UnitExists("target") and true or false) end
     self:Native(self.active); self:RefreshSettings(); FS.Layout:Collect(); FS.Layout:ApplyAll()
@@ -160,11 +174,6 @@ function U:Native(enabled)
             FS.modules.Character:NativeMouse(f,hide)
         end
     end
-end
-local oldRefresh=U.RefreshUnit
-function U:RefreshUnit(unit)
-    oldRefresh(self,unit)
-    if (unit:match("^raid") or unit=="targettarget") and self.frames[unit] then self.frames[unit].cast:Hide() end
 end
 local oldInitialize=U.Initialize
 function U:Initialize()
@@ -199,31 +208,33 @@ function U:Initialize()
                 end
                 return
             end
-            if event=="UNIT_TARGET" and H:Safe(unit) and unit=="target" then
-                if FS.db and FS.db.unitFrames.showTargetTarget then self:RefreshUnit("targettarget") end
+            if event=="UNIT_TARGET" then
+                if H:Safe(unit) and unit=="target" and FS.db.unitFrames.showTargetTarget then self:RefreshUnit("targettarget") end
                 return
             end
-            if event=="UNIT_PET" and H:Safe(unit) and unit=="player" then
+            if event=="UNIT_PET" then
+                if not H:Safe(unit) or unit~="player" then return end
                 self:RefreshUnit("pet")
                 if not UnitExists("pet") then self:RefreshPetHappiness() end
                 return
             end
-            if event=="GROUP_ROSTER_UPDATE" then
-                if InCombatLockdown() then
+            if event=="GROUP_ROSTER_UPDATE" or event=="PLAYER_ROLES_ASSIGNED" then
+                -- Unit watches and visibility drivers already handle membership changes.
+                if event=="GROUP_ROSTER_UPDATE" and (self.pending or self.raidCapacity~=self:RaidCapacity()) then
+                    if not InCombatLockdown() then self:SettingsChanged(); return end
                     self.pending=true
-                    for u in pairs(self.frames) do if u:match("^party") or u:match("^raid") then self:RefreshUnit(u) end end
-                else
-                    self:SettingsChanged()
+                end
+                for u,f in pairs(self.frames) do
+                    if f.groupKind and f.unitEnabled then self:RefreshUnit(u,event) end
                 end
                 return
             end
-            if event=="PLAYER_ROLES_ASSIGNED" then
-                for i=1,4 do self:RefreshUnit("party"..i) end
-                for i=1,40 do self:RefreshUnit("raid"..i) end
+            if event=="PLAYER_FOCUS_CHANGED" then self:RefreshUnit("focus"); return end
+            if event:sub(1,5)=="UNIT_" then
+                local f=H:Safe(unit) and self.frames[unit]
+                if f and f.unitEnabled then self:RefreshUnit(unit,event) end
                 return
             end
-            if event=="PLAYER_FOCUS_CHANGED" then self:RefreshUnit("focus"); return end
-            if event:match("^UNIT_") and H:Safe(unit) and unit and self.frames[unit] then self:RefreshUnit(unit); return end
         end
         original(frame,event,unit)
     end)
@@ -231,7 +242,7 @@ end
 local oldSettings=U.CreateSettings
 function U:CreateSettings(host)
     local f=oldSettings(self,host)
-    f.groupInfo=H:Label(f,"Player, pet, target, target of target, focus, party and raid. Use Move Frames to place or resize a whole group.",20,-285,850)
+    f.groupInfo=H:Label(f,FS.L.M_UNITFRAMES_PLAYER_PET_TARGET_TARGET_OF_TARGET,20,-285,850)
     FS.Widgets:ClickOnce(f.reset,function()
         local db=FS.db.unitFrames; db.scale=1
         for _,unit in ipairs({"player","target","targettarget","pet","focus","party","raid"}) do
@@ -245,11 +256,20 @@ function U:CreateSettings(host)
     f.raid=H:Button(f,"",600,-235,250,function() FS.db.unitFrames.showRaid=not FS.db.unitFrames.showRaid; self:SettingsChanged() end)
     f.pet=H:Button(f,"",20,-325,260,function() FS.db.unitFrames.showPet=not FS.db.unitFrames.showPet; self:SettingsChanged() end)
     f.targettarget=H:Button(f,"",310,-325,260,function() FS.db.unitFrames.showTargetTarget=not FS.db.unitFrames.showTargetTarget; self:SettingsChanged() end)
+    f.dispel=H:Button(f,"",600,-325,250,function() FS.db.unitFrames.dispelMarkers=not FS.db.unitFrames.dispelMarkers; self:SettingsChanged() end)
+    f.healthText=H:Button(f,"",20,-372,260,function() self:NextText("healthText") end)
+    f.powerText=H:Button(f,"",310,-372,260,function() self:NextText("powerText") end)
+    f.autoRaidSize=H:Button(f,"",600,-372,250,function()
+        FS.db.unitFrames.autoRaidSize=not FS.db.unitFrames.autoRaidSize; self:SettingsChanged()
+    end)
+    H:SetHelp(f.autoRaidSize,FS:Tr("UF_RAID_HELP"))
     self:RefreshSettings(); return f
 end
 local oldSettingsRefresh=U.RefreshSettings
 function U:RefreshSettings()
     oldSettingsRefresh(self)
     local f=self.settings; if not f or not f.focus then return end
-    for _,entry in ipairs({{"pet","showPet","Pet"},{"targettarget","showTargetTarget","Target of Target"},{"focus","showFocus","Focus"},{"party","showParty","Party"},{"raid","showRaid","Raid"}}) do f[entry[1]]:SetText(entry[3]..": "..(FS.db.unitFrames[entry[2]] and "On" or "Off")) end
+    f.healthText:SetText(self:TextSample("healthText"))
+    f.powerText:SetText(self:TextSample("powerText"))
+    for _,entry in ipairs({{"autoRaidSize","autoRaidSize",FS:Tr("UF_RAID_SIZE")},{"dispel","dispelMarkers",FS:Tr("QOL_DISPEL")},{"pet","showPet","Pet"},{"targettarget","showTargetTarget",FS.L.M_UNITFRAMES_TARGET_OF_TARGET},{"focus","showFocus","Focus"},{"party","showParty","Party"},{"raid","showRaid","Raid"}}) do f[entry[1]]:SetText(entry[3]..": "..(FS.db.unitFrames[entry[2]] and FS.L.WORD_ON or FS.L.WORD_OFF)) end
 end

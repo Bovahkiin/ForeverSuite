@@ -5,7 +5,7 @@ P.descriptions={
     ["Layout 1"]="Balanced: player and target above centered bars, a smaller pet frame below player, chat left, minimap and quests right.",
     Compact="Player and target close to the centered bars, with more open space around the character.",
     Classic="Player and target near the upper-left corner, with navigation and quests on the right.",
-    Minimal="Smaller frames and bars for compact screens.",
+    Minimal="Compact unit frames beside the action bars, groups on the left and reminders on the right.",
     Advanced="Separate positions for party, raid, focus, buffs and the quest tracker.",
     PvP="Player, target and focus close to the action bars, with buff reminders nearby.",
     Questing="Quest tracker, map and navigation grouped for leveling.",
@@ -25,16 +25,22 @@ function P:Plan(name,w,h)
     at("Unit:focus",.164,.42,.85); at("UnitGroup:party",-.39,.50,.85); at("UnitGroup:raid",-.28,.59,.8)
     at("Minimap",.417,.825); at("QuestTracker",.397,.45)
     at("Clock",.417,.66,1.4); at("Waypoint",0,.82,1.1); at("ExperienceBar",0,.968,1.15)
-    at("GearButton",.285,.107); at("AddonButtons",.34,.89); at("MainMenu",.35,.018); at("BagsBar",.14,.019)
-    at("DamageMeterSessionWindow1",-.405,.94); at("DamageMeter",-.405,.94)
-    if name=="Compact" or name=="Minimal" then
+    at("AddonButtons",.34,.89)
+    if name=="Minimal" then
+        -- Keep the middle clear even when focus, pets and reminders are active.
+        local side=math.max(.2125, math.min(.25,310/w))
+        at("Unit:player",-side,.17,.92); at("Unit:target",side,.17,.92)
+        at("Unit:pet",-side,.10,.83); at("Unit:targettarget",side,.10,.83)
+        at("Unit:focus",side,.24,.83)
+        at("UnitGroup:party",-.44,.77); at("UnitGroup:raid",-.3675,.77,.92)
+        at("LootFeed",-.41,.51,.83); at("ExperienceBar",0,.975,.83)
+        at("Minimap",.4275,.88,.83); at("Clock",.4275,.75)
+        at("Waypoint",.4275,.70,.83); at("BuffReminder",.4275,.64,.83)
+        at("QuestTracker",.38,.39,.83)
+    elseif name=="Compact" then
         at("Unit:player",-.10,.27,.85); at("Unit:target",.10,.27,.85); at("Unit:pet",-.115,.22,.65)
         at("Unit:focus",.10,.33,.75); at("QuestTracker",.41,.48,.85); at("Minimap",.43,.855,.85)
         at("Clock",.43,.717); at("Waypoint",0,.87)
-        if name=="Minimal" then
-            at("UnitGroup:party",-.43,.52,.68); at("UnitGroup:raid",-.40,.62,.68)
-            at("QuestTracker",.425,.47,.74); at("Minimap",.445,.875,.75)
-        end
     elseif name=="Classic" then
         at("Unit:player",-.36,.91); at("Unit:target",-.20,.91); at("Unit:pet",-.375,.85,.75)
         at("Unit:focus",-.20,.85,.85); at("UnitGroup:party",-.40,.67,.85)
@@ -55,20 +61,33 @@ function P:Plan(name,w,h)
     local bars={MultiBarRight={.489,.30},MultiBarLeft={.463,.30}}
     local native={}; for id,p in pairs(bars) do native[id]={x=p[1]*w,y=p[2]*h} end
     local base=(name=="Layout 1" and .136 or .08)*h; local gap=math.max(44,50*s)
+    frames.SwingTimer={x=0,y=base+4*gap+56*s,scale=s}
     for id,row in pairs({MainActionBar=2,MainMenuBar=2,MultiBarBottomLeft=1,MultiBarBottomRight=0,PetActionBar=3,StanceBar=4}) do native[id]={x=id=="PetActionBar" and -.043*w or 0,y=base+row*gap} end
-    if name~="Classic" then
+    if name~="Classic" and name~="Minimal" then
         local y=math.max(frames["Unit:player"].y,native.PetActionBar.y+100)
         frames["Unit:player"].y=y; frames["Unit:target"].y=y; frames["Unit:pet"].y=y-78*s
     end
     local menu=FS.Layout.targets.MainMenu; local bags=FS.Layout.targets.BagsBar
-    local mw=menu and menu.frame:GetWidth() or 570; local bw=bags and bags.frame:GetWidth() or 320; local pad=12*s
-    frames.MainMenu.x=w/2-pad-mw*s/2; frames.BagsBar.x=w/2-pad*2-mw*s-bw*s/2
-    native.ChatFrame1={x=-.39*w,y=.215*h}
-    local meter=_G.DamageMeterSessionWindow1
-    local meterHeight=meter and meter.GetHeight and meter:GetHeight()*(meter.GetScale and meter:GetScale() or 1) or 140*s
-    local menuHeight=(menu and menu.frame:GetHeight() or 42)*(frames.MainMenu.scale or s)
-    local meterY=frames.MainMenu.y+menuHeight/2+meterHeight/2+12*s
-    native.DamageMeterSessionWindow1={x=frames.MainMenu.x,y=meterY}; native.DamageMeter=native.DamageMeterSessionWindow1
+    local mw=menu and menu.frame:GetWidth() or 610; local bw=bags and bags.frame:GetWidth() or 320
+    local pad=math.max(12,18*s)
+    local menuHeight=(menu and menu.frame:GetHeight() or 36)*s
+    local rowY=pad+math.max(menuHeight,(bags and bags.frame:GetHeight() or 42)*s)/2
+    frames.MainMenu={x=w/2-pad-mw*s/2,y=rowY,scale=s}
+    frames.BagsBar={x=w/2-pad*2-mw*s-bw*s/2,y=rowY,scale=s}
+    frames.GearButton={x=frames.BagsBar.x-bw*s/2-pad-58*s,y=rowY,scale=s}
+    -- Chat belongs to Edit Mode. Keep the input box clear of the lower edge.
+    local cw=ChatFrame1 and ChatFrame1:GetWidth() or 390
+    local ch=ChatFrame1 and ChatFrame1:GetHeight() or 180
+    native.ChatFrame1={x=-w/2+cw/2+32,y=ch/2+40,scale=1}
+    local target=FS.Layout.targets["DamageMeter:1"]
+    local meter=target and target.frame or _G.DamageMeterSessionWindow1
+    local meterWidth=(meter and meter:GetWidth() or 400)*s
+    local meterHeight=(meter and meter:GetHeight() or 180)*s
+    local meterX=w/2-pad-meterWidth/2
+    local meterY=rowY+menuHeight/2+pad+meterHeight/2
+    frames["DamageMeter:1"]={x=meterX,y=meterY,scale=s}
+    native.DamageMeterSessionWindow1={x=meterX,y=meterY,scale=s}
+    native.DamageMeter=native.DamageMeterSessionWindow1
     return {frames=frames,native=native,width=w,height=h}
 end
 function P:NativeAvailable()
@@ -93,13 +112,14 @@ function P:BuildNative(name,plan)
     local maximum=Constants and Constants.EditModeConsts and Constants.EditModeConsts.EditModeMaxLayoutsPerType or 5
     if not index and count>=maximum then return nil,"No free character game-layout slot. Free a slot or disable game-bar layout." end
     local layout=copy(presets[1]); layout.layoutName=label; layout.layoutType=characterType
-    local matched=0
+    local matched,chatMatched=0,false
     for id,position in pairs(plan.native) do
         local frame=_G[id]
         if frame and FS.Tools:Number(frame.system) then
             for _,system in ipairs(layout.systems) do
                 if system.system==frame.system and system.systemIndex==frame.systemIndex then
                     system.anchorInfo={point="CENTER",relativeTo="UIParent",relativePoint="BOTTOM",offsetX=position.x,offsetY=position.y}
+                    if id=="ChatFrame1" then chatMatched=true end
                     system.isInDefaultPosition=false; matched=matched+1; break
                 end
             end
@@ -107,7 +127,7 @@ function P:BuildNative(name,plan)
     end
     if matched==0 then return nil,"Game bars are not ready yet. Try again after loading or disable game-bar layout." end
     index=index or #info.layouts+1; info.layouts[index]=layout; info.activeLayout=index
-    return {info=info,previous=previous,index=index,name=label}
+    return {info=info,previous=previous,index=index,name=label,chatMatched=chatMatched}
 end
 function P:Prepare(name,native)
     if name=="Keep current" then return {keep=true} end
@@ -133,7 +153,10 @@ function P:Commit(name,plan)
     end
     local profiles=FS.modules.Profiles
     if profiles.Backup then profiles:Backup(FS.db.profiles.current,profiles:Snapshot(),"Before layout preset") end
-    local db=FS.db.layout; db.previousPreset={frames=copy(db.frames),preset=db.preset,native=plan.game and plan.game.previous or nil}
+    local db=FS.db.layout; db.previousPreset={frames=copy(db.frames),links=copy(db.links),viewport=db.viewport,preset=db.preset,native=plan.game and plan.game.previous or nil}
+    db.links={}
+    db.viewport={width=plan.width,height=plan.height}
+    if plan.game and plan.game.chatMatched then db.frames.Chat=nil end
     for id,p in pairs(plan.frames) do db.frames[id]=copy(p) end
     db.preset=name; db.nativePreset=plan.game and plan.game.name or nil
     FS.Layout:Collect()
@@ -285,9 +308,9 @@ local function actionBarPreview(frame,title,accent,menu)
     end
 end
 local function gameMenuPreview(frame,accent)
-    local names={"Character","Spells","Talents","Achievements","Quests","Social","Guild","Groups","Collections","Guide","Map","Menu"}
+    local names={"Character","Professions","Spells","Talents","Legacy","Quests","Guild","Social","Groups","PVP","Collections","Map","Store","Help","Menu"}
     local count=#names; local gap=4
-    local size=math.max(16,math.min(28,(frame:GetWidth()-(count+1)*gap)/count))
+    local size=math.max(16,math.min(32,(frame:GetWidth()-(count+1)*gap)/count))
     local totalW=count*size+(count-1)*gap
     local startX=math.max(4,(frame:GetWidth()-totalW)/2)
     local top=math.max(4,(frame:GetHeight()-size)/2)
@@ -352,13 +375,14 @@ function P:CreatePreview(parent)
         {"Pet","Unit:pet",220,58,"unitPet"},{"Focus","Unit:focus",226,60,"unitFocus"},
         {"Party","UnitGroup:party",176,108,"party"},{"Raid","UnitGroup:raid",170,180,"raid"},
         {"Map","Minimap",220,248,"minimap"},{"Quests","QuestTracker",290,226,"quests"},
-        {"Chat","ChatFrame1",390,180,"chat"},{"Meter","DamageMeterSessionWindow1",340,104,"meter"},
-        {"Main menu","MainMenu",420,38,"menu"},{"Bags","BagsBar",210,38,"bags"},
+        {"Chat","ChatFrame1",390,180,"chat"},{"Meter","DamageMeterSessionWindow1",400,180,"meter"},
+        {"Main menu","MainMenu",610,36,"menu"},{"Bags","BagsBar",320,42,"bags"},
         {"XP","ExperienceBar",600,26,"xp"},{"Buffs","BuffReminder",130,52,"buffs"},
         {"Waypoint","Waypoint",230,48,"waypoint"},{"Action bar","MainActionBar",520,48,"actions"},
         {"Bar 2","MultiBarBottomLeft",520,48,"actions2"},{"Bar 3","MultiBarBottomRight",520,48,"actions3"},
         {"Clock","Clock",92,32,"clock"},{"Addons","AddonButtons",128,44,"addons"},
         {"Gear","GearButton",116,36,"gear"},
+        {FS.L.M_COMBAT_SWING_TIMER,"SwingTimer",240,66,"swing"},
     }
     for _,item in ipairs(items) do
         local b=CreateFrame("Frame",nil,f,"BackdropTemplate"); b:SetSize(item[3],item[4]); stylePreviewPart(b,{.12,.72,.86})
@@ -384,6 +408,7 @@ function P:CreatePreview(parent)
         elseif item[5]=="actions3" then actionBarPreview(visual,"",{.8,.56,.27},false)
         elseif item[5]=="clock" then simplePreview(visual,"",{.95,.72,.3},"clock")
         elseif item[5]=="addons" then simplePreview(visual,"",{.12,.72,.86},"addons")
+        elseif item[5]=="swing" then b.swingSample=true
         elseif item[5]=="gear" then simplePreview(visual,"",{.95,.72,.3},"gear") end
         b.label=visual.label
         f.parts[item[2]]={frame=b,width=item[3],height=item[4],kind=item[5]}
@@ -397,6 +422,7 @@ local function themePreviewPart(b,theme)
     b:SetBackdropColor(p.surface[1],p.surface[2],p.surface[3],.95)
     b:SetBackdropBorderColor(p.border[1],p.border[2],p.border[3],.92)
     if b.visual then
+        if b.swingSample then FS.modules.Combat:DrawSwingSamples(b.visual,theme) end
         if b.visual.minimapRing then
             local idx=type(theme)=="number" and theme or (theme==false and 0 or (FS.Themes:Current() or 0))
             b.visual.minimapRing:SetTexture(string.format("Interface\\AddOns\\ForeverSuite\\Assets\\Minimap\\%02d-Round.png",idx))
@@ -415,14 +441,14 @@ local function themePreviewPart(b,theme)
         end
     end
 end
+local aliases={ChatFrame1="Chat",DamageMeterSessionWindow1="DamageMeter:1"}
 function P:CurrentPlan(width,height)
     local plan=self:Plan("Layout 1",width,height)
     if not plan then return nil end
-    local saved=FS.db.layout.frames or {}
-    local aliases={ChatFrame1="Chat"}
+    local saved=FS.Layout:ScreenFrames()
     local function currentPosition(id,frame)
-        if saved[id] then return copy(saved[id]) end
         if aliases[id] and saved[aliases[id]] then return copy(saved[aliases[id]]) end
+        if saved[id] then return copy(saved[id]) end
         if not frame or not frame.GetCenter then return end
         local x,y=frame:GetCenter()
         local ratio=frame:GetEffectiveScale()/UIParent:GetEffectiveScale()
@@ -441,9 +467,23 @@ function P:CurrentPlan(width,height)
     end
     return plan
 end
+local function previewPosition(plan,id)
+    if not plan then return end
+    local p=plan.frames[id] or plan.native[id]
+    -- Party and raid never appear together. Show the raid in a shared slot.
+    if id=="UnitGroup:party" and p then
+        local raid=plan.frames["UnitGroup:raid"]
+        if raid and raid.y==p.y and math.abs(raid.x-p.x)<=276*(raid.scale or 1) then return end
+    end
+    return p
+end
 function P:Preview(frame,name,theme,barScale)
     local w,h=UIParent:GetWidth(),UIParent:GetHeight()
     local plan=name=="Keep current" and self:CurrentPlan(w,h) or self:Plan(name,w,h)
+    if plan and name~="Keep current" then
+        plan.frames=FS.Layout:FitLayout({frames=plan.frames,viewport={width=w,height=h}},w,h)
+        plan.native.DamageMeterSessionWindow1=plan.frames["DamageMeter:1"]
+    end
     local height=712*math.max(.40,math.min(.70,h/w)); frame:SetHeight(height)
     local inset=10; local areaWidth=frame:GetWidth()-inset*2; local areaHeight=height-inset*2
     local pal=FS.Themes:Palette(theme)
@@ -451,7 +491,7 @@ function P:Preview(frame,name,theme,barScale)
     frame:SetBackdropBorderColor(pal.border[1],pal.border[2],pal.border[3],.95)
     frame.notice:SetShown(not plan)
     for id,item in pairs(frame.parts) do
-        local p=plan and (plan.frames[id] or plan.native[id]); local b=item.frame; b:SetShown(p~=nil)
+        local p=previewPosition(plan,id); local b=item.frame; b:SetShown(p~=nil)
         if p then
             local ratio=712/w; local scale=p.scale or math.max(.6,math.min(1,w/2133.3333,h/1200))
             local chosenScale=(id=="MainActionBar" or id=="MultiBarBottomLeft" or id=="MultiBarBottomRight") and (barScale or 1) or 1
@@ -479,14 +519,14 @@ function P:PreviewSettings(frame,incoming,maxHeight)
     if not plan then return false end
     local saved=type(incoming.layout)=="table" and type(incoming.layout.frames)=="table" and incoming.layout.frames or nil
     if saved then
-        local aliases={ChatFrame1="Chat"}
-        for id in pairs(plan.frames) do
-            if type(saved[id])=="table" and FS.Tools:Number(saved[id].x) and FS.Tools:Number(saved[id].y) then
+        saved=FS.Layout:FitLayout(incoming.layout,w,h)
+        for id in pairs(frame.parts) do
+            if not plan.native[id] and type(saved[id])=="table" and FS.Tools:Number(saved[id].x) and FS.Tools:Number(saved[id].y) then
                 plan.frames[id]=copy(saved[id])
             end
         end
         for id in pairs(plan.native) do
-            local src=saved[id] or (aliases[id] and saved[aliases[id]])
+            local src=(aliases[id] and saved[aliases[id]]) or saved[id]
             if type(src)=="table" and FS.Tools:Number(src.x) and FS.Tools:Number(src.y) then
                 plan.native[id]=copy(src)
             end
@@ -520,7 +560,7 @@ function P:PreviewSettings(frame,incoming,maxHeight)
     frame:SetBackdropBorderColor(pal.border[1],pal.border[2],pal.border[3],.95)
     frame.notice:SetShown(false)
     for id,item in pairs(frame.parts) do
-        local p=plan.frames[id] or plan.native[id]; local b=item.frame; b:SetShown(p~=nil)
+        local p=previewPosition(plan,id); local b=item.frame; b:SetShown(p~=nil)
         if p then
             local ratio=math.min(canvasWidth/w,height/h)
             local scale=p.scale or math.max(.6,math.min(1,w/2133.3333,h/1200))

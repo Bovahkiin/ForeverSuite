@@ -1,12 +1,19 @@
 local _,FS=...
 local T={}; FS.Tools=T
 local emptyRows={}
-local function pack(...) return {n=select("#",...),...} end
+-- Keep nil positions and trailing nils without allocating a table per API call.
+local function safeResults(ok,...)
+    if not ok then return nil end
+    local count=select("#",...)
+    if count==0 then return nil end
+    for i=1,count do
+        if not FS.HUD:Safe((select(i,...))) then return nil end
+    end
+    return ...
+end
 function T:Call(fn,...)
     if type(fn)~="function" then return nil end
-    local result=pack(pcall(fn,...)); if not result[1] or result.n==1 then return nil end
-    for i=2,result.n do if FS.HUD:Safe(result[i])==false then return nil end end
-    return unpack(result,2,result.n)
+    return safeResults(pcall(fn,...))
 end
 function T:Number(value) return FS.HUD:Safe(value) and type(value)=="number" and value==value and math.abs(value)<1e15 end
 function T:Text(value) return FS.HUD:Safe(value) and type(value)=="string" and value or "" end
@@ -49,7 +56,7 @@ function T:Module(name,key,title,description,defaults,events)
         if not self.settings then return end
         for i,option in ipairs(self.options) do
             local value=self:Data()[option.key]
-            local caption=option.values and tostring(value) or (value and "On" or "Off")
+            local caption=FS:OptionText(value)
             if option.format then caption=option.format(value) end
             self.settings[option.key]:SetText(option.label..": "..caption)
             self.settings[option.key]:SetShown(not self.settings.optionPages or math.floor((i-1)/12)+1==self.settings.optionsPage)
@@ -58,7 +65,7 @@ function T:Module(name,key,title,description,defaults,events)
         if f.open then f.open:SetEnabled(FS:IsModuleEnabled(self.name)) end
         if f.LayoutText then f:LayoutText() end
         if f.optionPages then
-            f.optionsPageLabel:SetText("Settings "..f.optionsPage.." / "..f.optionPages)
+            f.optionsPageLabel:SetText(FS.L.M_TOOLS_SETTINGS_3..f.optionsPage.." / "..f.optionPages)
             f.previousOptions:SetEnabled(f.optionsPage>1); f.nextOptions:SetEnabled(f.optionsPage<f.optionPages)
         end
     end
@@ -69,7 +76,7 @@ function T:Module(name,key,title,description,defaults,events)
         f:SetSize(892,420); f:SetPoint("TOPLEFT",24,FS.settingsTop); f:SetFrameLevel(host:GetFrameLevel()+30); f:EnableMouse(true)
         f.back=H:Button(f,FS.Text.back,20,-12,220,function() f:Hide() end)
         local help=T:GetToolHelp(self)
-        f.heading=H:Label(f,self.title.." settings",260,-20,590)
+        f.heading=H:Label(f,self.title..FS.L.M_TOOLS_SETTINGS_2,260,-20,590)
         f.description=H:Label(f,help.summary or self.description,20,-65,850)
         H:SetHelp(f.description,self.description)
         local compact=#self.options>12
@@ -86,14 +93,14 @@ function T:Module(name,key,title,description,defaults,events)
             H:SetHelp(f[option.key],option.help)
         end
         if compact then
-            f.previousOptions=H:Button(f,"Previous settings",20,-318,170,function() f.optionsPage=math.max(1,f.optionsPage-1); self:RefreshSettings() end)
-            f.nextOptions=H:Button(f,"Next settings",700,-318,170,function() f.optionsPage=math.min(f.optionPages,f.optionsPage+1); self:RefreshSettings() end)
+            f.previousOptions=H:Button(f,FS.L.M_TOOLS_PREVIOUS_SETTINGS,20,-318,170,function() f.optionsPage=math.max(1,f.optionsPage-1); self:RefreshSettings() end)
+            f.nextOptions=H:Button(f,FS.L.M_TOOLS_NEXT_SETTINGS,700,-318,170,function() f.optionsPage=math.min(f.optionPages,f.optionsPage+1); self:RefreshSettings() end)
             f.previousOptions:SetHeight(24); f.nextOptions:SetHeight(24)
             f.optionsPageLabel=H:Label(f,"",350,-322,240)
         end
-        f.hint=H:Label(f,"Saved automatically.",20,compact and -355 or -335,850)
+        f.hint=H:Label(f,FS.L.M_TOOLS_SAVED_AUTOMATICALLY,20,compact and -355 or -335,850)
         H:SetHelp(f.hint,self.settingsHint)
-        f.open=H:Button(f,self.openLabel or "Open "..self.title,20,compact and -380 or -370,850,function()
+        f.open=H:Button(f,self.openLabel or FS.L.M_TOOLS_OPEN..self.title,20,compact and -380 or -370,850,function()
             if self.settingsAction then self:settingsAction() else self:ShowWindow() end
         end)
         local module=self
@@ -131,8 +138,8 @@ function T:Module(name,key,title,description,defaults,events)
         f:SetScript("OnDragStop",function(b) b:StopMovingOrSizing(); FS.Layout:Save("Tool:"..self.name,b,b:GetScale()) end)
         f:SetScript("OnHide",function(b) b:StopMovingOrSizing(); GameTooltip:Hide() end)
         f.heading=H:Label(f,self.title,16,-18,420)
-        f.control=H:Button(f,"Control Center",466,-10,178,function() FS:ShowConfig() end)
-        f.toolSettings=H:Button(f,"Settings",350,-10,104,function()
+        f.control=H:Button(f,FS.L.M_TOOLS_CONTROL_CENTER,466,-10,178,function() FS:ShowConfig() end)
+        f.toolSettings=H:Button(f,FS.L.M_TOOLS_SETTINGS,350,-10,104,function()
             if self.name=="Workbench" then self:ShowViewSettings(self:Data().view,self.selected and self.selected.name)
             else FS.Beginner:ShowModule(self.name) end
         end)
@@ -140,7 +147,7 @@ function T:Module(name,key,title,description,defaults,events)
         f.search=T:Edit(f,16,-54,628); f.search:SetScript("OnTextChanged",function()
             self.page=1; self.selected=nil; self:Render()
         end)
-        f.searchHint=H:Label(f.search,"Search",10,0,600)
+        f.searchHint=H:Label(f.search,FS.L.M_TOOLS_SEARCH,10,0,600)
         f.searchHint:ClearAllPoints()
         f.searchHint:SetPoint("LEFT",f.search,"LEFT",10,0)
         f.status=H:Label(f,"",16,-94,628); f.status:SetHeight(40)
@@ -191,6 +198,9 @@ function T:Module(name,key,title,description,defaults,events)
                 y=y+math.max(H:FitButton(self.section,2,34),H:FitButton(self.previousSection,2,34))+10
             end
             at(self.summary,16,y); y=y+H:TextHeight(self.summary,628,2)+12
+            if self.statistics and self.statistics:IsShown() then
+                at(self.statistics,16,y); y=y+self.statistics:LayoutMetrics()+10
+            end
             local _,searchSize=self.search:GetFont(); self.search:SetHeight(math.max(30,(searchSize or 14)+12)); at(self.search,16,y)
             self.searchHint:SetWidth(600); H:TextHeight(self.searchHint,600,1)
             y=y+self.search:GetHeight()+10; at(self.status,16,y); y=y+H:TextHeight(self.status,628,3)+12
@@ -240,7 +250,7 @@ function T:Module(name,key,title,description,defaults,events)
     end
     function M:Render()
         local f=self.window; if not f or not f:IsShown() then return end
-        local rows=self.rows or emptyRows
+        local rows=self.DisplayRows and self:DisplayRows() or self.rows or emptyRows
         local query=string.lower(f.search:GetText() or "")
         local size=math.min(#f.cells,f.fsContextRows or #f.cells)
         local requested=math.max(1,self.page or 1)
@@ -270,15 +280,15 @@ function T:Module(name,key,title,description,defaults,events)
             local selected=b.row and self.selected and rowKey(b.row)==selectedKey
             FS.Themes:Paint(b,"SetBackdropBorderColor",selected and 1 or .12,selected and .75 or .72,selected and .2 or .86,1,selected and 1 or .6)
         end
-        f.pageLabel:SetText("Page "..self.page.." / "..pages.."  |  "..count.." entries")
-        f.status:SetText(self.noticeUntil and GetTime()<self.noticeUntil and self.notice or self.status or (count==0 and "No entries to show yet." or "Select an entry for details."))
+        f.pageLabel:SetText(FS.L.M_TOOLS_PAGE..self.page.." / "..pages.."  |  "..count..FS.L.M_TOOLS_ENTRIES)
+        f.status:SetText(self.noticeUntil and GetTime()<self.noticeUntil and self.notice or self.status or (count==0 and FS.L.M_TOOLS_NO_ENTRIES_TO_SHOW_YET or FS.L.M_TOOLS_SELECT_AN_ENTRY_FOR_DETAILS))
         if T.UpdateToolControls then T:UpdateToolControls(self,count,pages) end
         if f.LayoutText then f:LayoutText() end
     end
     function M:Refresh() if self.Build then self:Build() end; self:Render() end
     function M:ShowWindow()
-        if not FS:IsModuleEnabled(self.name) then FS:Print("Enable "..self.title.." in the Control Center first."); return end
-        if InCombatLockdown() then FS:Print("Leave combat to open this window."); return end
+        if not FS:IsModuleEnabled(self.name) then FS:Print(FS.L.M_TOOLS_ENABLE..self.title..FS.L.M_TOOLS_IN_THE_CONTROL_CENTER_FIRST); return end
+        if InCombatLockdown() then FS:Print(FS.L.M_TOOLS_LEAVE_COMBAT_TO_OPEN_THIS_WINDOW); return end
         local f=self:CreateWindow(); FS:CloseOtherWindows(f); f:Show(); self:Refresh()
     end
     function M:SettingsChanged()
@@ -312,7 +322,10 @@ function T:Module(name,key,title,description,defaults,events)
         self.events:SetScript("OnEvent",function(_,event,...)
             if event=="PLAYER_REGEN_ENABLED" then if self.pending then self:SettingsChanged() else self:SyncLifecycle() end; if FS:IsModuleEnabled(self.name) and self.Event then self:Event(event,...) end; return end
             if not FS:IsModuleEnabled(self.name) then return end
-            if self.Event then self:Event(event,...) end; if self.window and self.window:IsShown() then self:Refresh() end
+            if self.Event then self:Event(event,...) end
+            if self.window and self.window:IsShown() and (not self.RefreshOnEvent or self:RefreshOnEvent(event,...)) then
+                self:Refresh()
+            end
         end)
         local elapsed=0
         self.ticker=function(_,dt)

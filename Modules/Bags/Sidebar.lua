@@ -34,18 +34,18 @@ function B:AddCategory(name)
     if InCombatLockdown() or type(name) ~= "string" then return false end
     name = name:match("^%s*(.-)%s*$")
     if #name < 1 or #name > 24 or name:find("[%c|]") or #FS.db.bags.customCategories >= 12 then
-        return false, "Use 1-24 characters. Up to 12 custom categories."
+        return false, FS.L.M_BAGS_USE_1_24_CHARACTERS_UP_TO
     end
     for _, existing in ipairs(self.categories) do
-        if existing:lower() == name:lower() or (self.categoryNames[existing] or ""):lower() == name:lower() then return false, "That category already exists." end
+        if existing:lower() == name:lower() or (self.categoryNames[existing] or ""):lower() == name:lower() then return false, FS.L.M_BAGS_THAT_CATEGORY_ALREADY_EXISTS end
     end
-    for _, reserved in ipairs({ "Recent", "Recent Items", "Free Slots", "OneBag", "MultiBag" }) do
-        if reserved:lower() == name:lower() then return false, "Choose a different category name." end
+    for _, reserved in ipairs({ "Recent", FS.L.M_BAGS_RECENT_ITEMS, "Free Slots", "OneBag", "MultiBag" }) do
+        if reserved:lower() == name:lower() then return false, FS.L.M_BAGS_CHOOSE_A_DIFFERENT_CATEGORY_NAME end
     end
     FS.db.bags.customCategories[#FS.db.bags.customCategories + 1] = name
     self:NormalizeSettings()
     if self.selected then self:AssignCategory(name) end
-    self.status = "Category added. Select an item, then More item options to assign it."
+    self.status = FS.L.M_BAGS_CATEGORY_ADDED_SELECT_AN_ITEM_THEN
     self:Refresh(); return true
 end
 function B:CreateSidebar(f)
@@ -68,26 +68,26 @@ function B:CreateSidebar(f)
         c.count = text(c, "", 151, -7, 23); c.count:SetJustifyH("RIGHT")
         f.sidebarRows[i] = c
     end
-    f.sidebarHint = text(f.sidebar, "Scroll for more categories", 12, -363, 174)
+    f.sidebarHint = text(f.sidebar, FS.L.M_BAGS_SCROLL_FOR_MORE_CATEGORIES, 12, -363, 174)
     f.sidebarHint:SetTextColor(.48, .6, .68)
     f.categoryDialog = CreateFrame("Frame", nil, f, "BackdropTemplate")
     local panel = f.categoryDialog; panel:SetSize(350, 164); panel:SetPoint("CENTER")
     panel:SetFrameLevel(f:GetFrameLevel() + 40); panel:EnableMouse(true)
     FS.HUD:Skin(panel); panel:SetBackdropColor(.025, .035, .05, 1)
-    text(panel, "New category", 16, -15, 318)
+    text(panel, FS.L.M_BAGS_NEW_CATEGORY, 16, -15, 318)
     f.categoryName = CreateFrame("EditBox", nil, panel, "BackdropTemplate")
     local input = f.categoryName; input:SetSize(318, 28); input:SetPoint("TOPLEFT", 16, -43)
     input:SetFontObject("ForeverSuiteFontSmall"); input:SetAutoFocus(false); input:SetTextInsets(8, 8, 0, 0)
     input:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     input:SetBackdropColor(.02, .025, .035, 1); input:SetBackdropBorderColor(.15, .7, .8, 1)
     input:SetMaxLetters(24)
-    f.categoryError = text(panel, "Select an item to assign it immediately.", 16, -81, 318)
+    f.categoryError = text(panel, FS.L.M_BAGS_SELECT_AN_ITEM_TO_ASSIGN_IT, 16, -81, 318)
     local function save()
         local ok, message = self:AddCategory(input:GetText())
         if ok then input:ClearFocus(); input:SetText(""); panel:Hide()
-        else f.categoryError:SetText(message or "Enter a category name.") end
+        else f.categoryError:SetText(message or FS.L.M_BAGS_ENTER_A_CATEGORY_NAME) end
     end
-    control(panel, "Add category", 16, -118, 153, save)
+    control(panel, FS.L.M_BAGS_ADD_CATEGORY_2, 16, -118, 153, save)
     control(panel, "Cancel", 181, -118, 153, function() input:ClearFocus(); panel:Hide() end)
     input:SetScript("OnEnterPressed", save)
     input:SetScript("OnEscapePressed", function() input:ClearFocus(); panel:Hide() end)
@@ -153,9 +153,9 @@ function B:RefreshSidebar(view)
     local depositTarget=bank and (bank.open==true or bank.guildOpen==true)
     f.depositMaterials:SetShown(depositTarget==true)
     f.depositMaterials.help=(bank and bank.guildOpen==true and not bank.open)
-        and "Move every tradable crafting material from your bags into the open guild bank tab."
-        or "Move every crafting material from your bags into the open bank."
-    f.protectToggle:SetText("Protect gear: "..(FS.modules.Vendor:Settings().protectRare and "On" or "Off")); f.protectToggle:SetShown(true)
+        and FS.L.M_BAGS_MOVE_EVERY_TRADABLE_CRAFTING_MATERIAL_FROM
+        or FS.L.M_BAGS_MOVE_EVERY_CRAFTING_MATERIAL_FROM_YOUR
+    f.protectToggle:SetText(FS.L.M_BAGS_PROTECT_GEAR..(FS.modules.Vendor:Settings().protectRare and FS.L.WORD_ON or FS.L.WORD_OFF)); f.protectToggle:SetShown(true)
     f.filter:SetShown(not sidebar)
     f.sidebar:SetShown(sidebar)
     local controls={}
@@ -189,8 +189,8 @@ function B:RefreshSidebar(view)
         if db.favorites[row.id] then counts.Favorites=(counts.Favorites or 0)+1 end
     end
     local entries={
-        {title="All items",category="All",icon="Menu",count=#view.plan.items},
-        {title="Recent items",category="All",mode="recent",icon="Cooldowns",count=#self:RecentRows({rows=view.plan.items})},
+        {title=FS.L.M_BAGS_ALL_ITEMS,category="All",icon="Menu",count=#view.plan.items},
+        {title=FS.L.M_BAGS_RECENT_ITEMS_2,category="All",mode="recent",icon="Cooldowns",count=#self:RecentRows({rows=view.plan.items})},
     }
     for _, name in ipairs(self.categories) do
         local custom
@@ -228,7 +228,7 @@ function B:PlaceStorageTools(f)
     local button=f.fsContextLauncher
     if not button then return end
     if button:GetParent()~=f then button:SetParent(f) end
-    button:SetText("Bag tools"); button:SetWidth(102)
+    button:SetText(FS.L.M_BAGS_BAG_TOOLS); button:SetWidth(102)
     FS.HUD:FitButton(button,1,25)
     button:ClearAllPoints(); button:SetPoint("BOTTOM",f,"BOTTOM",0,6)
     if not button.fsStorageControl then

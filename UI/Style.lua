@@ -67,11 +67,13 @@ end
 function S:Units()
     local p=FS.Themes:Palette()
     for _,f in pairs(FS.modules.UnitFrames.frames) do
-        if not f.fsPortraitRim then
+        if not f.groupKind and not f.fsPortraitRim then
             local rim=CreateFrame("Frame",nil,f,"BackdropTemplate"); rim.ignoreInLayout=true; rim.fsThemeBorderOnly=true; rim.fsThemeTransparent=true; f.fsPortraitRim=rim; H:Skin(rim); rim:EnableMouse(false)
             rim:SetPoint("TOPLEFT",f.portrait,"TOPLEFT",-1,1); rim:SetPoint("BOTTOMRIGHT",f.portrait,"BOTTOMRIGHT",1,-1)
             rim:SetFrameLevel(f:GetFrameLevel()+1); rim:SetBackdropColor(0,0,0,0)
             FS.Themes:Paint(rim,"SetBackdropBorderColor",.95,.68,.24,.7,.85)
+        end
+        if not f.health.sheen then
             f.health.sheen=f.health:CreateTexture(nil,"OVERLAY"); f.health.sheen:SetColorTexture(1,1,1,.08)
             f.health.sheen:SetPoint("TOPLEFT"); f.health.sheen:SetPoint("TOPRIGHT"); f.health.sheen:SetHeight(11)
             f.health.shade=f.health:CreateTexture(nil,"OVERLAY"); f.health.shade:SetColorTexture(0,0,0,.18)
@@ -465,11 +467,13 @@ function S:Meter()
         self:MeterHeader(f,enabled)
         if id then FS.Layout:Register(id,f,"Damage Meter") end
     end
+    local meters=0
     if DamageMeter and DamageMeter.ForEachSessionWindow and DamageMeter.windowDataList then
-        local meters=0; DamageMeter:ForEachSessionWindow(function(f) meters=meters+1; skin(f,"DamageMeter:"..meters) end)
+        DamageMeter:ForEachSessionWindow(function(f) meters=meters+1; skin(f,"DamageMeter:"..meters) end)
     end
     if DamageMeter then skin(DamageMeter,"DamageMeter") end
-    for i=1,5 do skin(_G["DamageMeterSessionWindow"..i]) end
+    -- Some clients expose named windows before the session list exists.
+    for i=1,5 do skin(_G["DamageMeterSessionWindow"..i],meters==0 and "DamageMeter:"..i or nil) end
     skin(DamageMeterSourceWindow)
 end
 function S:Refresh()

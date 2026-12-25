@@ -1,9 +1,37 @@
 local _, FS = ...
 local U = { name = "UnitFrames", key = "unitFrames", frames = {}, originals = {} }; FS:RegisterModule(U.name, U)
 local H = FS.HUD
+local defaults=FS.defaults.unitFrames
+defaults.healthText="Default"; defaults.powerText="Default"; defaults.autoRaidSize=false
+local modes={healthText={"Default","Percent","Missing","Short"},powerText={"Default","Percent","Short"}}
+local function modeIndex(key,value)
+    for i,mode in ipairs(modes[key]) do if mode==value then return i end end
+    return 1
+end
+local function valueText(mode,current,maximum)
+    if mode=="Percent" then return math.floor(current/maximum*100+.5).."%" end
+    if mode=="Missing" then return current>=maximum and "" or "-"..H:Number(maximum-current) end
+    return H:Number(current)
+end
+function U:TextSample(key)
+    local mode=FS.db.unitFrames[key]
+    local health=key=="healthText"
+    local title=FS:Tr(health and "UF_FORMAT" or "UF_POWER")
+    local sample
+    if mode=="Default" then sample=health and "7.5K | 75%" or "4.0K / 5.0K"
+    else sample=valueText(mode,health and 7500 or 4000,health and 10000 or 5000) end
+    return title.."  ·  "..FS:Tr("UF_"..mode).."  ·  "..sample
+end
+function U:NextText(key)
+    local db=FS.db.unitFrames
+    db[key]=modes[key][modeIndex(key,db[key])%#modes[key]+1]
+    self:SettingsChanged()
+end
 function U:NormalizeSettings()
     H:Normalize(FS.db.unitFrames)
     local db = FS.db.unitFrames
+    for key,list in pairs(modes) do db[key]=list[modeIndex(key,db[key])] end
+    db.autoRaidSize=db.autoRaidSize==true
     for _, unit in ipairs({ "player", "target" }) do
         db[unit].x = FS.modules.Vendor:ValidNumber(db[unit].x, -10000, 10000) or (unit == "player" and -430 or 430)
         db[unit].y = FS.modules.Vendor:ValidNumber(db[unit].y, 0, 2000) or 224
@@ -16,7 +44,7 @@ function U:ShowRestrictedPercent(unit,fontString,omitSign)
     if type(getter)~="function" then fontString:SetText(""); return end
     local curve=_G.CurveConstants and _G.CurveConstants.ScaleTo100
     local ok,percent=pcall(getter,unit,true,curve)
-    if ok and percent~=nil then self:ShowRestrictedText(fontString,omitSign and "%.0f" or "%.0f%%",percent) else fontString:SetText("") end
+    if ok and (not H:Safe(percent) or percent~=nil) then self:ShowRestrictedText(fontString,omitSign and "%.0f" or "%.0f%%",percent) else fontString:SetText("") end
 end
 -- Restricted values cannot be read or calculated, but the game can still draw them directly.
 -- If the client refuses, the text stays empty.
@@ -46,8 +74,9 @@ function U:StripFrameBorder(f)
     if not f then return end
     if f.fsPortraitRim then f.fsPortraitRim:SetShown(f.portrait and f.portrait:IsShown() or false) end
 end
-function U:CreateUnit(unit)
+function U:CreateUnit(unit,groupKind)
     local f = CreateFrame("Button", "ForeverSuiteUnit" .. unit, UIParent, "SecureUnitButtonTemplate,BackdropTemplate")
+    f.groupKind=groupKind; f.raid=groupKind=="raid"
     self.frames[unit] = f; H:Skin(f); f:SetSize(270, 66); f:SetClampedToScreen(true)
     f:SetAttribute("unit", unit); f:SetAttribute("type1", "target"); f:SetAttribute("type2", "togglemenu")
     f:SetAttribute("*type1", "target"); f:RegisterForClicks("AnyUp")
@@ -97,7 +126,8 @@ function U:CreateUnit(unit)
         f.combatBadge=combat
     end
     self:StripFrameBorder(f)
-    self:CreateCast(f); RegisterUnitWatch(f); return f
+    if not f.raid and unit~="targettarget" then self:CreateCast(f) end
+    RegisterUnitWatch(f); return f
 end
 function U:LayoutLevel(f)
     if not f.level then return end
@@ -111,8 +141,92 @@ local roleCoords={
     HEALER={20/64,39/64,1/64,20/64},
     DAMAGER={20/64,39/64,22/64,41/64},
 }
-function U:RefreshUnit(unit)
-    local f = self.frames[unit]; if not f or not UnitExists(unit) then return end
+local function refreshRole(unit,f)
+    local role=FS.Tools:Call(UnitGroupRolesAssigned,unit)
+    local coords=roleCoords[role] or false
+    if f.roleCoords==coords then return end
+    f.roleCoords=coords
+    local offset=f.roleNameOffset
+    if coords then
+        f.roleIcon:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES")
+        f.roleIcon:SetTexCoord(coords[1],coords[2],coords[3],coords[4])
+        f.roleIcon:Show()
+        offset=offset+f.roleIconStep
+    else
+        f.roleIcon:Hide()
+    end
+    f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",f.health,"TOPLEFT",offset,-2)
+    f.name:SetWidth(math.max(32,f.health:GetWidth()-offset-(f.raid and 36 or 8)))
+end
+local function refreshHealth(self,unit,f)
+    local current, maximum = UnitHealth(unit), UnitHealthMax(unit)
+    f.health:SetMinMaxValues(0, maximum); f.health:SetValue(current)
+    local mode=FS.db.unitFrames.healthText
+    if H:Safe(current) and H:Safe(maximum) and type(current) == "number" and type(maximum) == "number" and maximum > 0 then
+        local dead = UnitIsDeadOrGhost(unit)
+        if mode~="Default" then
+            if f.percent then f.percent:SetText("") end
+            f.value:SetText(H:Safe(dead) and dead and FS.L.WORD_DEAD or valueText(mode,current,maximum))
+        elseif f.compact then
+            local pct = math.floor(current / maximum * 100 + 0.5)
+            f.percent:SetText(H:Safe(dead) and dead and "" or (f.raid and tostring(pct) or (pct .. "%")))
+            f.value:SetText(H:Safe(dead) and dead and FS.L.WORD_DEAD or H:Number(current))
+        else
+            f.value:SetText(H:Safe(dead) and dead and FS.L.WORD_DEAD or (H:Number(current) .. " | " .. math.floor(current / maximum * 100 + 0.5) .. "%"))
+            if f.percent then f.percent:SetText("") end
+        end
+    elseif mode~="Default" then
+        if f.percent then f.percent:SetText("") end
+        if mode=="Percent" then self:ShowRestrictedPercent(unit,f.value,false)
+        elseif mode=="Short" then self:ShowRestrictedText(f.value,"%s",current)
+        else f.value:SetText("") end
+    elseif not H:Safe(current) then
+        self:ShowRestrictedText(f.value,"%s",current)
+        if f.percent then self:ShowRestrictedPercent(unit,f.percent,f.raid) end
+    else
+        f.value:SetText("")
+        if f.percent then f.percent:SetText("") end
+    end
+end
+
+local function refreshPower(self,unit,f)
+    local _, token = UnitPowerType(unit)
+    local c = H:Safe(token) and PowerBarColor and PowerBarColor[token] or nil
+    local r,g,b=c and c.r or 0.15,c and c.g or 0.5,c and c.b or 0.9
+    if f.powerR~=r or f.powerG~=g or f.powerB~=b then
+        f.power:SetStatusBarColor(r,g,b)
+        f.powerR,f.powerG,f.powerB=r,g,b
+    end
+    local power, powerMax=UnitPower(unit),UnitPowerMax(unit)
+    f.power:SetMinMaxValues(0,powerMax); f.power:SetValue(power)
+    if f.powerValue and f.powerValue:IsShown() then
+        local mode=FS.db.unitFrames.powerText
+        if H:Safe(power) and H:Safe(powerMax) and type(power)=="number" and type(powerMax)=="number" then
+            f.powerValue:SetText(powerMax>0 and (mode=="Default" and (H:Number(power).." / "..H:Number(powerMax)) or valueText(mode,power,powerMax)) or "")
+        elseif mode=="Percent" then f.powerValue:SetText("")
+        elseif mode=="Short" then self:ShowRestrictedText(f.powerValue,"%s",power)
+        elseif not H:Safe(power) or not H:Safe(powerMax) then self:ShowRestrictedText(f.powerValue,"%s / %s",power,powerMax)
+        else f.powerValue:SetText("") end
+    end
+end
+
+function U:RefreshUnit(unit,event)
+    local f = self.frames[unit]
+    if not f then return end
+    if not UnitExists(unit) then f.unitReady=nil; return end
+    -- A newly occupied slot needs its name, role and both bars initialized first.
+    if event and f.unitReady then
+        if event=="UNIT_HEALTH" or event=="UNIT_MAXHEALTH" then
+            return refreshHealth(self,unit,f)
+        elseif event=="UNIT_POWER_UPDATE" or event=="UNIT_MAXPOWER" or event=="UNIT_DISPLAYPOWER" then
+            return refreshPower(self,unit,f)
+        elseif event=="PLAYER_ROLES_ASSIGNED" and f.roleIcon then
+            return refreshRole(unit,f)
+        elseif event:match("^UNIT_SPELLCAST_") then
+            if f.cast then self:RefreshCast(unit) end
+            return
+        end
+    end
     if not f.fsBorderStripped then self:StripFrameBorder(f); f.fsBorderStripped = true end
     if f.combatBadge then
         local inCombat=(_G.UnitAffectingCombat and UnitAffectingCombat("player")) or InCombatLockdown()
@@ -129,69 +243,25 @@ function U:RefreshUnit(unit)
         f.level:SetText(H:Safe(level) and type(level)=="number" and level>0 and tostring(level) or "??")
         if f.levelGeneration~=FS.fontGeneration then self:LayoutLevel(f) end
     end
-    local current, maximum = UnitHealth(unit), UnitHealthMax(unit)
-    f.health:SetMinMaxValues(0, maximum); f.health:SetValue(current)
-    if H:Safe(current) and H:Safe(maximum) and type(current) == "number" and type(maximum) == "number" and maximum > 0 then
-        local dead = UnitIsDeadOrGhost(unit)
-        if f.compact then
-            local pct = math.floor(current / maximum * 100 + 0.5)
-            f.percent:SetText(H:Safe(dead) and dead and "" or (f.raid and tostring(pct) or (pct .. "%")))
-            f.value:SetText(H:Safe(dead) and dead and "Dead" or H:Number(current))
-        else
-            f.value:SetText(H:Safe(dead) and dead and "Dead" or (H:Number(current) .. " | " .. math.floor(current / maximum * 100 + 0.5) .. "%"))
-            if f.percent then f.percent:SetText("") end
-        end
-    elseif not H:Safe(current) then
-        self:ShowRestrictedText(f.value,"%s",current)
-        if f.percent then self:ShowRestrictedPercent(unit,f.percent,f.raid) end
-    else
-        f.value:SetText("")
-        if f.percent then f.percent:SetText("") end
-    end
+    refreshHealth(self,unit,f)
     f.health:SetStatusBarColor(H:Color(unit))
-    local _,classFile=FS.Tools:Call(UnitClass,unit)
     f.name:SetTextColor(1,1,1)
     if f.classIcon then
+        local _,classFile=FS.Tools:Call(UnitClass,unit)
         if UnitIsPlayer(unit) and H:Safe(classFile) and type(classFile)=="string" then
             local coords=_G.CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[classFile]
             if coords then f.classIcon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles"); f.classIcon:SetTexCoord(coords[1],coords[2],coords[3],coords[4]); f.classIcon:SetSize(18,18); f.classIcon:Show()
             else f.classIcon:Hide() end
         else f.classIcon:Hide() end
     end
-    if f.roleIcon then
-        local role=FS.Tools:Call(UnitGroupRolesAssigned,unit)
-        local coords=H:Safe(role) and roleCoords[role] or nil
-        local baseOffset=f.roleNameOffset or 22
-        local step=f.roleIconStep or 16
-        local rightReserve=f.raid and 36 or 8
-        if coords then
-            f.roleIcon:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES")
-            f.roleIcon:SetTexCoord(coords[1],coords[2],coords[3],coords[4])
-            f.roleIcon:Show()
-            f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",f.health,"TOPLEFT",baseOffset+step,-2)
-            f.name:SetWidth(math.max(32,f.health:GetWidth()-baseOffset-step-rightReserve))
-        else
-            f.roleIcon:Hide()
-            f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",f.health,"TOPLEFT",baseOffset,-2)
-            f.name:SetWidth(math.max(32,f.health:GetWidth()-baseOffset-rightReserve))
-        end
-    end
-    local index, token = UnitPowerType(unit)
-    local c = H:Safe(token) and PowerBarColor and PowerBarColor[token] or nil
-    f.power:SetStatusBarColor(c and c.r or 0.15, c and c.g or 0.5, c and c.b or 0.9)
-    local power, powerMax=UnitPower(unit),UnitPowerMax(unit)
-    f.power:SetMinMaxValues(0,powerMax); f.power:SetValue(power)
-    if f.powerValue and f.powerValue:IsShown() then
-        if H:Safe(power) and H:Safe(powerMax) and type(power)=="number" and type(powerMax)=="number" then
-            f.powerValue:SetText(powerMax > 0 and (H:Number(power).." / "..H:Number(powerMax)) or "")
-        elseif not H:Safe(power) or not H:Safe(powerMax) then self:ShowRestrictedText(f.powerValue,"%s / %s",power,powerMax)
-        else f.powerValue:SetText("") end
-    end
+    if f.roleIcon then refreshRole(unit,f) end
+    refreshPower(self,unit,f)
     if SetPortraitTexture and f.portrait and f.portrait:IsShown() and (not f.portrait.GetAlpha or f.portrait:GetAlpha() > 0) then
         SetPortraitTexture(f.portrait, unit)
     end
     if unit=="pet" then self:RefreshPetHappiness() end
-    self:RefreshCast(unit)
+    if f.cast then self:RefreshCast(unit) end
+    f.unitReady=true
 end
 function U:Native(enabled)
     for _, name in ipairs({ "PlayerFrame", "TargetFrame", "PlayerCastingBarFrame", "CastingBarFrame" }) do
@@ -226,7 +296,7 @@ end
 function U:Initialize()
     self.events = CreateFrame("Frame")
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "ADDON_LOADED", "PLAYER_TARGET_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_UPDATE_RESTING", "UNIT_LEVEL", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "UNIT_NAME_UPDATE", "UNIT_PORTRAIT_UPDATE", "UNIT_FACTION", "UNIT_FLAGS", "UNIT_PET", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do FS:RegisterClientEvent(self.events,event) end
-    for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_CHANNEL_STOP" }) do FS:RegisterClientEvent(self.events,event) end
+    for _, event in ipairs({ "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_CHANNEL_STOP" }) do FS:RegisterClientEvent(self.events,event) end
     self.events:SetScript("OnEvent", function(_, event, unit)
         if event == "PLAYER_REGEN_DISABLED" then self:ToggleMovers(false); if self.active then self:RefreshUnit("player") end
         elseif event == "PLAYER_REGEN_ENABLED" then if self.pending then self:SettingsChanged() elseif self.active then self:RefreshUnit("player") end
@@ -234,13 +304,13 @@ function U:Initialize()
         elseif self.active then
             if event=="PLAYER_TARGET_CHANGED" then self:RefreshUnit("target")
             elseif event=="PLAYER_LEVEL_UP" or event=="PLAYER_UPDATE_RESTING" then self:RefreshUnit("player")
-            elseif event:match("^UNIT_") and H:Safe(unit) and (unit=="player" or unit=="target") then self:RefreshUnit(unit) end
+            elseif event:match("^UNIT_") and H:Safe(unit) and (unit=="player" or unit=="target") then self:RefreshUnit(unit,event) end
         end
     end)
     self:SettingsChanged()
 end
 function U:CreateSettings(host)
-    local f = H:Settings(self, host, "Unit frame settings", "Compact player and target frames. Players use class colors; enemy creatures use red health bars.")
+    local f = H:Settings(self, host, FS.L.M_UNITFRAMES_UNIT_FRAME_SETTINGS, FS.L.M_UNITFRAMES_COMPACT_PLAYER_AND_TARGET_FRAMES_PLAYERS)
     FS.Widgets:ClickOnce(f.reset, function()
         FS.db.unitFrames.scale = 1; FS.db.unitFrames.player = { x = -430, y = 224 }; FS.db.unitFrames.target = { x = 430, y = 224 }; self:SettingsChanged()
     end)
@@ -249,11 +319,11 @@ end
 function U:RefreshSettings() H:RefreshSettings(self) end
 function U:ToggleMovers(show)
     self.moving = show == nil and not self.moving or show
-    if self.moving and (InCombatLockdown() or not self.active) then self.moving = false; FS:Print("Enable Unit Frames and leave combat to move them.") end
+    if self.moving and (InCombatLockdown() or not self.active) then self.moving = false; FS:Print(FS.L.M_UNITFRAMES_ENABLE_UNIT_FRAMES_AND_LEAVE_COMBAT) end
     for unit, target in pairs(self.frames) do
         self.movers = self.movers or {}
         if self.moving and not self.movers[unit] then
-            self.movers[unit] = H:Mover(self, target, unit == "player" and "Move player frame" or "Move target frame", function(x, y)
+            self.movers[unit] = H:Mover(self, target, unit == "player" and FS.L.M_UNITFRAMES_MOVE_PLAYER_FRAME or FS.L.M_UNITFRAMES_MOVE_TARGET_FRAME, function(x, y)
                 FS.db.unitFrames[unit].x, FS.db.unitFrames[unit].y = x, y
             end)
         end

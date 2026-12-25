@@ -3,11 +3,11 @@ local B = FS.modules.Bags
 
 B.storageLayouts = { "Vault", "Field Kit", "Quartermaster", "Ledger", "Satchels" }
 B.storageDescriptions = {
-    Vault = "Categories on the left, with items grouped by type.",
-    ["Field Kit"] = "One compact grid with a category filter.",
-    Quartermaster = "A compact grid built for quick stack management and sorting.",
-    Ledger = "Read item names, categories, stack sizes and storage locations in a list.",
-    Satchels = "See each bag in its own collapsible section.",
+    Vault = FS.L.M_BAGS_CATEGORIES_ON_THE_LEFT_WITH_ITEMS,
+    ["Field Kit"] = FS.L.M_BAGS_ONE_COMPACT_GRID_WITH_A_CATEGORY,
+    Quartermaster = FS.L.M_BAGS_A_COMPACT_GRID_BUILT_FOR_QUICK,
+    Ledger = FS.L.M_BAGS_READ_ITEM_NAMES_CATEGORIES_STACK_SIZES,
+    Satchels = FS.L.M_BAGS_SEE_EACH_BAG_IN_ITS_OWN,
 }
 
 function B:StorageLayout()
@@ -79,12 +79,12 @@ end
 
 function B:StorageBagName(bag, bank)
     if bank then
-        if bag == (BANK_CONTAINER or -1) then return "Bank storage" end
+        if bag == (BANK_CONTAINER or -1) then return FS.L.M_BAGS_BANK_STORAGE end
         local labels = FS.modules.Bank.bagNames
-        return labels and labels[bag] or ("Bank tab " .. bag)
+        return labels and labels[bag] or (FS.L.M_BAGS_BANK_TAB .. bag)
     end
     if bag == 0 then return BACKPACK_TOOLTIP or "Backpack" end
-    return GetBagName and GetBagName(bag) or ("Bag " .. bag)
+    return GetBagName and GetBagName(bag) or (FS.L.M_BAGS_BAG .. bag)
 end
 
 -- These windows own their flat surfaces so the selected theme controls the
@@ -222,13 +222,13 @@ function B:CreateStorageHeader(frame,title,bank)
     self:StorageSkin(p,"header")
     p.logo=p:CreateTexture(nil,"ARTWORK"); p.logo:SetTexture(FS.emblem); p.logo:SetSize(34,34); p.logo:SetPoint("LEFT",13,0)
     p.brand=p:CreateFontString(nil,"OVERLAY"); p.brand:SetFont(FS.font,10,""); p.brand:SetPoint("TOPLEFT",56,-11)
-    p.brand:SetText("FOREVERSUITE"); p.brand:SetTextColor(.79,.71,.55,1)
+    p.brand:SetText(FS.L.M_BAGS_FOREVERSUITE); p.brand:SetTextColor(.79,.71,.55,1)
     p.title=title; title:SetParent(p)
     p.close=H:Button(p,"×",0,0,34,function() frame:Hide() end)
-    p.bags=H:Button(p,"Bags",0,0,66,function() self:ShowWindow() end)
+    p.bags=H:Button(p,FS.L.M_BAGS_BAGS,0,0,66,function() self:ShowWindow() end)
     for _,control in ipairs({p.bags,p.close}) do self:StorageSkin(control,"button") end
     self:StorageHighlight(p.bags,true)
-    H:SetHelp(p.close,"Close")
+    H:SetHelp(p.close,FS.L.M_BAGS_CLOSE)
     return p
 end
 
@@ -293,10 +293,10 @@ end
 
 function B:CreateStorageColumns(frame, nameSort, quantitySort)
     local H=FS.HUD
-    local names=H:Button(frame,"Item",0,0,100,nameSort)
-    local qty=H:Button(frame,"Qty",0,0,50,quantitySort)
+    local names=H:Button(frame,FS.L.M_BAGS_ITEM,0,0,100,nameSort)
+    local qty=H:Button(frame,FS.L.M_BAGS_QTY,0,0,50,quantitySort)
     self:StorageSkin(names,"button"); self:StorageSkin(qty,"button")
-    frame.storageColumns={names,H:Label(frame,"Category",0,0,100),H:Label(frame,"Location",0,0,100),qty}
+    frame.storageColumns={names,H:Label(frame,FS.L.M_BAGS_CATEGORY,0,0,100),H:Label(frame,FS.L.M_BAGS_LOCATION,0,0,100),qty}
     self:StorageText(frame.storageColumns[2]); self:StorageText(frame.storageColumns[3])
 end
 
@@ -401,7 +401,7 @@ function B:StorageCellGeometry(cell, row, list, width, size, bank)
     end
     if list then
         local kind=not row.empty and not row.stock and (row.category or self:Category(row))
-        cell.storageText[1]:SetText(row.name or "Empty space")
+        cell.storageText[1]:SetText(row.name or FS.L.M_BAGS_EMPTY_SPACE)
         cell.storageText[2]:SetText(kind and (self.categoryNames[kind] or kind) or "")
         cell.storageText[3]:SetText(row.bag and self:StorageBagName(row.bag,bank) or "")
         for _,text in ipairs(cell.storageText) do text:SetTextColor(.91,.94,.98,1) end
@@ -520,7 +520,7 @@ function B:CreateStoragePreview(parent)
         slot.icon = slot:CreateTexture(nil, "ARTWORK"); slot.icon:SetPoint("TOPLEFT", 2, -2); slot.icon:SetSize(22, 22)
         slot.icon:SetTexture(icons[(i - 1) % #icons + 1])
         if i<=3 then
-            slot.example=H:Label(slot,({"Healing Potion","Wool Cloth","Silver Ring"})[i],36,-4,210)
+            slot.example=H:Label(slot,({FS.L.M_BAGS_HEALING_POTION,FS.L.M_BAGS_WOOL_CLOTH,FS.L.M_BAGS_SILVER_RING})[i],36,-4,210)
             self:StorageText(slot.example)
         end
         frame.slots[i] = slot
@@ -534,10 +534,10 @@ function B:PreviewStorage(frame, name, theme)
     self:StorageSkin(frame, "panel", theme)
     local captions = {
         Vault = { "Categories", "Equipment", "Crafting" },
-        ["Field Kit"] = { "All items" },
-        Quartermaster = { "Bags", "Equipment", "Selected stack" },
+        ["Field Kit"] = { FS.L.M_BAGS_ALL_ITEMS },
+        Quartermaster = { "Bags", "Equipment", FS.L.M_BAGS_SELECTED_STACK },
         Ledger = { "Item", "Category", "Quantity", "Location" },
-        Satchels = { "Backpack", "Linen Bag", "Leather Bag" },
+        Satchels = { "Backpack", FS.L.M_BAGS_LINEN_BAG, FS.L.M_BAGS_LEATHER_BAG },
     }
     local positions = {
         Vault = { { 18, 12 }, { 174, 12 }, { 174, 85 } },

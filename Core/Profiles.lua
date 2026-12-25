@@ -107,6 +107,7 @@ function P:Allowed()
 end
 function P:Snapshot()
     local out={}; for k,v in pairs(FS.db) do if k~="profiles" and k~="patchLog" and k~="setup" and k~="compatibility" then out[k]=copy(v) end end
+    if type(out.quests)=="table" then out.quests.partyProgress=nil end
     if type(out.extras)=="table" then for key in pairs(FS.PersonalKeys) do out.extras[key]=nil end end
     return out
 end
@@ -125,9 +126,10 @@ function P:Save(name)
     name=type(name)=="string" and name:match("^%s*(.-)%s*$") or ""
     if name=="" or #name>32 then FS:Print("Enter a profile name between 1 and 32 characters."); return false end
     if self.Backup and FS.db.profiles.saved[name] then self:Backup(name,FS.db.profiles.saved[name],"Before save") end
-    FS.db.profiles.saved[name]=self:Snapshot(); FS.db.profiles.current=name; self:RefreshSettings(); return true
+    FS.db.profiles.saved[name]=self:Snapshot(); FS.db.profiles.current=name
+    self:ManualProfileChoice(); self:RefreshSettings(); return true
 end
-function P:Load(name)
+function P:Load(name,reason)
     if not self:Allowed() or not FS.db.profiles.saved[name] then return false end
     local selected=copy(FS.db.profiles.saved[name])
     local migrated,info=FS:MigrateData(selected)
@@ -137,15 +139,18 @@ function P:Load(name)
     if FS.Layout.active then FS.Layout:Stop() end
     local manager=FS.db.profiles
     local currentSnapshot=self:Snapshot()
-    if self.Backup then self:Backup(manager.current,currentSnapshot,"Before profile switch") end
+    if reason~="automatic" and self.Backup then self:Backup(manager.current,currentSnapshot,"Before profile switch") end
     manager.saved[manager.current]=currentSnapshot; manager.saved[name]=copy(selected)
     local preference=copy(FS.db.patchLog); local setup=copy(FS.db.setup); local data=selected; data.profiles=manager; data.profiles.current=name; data.patchLog=preference; data.setup=setup
     data.compatibility=copy(FS.db.compatibility)
+    -- Only a local settings click may opt the player into party messages.
+    if type(data.quests)=="table" then data.quests.partyProgress=FS.db.quests.partyProgress==true end
     -- Personal lists are not part of any profile: keep the ones the player has now.
     data.extras=data.extras or {}
     for key in pairs(FS.PersonalKeys) do data.extras[key]=FS.db.extras[key] end
     local oldLayout=FS.db.layout.frames
     ForeverSuiteDB=data; FS:InitializeDatabase()
+    if not reason then self:ManualProfileChoice() end
     if FS.Extensions then FS.Extensions:Normalize(); FS.Extensions:Refresh(); if FS.Extensions.workbench then FS.Extensions.workbench.selected=nil end end
     FS.Layout.applying=true
     local ok,err=pcall(function()
@@ -160,6 +165,7 @@ function P:Load(name)
     for _,module in FS:EachModule() do if module.SettingsChanged and module~=self then module:SettingsChanged() end end
     FS.modules.Bags:Refresh(); FS:UpdateMinimapButton(); FS.Layout:ApplyAll(); FS:RefreshConfig(); self:RefreshSettings(); if FS.Typography then FS.Typography:Apply() end
     if FS.Compatibility then FS.Compatibility:Scan() end
+    FS.Plugins:Emit("profile",name,reason or "manual")
     return true
 end
 function P:NormalizeSettings()
@@ -175,6 +181,90 @@ function P:NormalizeSettings()
     table.sort(names,function(a,b) if a.time~=b.time then return a.time>b.time end return a.id<b.id end)
     for i=41,#names do db.communityPresets[names[i].id]=nil end
 end
+-- A public post starts with an empty table. Never derive it from a full
+-- export, which can include personal lists and user-defined frame names.
+local publicFrames={
+    ["Unit:player"]=true,["Unit:target"]=true,["Unit:targettarget"]=true,["Unit:focus"]=true,["Unit:pet"]=true,
+    ["UnitGroup:party"]=true,["UnitGroup:raid"]=true,MainActionBar=true,MainMenuBar=true,MultiBarBottomLeft=true,
+    MultiBarBottomRight=true,MultiBarLeft=true,MultiBarRight=true,StanceBar=true,PetActionBar=true,BagsBar=true,
+    Minimap=true,MainMenu=true,Chat=true,Clock=true,ExperienceBar=true,AddonButtons=true,QuestTracker=true,
+    BuffReminder=true,SwingTimer=true,CooldownStrip=true,Waypoint=true,LootFeed=true,GearButton=true,["DamageMeter:1"]=true,
+}
+local function publicSettings(data)
+    if type(data.appearance)~="table" or type(data.layout)~="table" or type(data.layout.frames)~="table" then return end
+    local theme=data.appearance.theme
+    if theme~="Legacy" and not FS.Themes:Index(theme) then return end
+    local frames={}
+    local T=FS.Tools
+    for id,pos in pairs(data.layout.frames) do
+        if publicFrames[id] and type(pos)=="table" and T:Number(pos.x) and math.abs(pos.x)<=10000
+            and T:Number(pos.y) and pos.y>=0 and pos.y<=10000 then
+            local scale=T:Number(pos.scale) and pos.scale>=.6 and pos.scale<=1.4 and pos.scale or 1
+            frames[id]={x=pos.x,y=pos.y,scale=scale}
+        end
+    end
+    local viewport=FS.Layout:Viewport(data.layout.viewport)
+    if data.layout.viewport~=nil and not viewport then return end
+    return {schemaVersion=FS.schemaVersion,appearance={theme=theme},layout={snap=data.layout.snap==true,frames=frames,viewport=viewport}}
+end
+function P:PublicSettings(data) return publicSettings(data) end
+P.presetInvite="https://discord.gg/wmBcax2bvJ"
+P.presetDirectory="https://discord.com/channels/1571494973394649169/1585879031465910394"
+local discordTag="ForeverSuitePreset"
+local function discordTitle(name,version,plain)
+    local title=name.." v"..version
+    return discordTag.." "..(plain and title or "`"..title.."`")
+end
+-- Accept a whole Discord message, its fenced block or the raw FS1 line.
+-- Leave any other input intact so the decoder rejects extra text or codes.
+local function readDiscordPost(text)
+    local body=text:match("^%s*(.-)%s*$")
+    local title,block=body:match("^("..discordTag.." [^\r\n]+)\r?\n(.+)$")
+    body=block or body
+    local code=body:match("^```text\r?\n(FS1:[^\r\n]+)\r?\n```$")
+    return code or body,title
+end
+local function publicMetadata(name,version)
+    if #name<1 or #name>32 or name:find("[|%c@<>`]") or name:find("^%s") or name:find("%s$") then return end
+    if #version>32 or not version:match("^%d[%w._%-]*$") then return end
+    return {scope="hud-v1",name=name,version=version}
+end
+function P:PreparePublicPreset(name,version)
+    if not self:Allowed() then return nil,FS.Text.leaveCombat end
+    name=type(name)=="string" and name:match("^%s*(.-)%s*$") or ""
+    version=type(version)=="string" and version:match("^%s*(.-)%s*$") or ""
+    local preset=publicMetadata(name,version)
+    if not preset then return nil,FS:Tr("PRESET_INVALID") end
+    local settings=publicSettings(FS.db)
+    if not settings then return nil,FS:Tr("PRESET_UNSUPPORTED") end
+    settings.layout.viewport=FS.Layout:ExportViewport(settings.layout)
+    local code=FS.Extensions:Encode({format=1,preset=preset,settings=settings})
+    return code,self.presetDirectory
+end
+function P:ValidPublicPreset(parsed)
+    local preset=parsed.preset
+    if type(preset.name)~="string" or type(preset.version)~="string" then return false end
+    local metadata=publicMetadata(preset.name,preset.version)
+    local settings=publicSettings(parsed.settings)
+    return metadata and settings and sameValue(parsed,{format=1,preset=metadata,settings=settings})
+end
+-- The baseline is already a snapshot. Preserve the local window positions
+-- and the client's native layout backups even when importing a new HUD.
+function P:MergePublicLayout(layout,baseline)
+    local frames={}
+    for id,position in pairs(layout.frames) do
+        if publicFrames[id] then frames[id]=position end
+    end
+    for id,position in pairs(baseline.frames) do
+        -- Earlier HUD codes did not include the primary meter.
+        if not publicFrames[id] or (id=="DamageMeter:1" and not frames[id]) then frames[id]=position end
+    end
+    local merged={}
+    for key,value in pairs(baseline) do merged[key]=value end
+    merged.frames=frames; merged.snap=layout.snap; merged.preset=nil; merged.links={}
+    merged.viewport=FS.Layout:SourceViewport(layout)
+    return merged
+end
 function P:CommunityPresetNames()
     self:NormalizeSettings()
     local names={}
@@ -184,6 +274,7 @@ function P:CommunityPresetNames()
     table.sort(names,function(a,b)
         local an=a.preset.name or a.id
         local bn=b.preset.name or b.id
+        if an:lower()==bn:lower() then return a.id<b.id end
         return an:lower()<bn:lower()
     end)
     return names
@@ -196,6 +287,7 @@ function P:SaveCommunityPreset(code)
     local library=FS.db.profiles.communityPresets
     local base="preset:"..preset.name:lower():gsub("[^%w]+","-"):gsub("^%-+",""):gsub("%-+$","")
     if base=="preset:" then base="preset:"..tostring(time and time() or 0) end
+    if preset.scope=="hud-v1" then base="hud:"..preset.version..":"..base end
     local id=base
     local suffix=2
     while library[id] and library[id].name~=preset.name do
@@ -267,11 +359,35 @@ function P:EnsurePanel(parent)
     edit:SetScript("OnEscapePressed",function(b) b:ClearFocus() end)
     p.scrollBox:SetScript("OnMouseDown",function() edit:SetFocus() end)
     p.scroll:SetScript("OnMouseDown",function() edit:SetFocus() end)
-    p.editHint=H:Label(p.scrollBox,"Paste your exported layout & settings string here...",10,-8,780)
+    p.editHint=H:Label(p.scrollBox,"",10,-8,780)
     p.editHint:SetTextColor(.5,.65,.75,1)
     p.controls=CreateFrame("Frame",nil,p); p.controls:EnableMouse(true)
     p.status=H:Label(p.controls,"",14,-4,824)
     p.reviewText=H:Label(p.controls,"",14,-40,824)
+    function p:SetAddress(url)
+        if url and not self.address then
+            self.publicName=FS.Tools:Edit(self,14,0,320); self.publicName:SetMaxLetters(32)
+            self.publicVersion=FS.Tools:Edit(self,344,0,184); self.publicVersion:SetMaxLetters(32)
+            attachPlaceholder(self.publicName,FS:Tr("PRESET_NAME")):SetWidth(300)
+            attachPlaceholder(self.publicVersion,FS:Tr("PRESET_VERSION")):SetWidth(164)
+            self.share=H:Button(self,FS:Tr("PRESET_SHARE"),538,0,300,function() P:ShowPublicPost() end)
+            self.address=FS.Tools:Edit(self,14,0,414)
+            local function selectLink(link)
+                self.address:SetText(link)
+                self.address:SetFocus(); self.address:HighlightText()
+            end
+            self.selectAddress=H:Button(self,FS:Tr("PRESET_ADDRESS"),438,0,200,function() selectLink(self.url) end)
+            self.selectInvite=H:Button(self,FS:Tr("PRESET_INVITE"),648,0,190,function() selectLink(P.presetInvite) end)
+        end
+        self.url=url
+        if self.address then
+            local browse=url~=nil and self.mode=="import"
+            self.publicName:SetShown(browse); self.publicVersion:SetShown(browse); self.share:SetShown(browse)
+            self.address:ClearFocus(); self.address:SetText(url or "")
+            self.address:SetShown(url~=nil); self.selectAddress:SetShown(url~=nil); self.selectInvite:SetShown(url~=nil)
+        end
+        self.editHint:SetText(url and FS:Tr("PRESET_PASTE") or "Paste your exported layout & settings string here...")
+    end
     function p:SyncHint()
         local empty=(self.edit:GetText() or "")==""
         self.editHint:SetShown(self.mode=="import" and empty)
@@ -324,11 +440,21 @@ function P:EnsurePanel(parent)
         p:UpdateReview(); FS:LayoutConfigText()
     end)
     p.preview=H:Button(p.controls,"Preview",14,0,264,function()
-        if p.mode=="export" then edit:SetFocus(); edit:HighlightText(); return end
+        if p.mode=="export" then
+            if p.url then edit:SetText(p.lastText) end
+            edit:SetFocus(); edit:HighlightText(); return
+        end
         edit:ClearFocus()
         local current=edit:GetText() or ""
-        p.lastText=current; p.pastedCode=current
-        local review,message,incoming=self:ReviewAnyImport(current)
+        p.lastText=current
+        local code,title=current
+        if p.url then code,title=readDiscordPost(current) end
+        local review,message,incoming=self:ReviewAnyImport(code,p.url~=nil)
+        if title and review and title~=discordTitle(review.preset.name,review.preset.version)
+            and title~=discordTitle(review.preset.name,review.preset.version,true) then
+            review,message,incoming=nil,FS:Tr("PRESET_TITLE_MISMATCH"),nil
+        end
+        p.pastedCode=review and code or nil
         p.candidate=review; p.sectionIndex=1
         p.previewIncoming=(review and review.incoming) or (type(incoming)=="table" and incoming) or nil
         p.status:SetText(message or "Invalid import.")
@@ -341,9 +467,12 @@ function P:EnsurePanel(parent)
         local fallback=self.bar and self.bar.name and self.bar.name:GetText():match("^%s*(.-)%s*$") or ""
         if fallback=="" then fallback="Imported" end
         local profileName=(review.preset and review.preset.name) or fallback
-        if review.preset and p.pastedCode then self:SaveCommunityPreset(p.pastedCode) end
         local ok,message=self:ImportSelected(profileName,review)
         if ok then
+            if review.preset and p.pastedCode then
+                local saved,reason=self:SaveCommunityPreset(p.pastedCode)
+                if not saved then FS:Print(reason) end
+            end
             p.mode=nil; p.candidate=nil; p.previewIncoming=nil; p:Hide()
             if self.bar and self.bar.name then self.bar.name:SetText("") end
             self:RefreshSettings(); FS:RefreshConfig()
@@ -359,13 +488,36 @@ function P:EnsurePanel(parent)
         local current=edit:GetText() or ""
         p:SyncHint(); p:ResizeEdit()
         if p.mode=="import" and current~=p.lastText then
-            p.lastText=current; p.candidate=nil; p.previewIncoming=nil
-            p.status:SetText("Paste a ForeverSuite layout & settings or community preset string, then click Preview.")
+            p.lastText=current; p.candidate=nil; p.previewIncoming=nil; p.pastedCode=nil
+            p.status:SetText(p.importHelp)
             p:UpdateReview(); FS:LayoutConfigText()
         end
     end)
     p:Hide()
     return p
+end
+local function showCopyPanel(p,title,code,help,url)
+    p.mode="export"; p.candidate=nil; p.previewIncoming=nil; p.lastText=code; p.pastedCode=nil
+    p:SetAddress(url)
+    p.title:SetText(title)
+    p.clearingText=true; p.edit:SetText(code); p.clearingText=nil
+    p.status:SetText(help)
+    p.preview:SetText(url and FS:Tr("PRESET_POST") or "Select all"); p.apply:Hide()
+    p:SyncHint(); p:UpdateReview(); p:Show()
+    FS:LayoutConfigText()
+    return true
+end
+function P:ShowPublicPost()
+    local p=self.panel
+    local name=p.publicName:GetText():match("^%s*(.-)%s*$")
+    local version=p.publicVersion:GetText():match("^%s*(.-)%s*$")
+    local code,url=self:PreparePublicPreset(name,version)
+    if not code then p.status:SetText(url); FS:LayoutConfigText(); return false end
+    p.publicName:ClearFocus(); p.publicVersion:ClearFocus()
+    local post=discordTitle(name,version).."\n```text\n"..code.."\n```"
+    -- Count bytes conservatively so multibyte names never exceed the message limit.
+    local help=#post>2000 and FS:Tr("PRESET_FILE_HELP") or FS:Tr("PRESET_POST_HELP")
+    return showCopyPanel(p,FS:Tr("PRESET_POST_TITLE",name,version),post,help,url)
 end
 function P:ShowInlineExport()
     if not self:Allowed() or not self.ExportCommunity then return false end
@@ -376,25 +528,20 @@ function P:ShowInlineExport()
     local code,err=self:ExportCommunity(name,"","",FS.version or "")
     if not code then FS:Print(err or "Could not export profile."); return false end
     self:SaveCommunityPreset(code)
-    local p=self:EnsurePanel(host)
-    p.mode="export"; p.candidate=nil; p.previewIncoming=nil; p.lastText=code
-    p.title:SetText("Export: "..name)
-    p.clearingText=true; p.edit:SetText(code); p.clearingText=nil
-    p.status:SetText("Click Select all, then Ctrl+C to copy. Paste this string in Profiles -> Import or Setup -> Import community preset.")
-    p.preview:SetText("Select all"); p.apply:Hide()
-    p:SyncHint(); p:UpdateReview(); p:Show()
-    FS:LayoutConfigText()
-    return true
+    return showCopyPanel(self:EnsurePanel(host),"Export: "..name,code,
+        "Click Select all, then Ctrl+C to copy. Paste this string in Profiles -> Import or Setup -> Import community preset.")
 end
-function P:ShowInlineImport()
+function P:ShowInlineImport(online)
     if not self:Allowed() then return false end
     local host=(FS.window and FS.window.bodyContent) or (self.bar and self.bar:GetParent())
     if not host then return self.OpenImportDialog and self:OpenImportDialog(nil,function() FS:ShowWorkspacePage("profiles") end) end
     local p=self:EnsurePanel(host)
     p.mode="import"; p.candidate=nil; p.previewIncoming=nil; p.lastText=""; p.pastedCode=nil
-    p.title:SetText("Import UI layout & settings")
+    p:SetAddress(online and self.presetDirectory or nil)
+    p.title:SetText(online and FS:Tr("PRESET_DIRECTORY") or "Import UI layout & settings")
     p.clearingText=true; p.edit:SetText(""); p.clearingText=nil
-    p.status:SetText("Paste a ForeverSuite layout & settings or community preset string, then click Preview.")
+    p.importHelp=online and FS:Tr("PRESET_BROWSE_HELP") or "Paste a ForeverSuite layout & settings or community preset string, then click Preview."
+    p.status:SetText(p.importHelp)
     p.preview:SetText(FS.Text.preview); p.apply:Show(); p.apply:SetEnabled(false)
     p:SyncHint(); p:UpdateReview(); p:Show()
     FS:LayoutConfigText()
@@ -413,6 +560,22 @@ function P:LayoutPanel(top)
     end
     p:ClearAllPoints(); p:SetPoint("TOPLEFT",24,-top); p:SetWidth(852)
     local y=12+H:TextHeight(p.title,824,1)+10
+    if p.url then
+        if p.mode=="import" then
+            local h=math.max(30,H:FitButton(p.share,2))
+            for _,entry in ipairs({{p.publicName,14},{p.publicVersion,344},{p.share,538}}) do
+                local b=entry[1]; b:SetFrameLevel(baseLevel+3); b:SetHeight(h)
+                b:ClearAllPoints(); b:SetPoint("TOPLEFT",entry[2],-y)
+            end
+            y=y+h+10
+        end
+        local height=math.max(30,H:FitButton(p.selectAddress,2),H:FitButton(p.selectInvite,2))
+        for _,entry in ipairs({{p.address,14},{p.selectAddress,438},{p.selectInvite,648}}) do
+            local b=entry[1]; b:SetFrameLevel(baseLevel+3); b:SetHeight(height)
+            b:ClearAllPoints(); b:SetPoint("TOPLEFT",entry[2],-y)
+        end
+        y=y+height+10
+    end
     local showVisual=p.mode=="import" and type(p.previewIncoming)=="table" and FS.LayoutPresets and FS.LayoutPresets.PreviewSettings
     local boxHeight=showVisual and 74 or 116
     p.scrollBox:SetSize(824,boxHeight); p.scroll:SetSize(796,boxHeight-8)
@@ -498,6 +661,9 @@ function P:CreateBar(host)
         GameTooltip:AddLine("Browse your saved community presets library, restore pre-import backups and manage character login profiles.",.8,.9,1,true); GameTooltip:Show()
     end)
     f.library:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    f.browse=H:Button(f,FS:Tr("PRESET_BROWSE"),668,-72,170,function() self:ShowInlineImport(true) end)
+    f.guild=H:Button(f,FS:Tr("MARKET_GUILD"),378,-8,192,function() FS.Community:ShowGuild(self.selected) end)
+    self:CreateSwitchControls(f)
     self:SettingsChanged(); return f
 end
 function P:LayoutBar(top)
@@ -507,7 +673,8 @@ function P:LayoutBar(top)
     f:ClearAllPoints(); f:SetPoint("TOPLEFT",24,-top)
     f.heading:Hide()
     f:SetWidth(852)
-    f.current:ClearAllPoints(); f.current:SetPoint("TOPLEFT",14,-12); f.current:SetWidth(824); f.current:SetHeight(line)
+    f.current:ClearAllPoints(); f.current:SetPoint("TOPLEFT",14,-12); f.current:SetWidth(354); f.current:SetHeight(line)
+    line=math.max(line,FS.HUD:FitButton(f.switch,2),FS.HUD:FitButton(f.guild,2))
     if f.current.SetMaxLines then f.current:SetMaxLines(1) end
     local y=12+line+8; local row=math.max(30,size(f.name)+12)
     for _,b in ipairs({f.save,f.choice,f.use}) do local t=b.fsLabel or b.GetFontString and b:GetFontString(); if t then row=math.max(row,size(t)+12) end end
@@ -519,18 +686,18 @@ function P:LayoutBar(top)
     end
     if f.nameHint then f.nameHint:SetWidth(164); f.nameHint:SetHeight(row-6); f.syncNameHint() end
     local y2=y+row+8; local row2=row
-    for _,b in ipairs({f.export,f.import,f.library}) do
+    for _,b in ipairs({f.export,f.import,f.library,f.browse}) do
         local t=b and (b.fsLabel or b.GetFontString and b:GetFontString())
         if t then row2=math.max(row2,size(t)+12) end
     end
-    for _,entry in ipairs({{f.export,14,270},{f.import,294,270},{f.library,574,264}}) do
+    for _,entry in ipairs({{f.export,14,224},{f.import,248,224},{f.library,482,176},{f.browse,668,170}}) do
         local b=entry[1]
         if b then
             b:ClearAllPoints(); b:SetPoint("TOPLEFT",entry[2],-y2); b:SetSize(entry[3],row2)
             local t=b.fsLabel or b.GetFontString and b:GetFontString(); if t then t:SetWidth(entry[3]-12); t:SetHeight(row2-6); if t.SetMaxLines then t:SetMaxLines(1) end end
         end
     end
-    f:SetHeight(y2+row2+10)
+    f:SetHeight(self:LayoutSwitchControls(f,y2+row2+10))
 end
 function P:CreateSettings(host)
     local H=FS.HUD; local f=CreateFrame("Frame",nil,host,"BackdropTemplate"); self.settings=f; H:Skin(f)
@@ -559,4 +726,5 @@ function P:RefreshSettings()
     for _,f in ipairs({self.bar or false,self.settings or false}) do if f then
         f.current:SetText("Current profile: "..FS.db.profiles.current); f.choice:SetText("Choose: "..self.selected)
     end end
+    self:RefreshSwitchControls()
 end

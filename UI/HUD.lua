@@ -159,6 +159,13 @@ function H:Color(unit)
     if self:Safe(reaction) and type(reaction) == "number" and reaction <= 4 then return 0.95, 0.68, 0.24 end
     return 0.18, 0.75, 0.45
 end
+-- The fill moves every frame. Format text only when the displayed tenth changes.
+function H:Countdown(label,seconds,suffix)
+    local tenth=seconds and math.floor(math.max(0,seconds)*10+.5) or false
+    if label.fsTenth==tenth then return end
+    label.fsTenth=tenth
+    label:SetText(tenth and string.format(suffix and "%.1fs" or "%.1f",tenth/10) or "")
+end
 function H:Number(n)
     if n >= 1000000 then return string.format("%.1fM", n / 1000000) end
     if n >= 1000 then return string.format("%.1fK", n / 1000) end

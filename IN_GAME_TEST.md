@@ -1,16 +1,59 @@
-# 1.0.28 release checks
+# 1.0.29 release checks
+
+The maintainer confirmed the existing in-game checks before the community features were added.
 
 Enable Lua errors first (`/console scriptErrors 1`). Back up `WTF` before step 1.
 
-- [ ] **Theme migration.** With SavedVariables from 1.0.27 on a retired theme, log in. A new theme is selected, nothing is reset, and `/reload` keeps the choice.
-- [ ] **Themes.** Switch through Celestial Titan, Void Forge, Emerald Dream, Die-Hard Minimalist and Legacy from the Control Center. Borders, crests, minimap ring and menu icons update at once, with no green or missing textures.
-- [ ] **Unit frames.** Check Player, Target, Target of Target, Focus and Pet: names, level, health, power, rested icon and combat badge.
-- [ ] **Combat safety.** In combat, change target and focus, summon a pet, join or leave a group, and open the Control Center. No `ADDON_ACTION_BLOCKED`.
-- [ ] **Experience bar.** Gain XP, level up and hover for XP/hr. At max level the watched reputation shows.
-- [ ] **Swing timer.** Off by default. Enable it and test melee, a ranged weapon, weapon swapping and Move Frames. Both bars hide after combat.
-- [ ] **Gathering.** Load a route, draw **Zone route**, toggle **Nodes** and **Minimap**, rotate the minimap and change zone.
-- [ ] **Layout.** Use **Mirror player / target**, apply a Layout Preset and compare the preview with the HUD.
-- [ ] **Talent Advisor.** Select a build and confirm Gear Advisor and tooltips follow it, while a Custom scale is kept.
+### New checks awaiting in-game verification
+
+- [ ] **Data upgrade** — Load a personal 1.0.28 build. Check the updated Protection Warrior leveling and raid plans, including Piercing Howl at the end of leveling. Verify Custom gear weights are unchanged.
+- [ ] **Gear Planner** — Open at level 60 outside combat. Check build 1.60.1.71619, search for Blackmaw Hold, compare an item with its tooltip and track a source. Repeat at a lower level and check source restrictions.
+
+- [ ] **Interrupts** — Enable ready feedback in Cooldowns. Switch targets mid-cast. Test interruptible and locked casts, channels, resource loss, cooldown expiry and restricted casts. Confirm no spell is cast automatically.
+- [ ] **Aura filters** — Configure an important ID that is also one of your effects. Reverse priority, test strict mode and verify the effect appears once. Try friendly dispels and enemy buffs in a crowded pull, then leave the instance.
+- [ ] **Frame links** — Try width matching and gap changes. Drag each frame separately, test circular references, save and cancel. Reload, switch profiles, change viewport and check the fitted fallback when the pair cannot fit.
+- [ ] **Cooldown strip** — Track six spells, pin and unpin them, and try a seventh. Test the global cooldown, a real cooldown, expiry, unlearning, module disable and profile changes. Check for an empty HUD while idle.
+- [ ] **Text presets** — Cycle health and power formats with large fonts and long names. Check full, missing, dead and restricted values, including raid and pet frames.
+- [ ] **Raid sizes** — Preview 10, 20 and 40. Compare with live groups at 10/11 and 20/21 players. Change group size in combat, confirm new members remain visible and check protected layout changes after combat. Compare FPS and memory in matched pulls.
+
+- [ ] **Swings** — Compare a slow weapon against its actual attack cadence, then test haste, dual wield, shield, bare hands, bow, wand, cancelled attacks, weapon swaps and death. Confirm no idle bars in combat or after leaving it. Check the client timer is restored when disabled.
+- [ ] **Previews** — Move and resize the swing sample in solo, party and raid layouts. Save, cancel and enter combat while editing. Verify setup, theme and import samples, UI scale changes and the absence of sample bars during play.
+- [ ] **Quest sharing** — With two players, try one and then both opted in. Hover the same quest, advance one objective, change party, enter combat, join a raid and import settings. Check unknown progress, channel boundaries and local consent.
+- [ ] **Gear** — Compare two unequal rings and a two-hander against two equipped weapons. Compare rating deltas to the character sheet before and after the swap. Test an unsupported rating and a level change.
+- [ ] **Party markers** — Test friendly magic, curse, poison and disease effects with and without a learned removal spell. Check restricted data, clearing, disconnected players and party-to-raid transitions. Compare FPS and memory during combat with the option on and off.
+
+### Previous checks
+
+- [x] **Guild events.** Open `/fs guild`, the Guild roster shortcut and the Guild & Communities menu. Create and edit an event in realm time. Check today's date near midnight. Verify that only the title, date, time and meeting point appear in the announcement. Check that copying sends nothing and that notes and attendance stay out of profile exports. Reload, change profiles and compare characters in the same guild, another guild and no guild. Test both cancelling and confirming deletion.
+- [x] **Guild attendance and preparation.** Search the roster for same-name players from different realms. Cycle all three fields and verify role totals. Preview a party and a raid with offline members and guests. Change the group before confirming, rescan and verify that missing players stay unchanged. Check combat deferral, then compare durability, item level, bag space and supply counts before and after a gear or bag change. Confirm another event and Dungeon preparation keep separate targets.
+
+- [x] **Statistics Dashboard.** Open `/fs stats` on two characters. Verify XP across a level, a quest turn-in, personal loot, money and a boss kill. Check that crafts, party drops and wipes do not increase those totals. Compare time online across logout and reload. Test today, 7, 30 and 90 days, an inclusive custom UTC range, invalid dates and empty periods. Filter by realm, select an alt, open a day and return. Switch profiles and verify the same history remains. Add the Statistics widget and check its quest count.
+
+- [x] **Quest route.** Enable Route with several local quests and one in another zone. Verify numbered cards, objective hints, shared goals, completed quests, multiple points on one quest and map navigation. Pick a quest from page two and clear its priority. Move more than 25 yards, enter and leave combat and switch zones. Disable Route and confirm the earlier sorting preference returns.
+- [x] **Dashboard widgets.** Open Tools and edit the dashboard. Add all available widgets, drag a card between rows and repeat with the arrow buttons. Hide a widget, restore it, search for tools and clear the search. Verify the layout after reload and switching profiles. Test reset, disabled modules, tiny viewports, large fonts and shortcuts in normal mode. Check that pinned tools stay independent.
+
+- [x] **Gear check.** Open `/fs gearcheck` and compare the findings with the equipped item tooltips. Test an empty socket, a filled socket, a permanent enchant, a short or uncached link and a two-piece set. Replace a set piece and check the warning on an upgrade, then compare with another piece of the same set. Verify gear refresh after combat and inspect non-English set tooltips if available.
+- [x] **Dungeon loot.** Enter a dungeon, loot money, repeated drops and an item without a price. Check personal quantities with the display filter set to Epic+ and combat display disabled. Verify that crafts and party loot are excluded. Check chat at completion and after looting the last chest and leaving. Open `/fs lootfeed runs`, select a run, filter unpriced items and refresh with another provider. Verify raid exclusion, re-entry and disabling Dungeon summaries.
+
+- [x] **Combat History.** Use `/fs history` after two pulls on the same boss and difficulty. Check duration, group DPS and HPS, interrupts, deaths and signed differences against the meter. Test a wipe, a kill, combat resurrection and rapid trash pulls. Check Bosses only, retention, reload, profile switching and a different character. Test Clear history twice on disposable data and verify the live sessions remain.
+- [x] **Performance Monitoring.** Open `/fs monitor` and take a snapshot. Start a 30-second measurement before a pull. Close the window and check Module results after combat. Repeat with the window open through combat and verify the button resets. Compare FPS with monitoring disabled, inspect timings, sort by heap change where available and verify a manual stop. Check that unavailable readings show a dash and the six snapshots persist only during this UI session.
+
+- [x] **Layout Studio.** Open Move Frames and switch between Live, Solo, Party (5) and Raid (40). Check the four ally bars and 40 raid samples. Move two HUD frames together and apart and check the warning and outlines. Drag the toolbar, resize the group, test Save and Cancel and enter combat with a preview open. Verify sample art disappears and normal unit clicks still work.
+- [x] **Automatic profiles.** Set general and specialization rules on one character. Verify login, joining a party, entering and leaving a dungeon, converting to a raid and changing specialization. Test manual selection, Resume rules and Lock profile across reloads. Confirm a change during combat, setup, import or a vendor action waits for completion and uses the latest activity. Check an unconfigured alt and verify that exports contain no character rules.
+
+- [x] **Quick Links.** Open Raid prep, Loot session, Alt Tracker, Themes and Online presets. At maximum font size, scroll to Credits without moving the main page. Disable Loot and check that Loot session becomes unavailable.
+- [x] **Alt Tracker.** Record a watched faction and achievements, switch characters and compare the saved standings, counts, points and dates in Show record. Try a character without those sections.
+- [x] **Online presets.** Check that Select #presets link opens the ForeverSuite channel when pasted into a browser and Select invite points to the community server. Prepare a Discord post with a version and a name containing an ampersand. Review the copied text locally without sending. After moving a frame, preview both the whole post and its FS1 line. Check that a mismatched title blocks Apply. Include only Layout and apply. Verify that the theme, private lists and other windows are unchanged. Restore the backup.
+
+- [x] **Theme migration.** With SavedVariables from 1.0.27 on a retired theme, log in. A new theme is selected, nothing is reset, and `/reload` keeps the choice.
+- [x] **Themes.** Switch through Celestial Titan, Void Forge, Emerald Dream, Die-Hard Minimalist and Legacy from the Control Center. Borders, crests, minimap ring and menu icons update at once, with no green or missing textures.
+- [x] **Unit frames.** Check Player, Target, Target of Target, Focus and Pet: names, level, health, power, rested icon and combat badge.
+- [x] **Combat safety.** In combat, change target and focus, summon a pet, join or leave a group, and open the Control Center. No `ADDON_ACTION_BLOCKED`.
+- [x] **Experience bar.** Gain XP, level up and hover for XP/hr. At max level the watched reputation shows.
+- [x] **Swing timer.** Off by default. Enable it and test melee, a ranged weapon, weapon swapping and Move Frames. Both bars hide after combat.
+- [x] **Gathering.** Load a route, draw **Zone route**, toggle **Nodes** and **Minimap**, rotate the minimap and change zone.
+- [x] **Layout.** Use **Mirror player / target**, apply a Layout Preset and compare the preview with the HUD.
+- [x] **Talent Advisor.** Select a build and confirm Gear Advisor and tooltips follow it, while a Custom scale is kept.
 
 # 1.0.27 release checks
 

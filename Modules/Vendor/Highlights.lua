@@ -69,9 +69,9 @@ function V:TrackBagButton(button)
             if V:IsSecret(bag) or V:IsSecret(slot) or type(bag) ~= "number" or type(slot) ~= "number" then return end
             local item = V.plan.bySlot[bag .. ":" .. slot]
             if item and GameTooltip:IsShown() then
-                GameTooltip:AddLine("ForeverSuite: " .. item.reason, 0.3, 1, 0.7, true)
+                GameTooltip:AddLine(FS.L.M_VENDOR_FOREVERSUITE .. item.reason, 0.3, 1, 0.7, true)
                 if item.sellCount > 0 and item.sellCount < item.count then
-                    GameTooltip:AddLine("Partial stack: use ForeverSuite Sell to preserve reserved stock.", 1, 0.65, 0.15, true)
+                    GameTooltip:AddLine(FS.L.M_VENDOR_PARTIAL_STACK_USE_FOREVERSUITE_SELL_TO, 1, 0.65, 0.15, true)
                 end
                 GameTooltip:Show()
             end

@@ -1,9 +1,9 @@
 local _,FS=...
 local T=FS.Tools
-local G=T:Module("Guild","guild","Guild","Customize Guild & Communities and your searchable guild roster. Select a member to prepare a whisper.",
+local G=T:Module("Guild","guild",FS.L.M_GUILD_GUILD,FS.L.M_GUILD_CUSTOMIZE_GUILD_COMMUNITIES_AND_YOUR_SEARCHABLE,
     {styleWindow=true,onlineOnly=false,onlineFirst=true,sortByName=true,showRank=true,showLevel=true,showClass=true,showZone=true,showNotes=false},
     {"GUILD_ROSTER_UPDATE","PLAYER_GUILD_UPDATE","PLAYER_ENTERING_WORLD"})
-G.options={{key="styleWindow",label="Style Guild & Communities"},{key="onlineOnly",label="Online members only"},{key="onlineFirst",label="Online members first"},{key="sortByName",label="Sort names alphabetically"},{key="showRank",label="Show guild rank"},{key="showLevel",label="Show level"},{key="showClass",label="Show class"},{key="showZone",label="Show zone"},{key="showNotes",label="Show public member notes"}}
+G.options={{key="styleWindow",label=FS.L.M_GUILD_STYLE_GUILD_COMMUNITIES},{key="onlineOnly",label=FS.L.M_GUILD_ONLINE_MEMBERS_ONLY},{key="onlineFirst",label=FS.L.M_GUILD_ONLINE_MEMBERS_FIRST},{key="sortByName",label=FS.L.M_GUILD_SORT_NAMES_ALPHABETICALLY},{key="showRank",label=FS.L.M_GUILD_SHOW_GUILD_RANK},{key="showLevel",label=FS.L.M_GUILD_SHOW_LEVEL},{key="showClass",label=FS.L.M_GUILD_SHOW_CLASS},{key="showZone",label=FS.L.M_GUILD_SHOW_ZONE},{key="showNotes",label=FS.L.M_GUILD_SHOW_PUBLIC_MEMBER_NOTES}}
 function G:Build()
     self.rows={}; local data=self:Data()
     for i=1,(T:Call(GetNumGuildMembers) or 0) do
@@ -18,8 +18,8 @@ function G:Build()
     end
     T:SortPlayers(self.rows,data)
     local name=T:Call(GetGuildInfo,"player")
-    self.status=name and name.." | "..#self.rows.." members shown. Whisper prepares your message." or "Join a guild to see its members."
+    self.status=name and name.." | "..#self.rows..FS.L.M_GUILD_MEMBERS_SHOWN_WHISPER_PREPARES_YOUR_MESSAGE or FS.L.M_GUILD_JOIN_A_GUILD_TO_SEE_ITS
 end
 local base=G.SettingsChanged
 function G:SettingsChanged() base(self); if FS.NativeWindows then FS.NativeWindows:Refresh() end end
-G.actions={{label="Whisper",run=function(self) if self.selected and self.selected.name then T:Call(ChatFrame_SendTell,self.selected.name) end end},{label="Guild window",run=function() T:Call(ToggleGuildFrame) end},{label="Refresh",run=function() T:Call(C_GuildInfo and C_GuildInfo.GuildRoster or GuildRoster) end}}
+G.actions={{label=FS.L.M_GUILD_WHISPER,run=function(self) if self.selected and self.selected.name then T:Call(ChatFrame_SendTell,self.selected.name) end end},{label=FS.L.M_GUILD_GUILD_WINDOW,run=function() T:Call(ToggleGuildFrame) end},{label=FS.L.M_GUILD_REFRESH,run=function() T:Call(C_GuildInfo and C_GuildInfo.GuildRoster or GuildRoster) end}}
