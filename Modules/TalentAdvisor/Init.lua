@@ -39,14 +39,23 @@ end
 function A:Ranks(order,limit)
     local out={}; for i,id in ipairs(order or {}) do if not limit or i<=limit then out[id]=(out[id] or 0)+1 end end; return out
 end
-function A:CanAdd(id,ranks)
-    local c=self:Catalog(); local n=c and c.nodes[id]
+local function canAdd(c,id,ranks,groups)
+    local n=c and c.nodes[id]
     if not n then return false,FS.L.M_TALENTADVISOR_TALENT_IS_NOT_IN_THIS_CLASS end
     if (ranks[id] or 0)>=n.max then return false,FS.L.M_TALENTADVISOR_MAXIMUM_RANK_REACHED end
-    local spent=0; for nid,r in pairs(ranks) do local other=c.nodes[nid]; if other and other.group==n.group then spent=spent+r end end
+    local spent=groups and groups[n.group] or 0
+    if not groups then
+        for nid,r in pairs(ranks) do
+            local other=c.nodes[nid]
+            if other and other.group==n.group then spent=spent+r end
+        end
+    end
     if spent<n.gate then return false,FS.L.M_TALENTADVISOR_REQUIRES..n.gate..FS.L.M_TALENTADVISOR_POINTS_IN..c.groups[n.group]..'.' end
     if (ranks[n.pre] or 0)<n.preRank then return false,FS.L.M_TALENTADVISOR_REQUIRES..n.preRank..FS.L.M_TALENTADVISOR_RANKS_IN..c.nodes[n.pre].name..'.' end
     return true
+end
+function A:CanAdd(id,ranks)
+    return canAdd(self:Catalog(),id,ranks)
 end
 function A:ValidatePlan(plan)
     local c=self:Catalog()
@@ -62,7 +71,16 @@ function A:ValidatePlan(plan)
         if not T:Number(k) or k%1~=0 or k<1 or k>#plan.order or not T:Number(id) or not c.nodes[id] then return nil,FS.L.M_TALENTADVISOR_INVALID_TALENT_POINT_LIST end
     end
     if count~=#plan.order then return nil,FS.L.M_TALENTADVISOR_THE_TALENT_POINT_LIST_IS_INCOMPLETE end
-    for _,id in ipairs(plan.order) do local ok,why=self:CanAdd(id,ranks); if not ok then return nil,why end; ranks[id]=(ranks[id] or 0)+1 end
+    -- Validate a whole plan in one pass without querying UnitClass or
+    -- recounting all earlier talents for every point in both columns.
+    local groups={0,0,0}
+    for _,id in ipairs(plan.order) do
+        local ok,why=canAdd(c,id,ranks,groups)
+        if not ok then return nil,why end
+        local group=c.nodes[id].group
+        groups[group]=groups[group]+1
+        ranks[id]=(ranks[id] or 0)+1
+    end
     return ranks
 end
 function A:Builds()
@@ -306,6 +324,7 @@ local initialize=A.Initialize
 local settingsChanged=A.SettingsChanged
 function A:SettingsChanged(...)
     if self.profileData~=self:Data() then
+        self.picking=nil;self.compareKeys=nil;self.showShared=nil;self.comparing=nil
         self.profileData=self:Data();self.draft=nil;self.bundleUndo=nil;self.profileSelected=nil;self.gearWeights=nil;self.message=nil;self.dirty=true
     end
     settingsChanged(self,...)

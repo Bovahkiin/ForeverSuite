@@ -10,7 +10,12 @@ function K:BankType() return Enum and Enum.BankType and (self:Data().account and
 function K:BagIDs()
     local ids={}; local kind=self:BankType()
     if kind and C_Bank and C_Bank.FetchPurchasedBankTabData then
-        for _,tab in ipairs(T:Call(C_Bank.FetchPurchasedBankTabData,kind) or {}) do if T:Number(tab.ID) then ids[#ids+1]=tab.ID end end
+        local tabs=T:Call(C_Bank.FetchPurchasedBankTabData,kind)
+        if type(tabs)~="table" then return ids,true end
+        for _,tab in ipairs(tabs) do
+            if type(tab)~="table" or not T:Number(tab.ID) then return ids,true end
+            ids[#ids+1]=tab.ID
+        end
     elseif not self:Data().account then
         ids[1]=BANK_CONTAINER or -1
         for i=1,(NUM_BANKBAGSLOTS or 7) do ids[#ids+1]=(NUM_BAG_SLOTS or 4)+i end
@@ -79,6 +84,10 @@ function K:Event(event)
         self.guildOpen=false
         if FS.modules.Bags.window and FS.modules.Bags.window:IsShown() and not self.open then FS.modules.Bags.window:Hide() end
         B:Refresh()
+    end
+    if self.open and (event=="BANKFRAME_OPENED" or event=="BANK_TABS_CHANGED" or event=="PLAYERBANKSLOTS_CHANGED"
+        or event=="PLAYERBANKBAGSLOTS_CHANGED" or event=="BAG_UPDATE_DELAYED" or event=="PLAYER_REGEN_ENABLED") then
+        FS.Alts:QueueBank(self)
     end
 end
 

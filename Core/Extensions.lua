@@ -312,7 +312,7 @@ function E:Normalize()
     if type(manager.characters)~="table" then manager.characters={} end
     for i=#manager.backups,1,-1 do local b=manager.backups[i]; if type(b)~='table' or type(b.name)~='string' or type(b.data)~='table' or type(b.reason)~='string' then table.remove(manager.backups,i) end end
     for key,name in pairs(manager.characters) do if type(key)~='string' or type(name)~='string' then manager.characters[key]=nil end end
-    while #manager.backups>5 do table.remove(manager.backups) end
+    while #manager.backups>FS.profileBackupLimit do table.remove(manager.backups) end
 end
 -- Length-delimited data, not executable Lua. Parser limits protect pasted imports.
 function E:Encode(value)
@@ -354,11 +354,6 @@ function E:Decode(text)
     if ok then return value end; return nil,tostring(value)
 end
 local P=FS.modules.Profiles
-function P:Backup(name,data,reason)
-    FS.db.profiles.backups=FS.db.profiles.backups or {}; local list=FS.db.profiles.backups
-    table.insert(list,1,{name=name,data=copy(data),reason=reason or "Replaced",time=time and time() or 0})
-    while #list>5 do table.remove(list) end
-end
 function P:Export()
     local data=self:Snapshot()
     if data.extras then
@@ -468,20 +463,9 @@ local function saveImport(self,name,data)
             checked.extras[key]=nil
         end
     end
-    -- Validate migration compatibility before mutating saved profiles or creating a backup.
-    local probe=copy(checked)
-    local migrated=FS:MigrateData(probe)
-    if migrated==false or migrated=="newer" then return false end
-    local saved=FS.db.profiles.saved
-    if saved[name] and name~=FS.db.profiles.current then self:Backup(name,saved[name],"Before import") else self:Backup(FS.db.profiles.current,self:Snapshot(),"Before import") end
     for key,section in pairs(checked) do if type(section)=='table' and type(FS.db[key])=='table' and FS.db[key].history and not section.history then section.history=copy(FS.db[key].history) end end
-    local previousSaved=saved[name]
-    saved[name]=copy(checked)
-    local loaded=self:Load(name)
-    if not loaded then
-        saved[name]=previousSaved
-        return false
-    end
+    local loaded=self:Load(name,nil,checked,"Before import")
+    if not loaded then return false end
     local mergedAny=false
     for key,value in pairs(incomingPersonal) do
         if FS.PersonalKeys[key] and not privatePersonalKeys[key] then
@@ -592,19 +576,23 @@ function P:ReviewSaved(name)
     if not saved then return nil,"This profile is no longer available." end
     return self:ReviewSections(copy(saved),"This profile matches your current settings.")
 end
-function P:ReviewSections(incoming,unchanged,scope)
+function P:ReviewSections(incoming,unchanged,scope,fullRestore)
     local baseline=self:Snapshot()
     if scope=="hud-v1" then incoming.layout=self:MergePublicLayout(incoming.layout,baseline.layout) end
     local migrated=FS:MigrateData(incoming)
     if migrated=="newer" then return nil,"This profile was saved by a newer ForeverSuite version. Update the addon to use it." end
     if migrated==false then return nil,"This profile could not be upgraded to the current settings format." end
+    if fullRestore then
+        FS:ApplyDefaults(incoming,FS.defaults)
+        incoming=self:Snapshot(incoming)
+    end
     incoming.schemaVersion=nil
     local sections={}
     local personalLists
     for key,value in pairs(incoming) do
         local current=baseline[key]
         if type(value)=="table" then
-            value.history=type(current)=="table" and copy(current.history) or nil
+            if not fullRestore then value.history=type(current)=="table" and copy(current.history) or nil end
             if type(FS.defaults[key])=="table" then FS:ApplyDefaults(value,FS.defaults[key]) end
             if key=="quests" then value.partyProgress=nil end
             -- Personal lists never belong to a profile; compare and apply without them.
@@ -625,6 +613,11 @@ function P:ReviewSections(incoming,unchanged,scope)
                 table.sort(changes)
             end
             sections[#sections+1]={key=key,changes=changes}
+        end
+    end
+    if fullRestore then
+        for key in pairs(baseline) do
+            if key~="schemaVersion" and incoming[key]==nil then sections[#sections+1]={key=key,changes={"reset"}} end
         end
     end
     if #sections==0 then return nil,unchanged end
@@ -656,12 +649,6 @@ function P:ImportSelected(name,review)
     if not self:Allowed() then return false,"Finish your current action before applying the profile." end
     if review.selected.extras then data.personalLists=review.personalLists end
     return saveImport(self,name,data)
-end
-function P:RestoreBackup(index)
-    local item=FS.db.profiles.backups[index]; if not item then return false end
-    if not self:Allowed() then return false end
-    local name,data=item.name,copy(item.data); self:Backup(FS.db.profiles.current,self:Snapshot(),'Before restore')
-    FS.db.profiles.saved[name]=data; return self:Load(name)
 end
 function E:CharacterKey()
     local name=FS.Tools:Call(UnitName,"player"); local realm=FS.Tools:Call(GetNormalizedRealmName) or FS.Tools:Call(GetRealmName) or "Realm"
@@ -938,6 +925,7 @@ function E:SettingsSnapshot()
             end
         end
     end
+    out.appearance=copy(FS.db.appearance)
     out.typography=copy(FS.db.typography); out.layout=copy(FS.db.layout); out.nameplates.positions=copy(FS.db.nameplates.positions)
     for _,key in ipairs({'keywords','checklists','npcRules','importantSpells','settingFavorites','alerts','guildFavorites','guildNotes'}) do out.extras[key]=copy(FS.db.extras[key]) end
     return out
@@ -986,13 +974,16 @@ function E:Undo()
     local snapshot=table.remove(self.undo,1); self.undoing=true
     local previousFrames=FS.db.layout.frames
     for key,value in pairs(snapshot) do
-        if type(value)=="table" and type(FS.db[key])=="table" then
+        if key=="appearance" then FS.db.appearance=copy(value)
+        elseif type(value)=="table" and type(FS.db[key])=="table" then
             for k in pairs(FS.db[key]) do
                 if type(FS.db[key][k])~="table" and value[k]==nil then FS.db[key][k]=nil end
             end
             for k,v in pairs(value) do FS.db[key][k]=copy(v) end
         else FS.db[key]=value end
     end
+    FS.Visibility:Configure()
+    FS.Performance:ConfigureDynamic()
     for _,module in FS:EachModule() do if module.SettingsChanged then module:SettingsChanged() end end
     for id in pairs(previousFrames) do
         if not FS.db.layout.frames[id] then FS.Layout:RestoreTarget(id) end
@@ -1010,13 +1001,15 @@ function E:AlertOptions(category,edit)
     self:Data().alerts[category]=data
     return data
 end
+local alertKits={Bell=(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON) or 856,
+    Ready=(SOUNDKIT and SOUNDKIT.READY_CHECK) or 8960,Warning=(SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959}
 function E:Alert(category,force,detail,portraitUnit)
     if not alertCategory[category] then return false end
     local data=self:AlertOptions(category)
     local now=GetTime(); local last=self.alerts[category]
-    local kits={Bell=(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON) or 856,Ready=(SOUNDKIT and SOUNDKIT.READY_CHECK) or 8960,Warning=(SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959}
-    local kit=kits[data.sound]
-    local played=kit~=nil and type(PlaySound)=="function" and (force or not last or now-last>=10)
+    local quiet=FS.AFK and FS.AFK.active
+    local kit=alertKits[data.sound]
+    local played=not quiet and kit~=nil and type(PlaySound)=="function" and (force or not last or now-last>=10)
     if played then
         local channel=data.channel
         if channel~="Master" and channel~="Dialog" then channel="SFX" end
@@ -1024,21 +1017,18 @@ function E:Alert(category,force,detail,portraitUnit)
         played=ok and result~=false
     end
     if played and not force then self.alerts[category]=now end
-    local previous=self.noticeTimes[category]
-    local ready=not previous or now-previous>=10
-    if not force and (ready or category=='Rare or elite') then
-        local message=FS.Tools:Text(detail):gsub('[|%c]',''):sub(1,category=='Run note' and 240 or 150)
-        local history=data.history~=false
-        if history then
-            table.insert(self.notifications,1,{category=category,message=message,time=time and time() or 0})
-            while #self.notifications>50 do table.remove(self.notifications) end
-            local workbench=self.workbench
-            if workbench and workbench.window and workbench.window:IsShown() and workbench:Data().view=='Notification Center' then
-                workbench:Refresh()
+    if not force then
+        local previous=self.noticeTimes[category]
+        local popup=not quiet and data.popup and (not previous or now-previous>=10)
+        if data.history~=false or popup then
+            local message=FS.Tools:Text(detail)
+            if message~='' then message=message:gsub('[|%c]',''):sub(1,category=='Run note' and 240 or 150) end
+            if data.history~=false then FS.Notifications:Record(category,message,now) end
+            if popup then
+                self:ShowAlertPopup(category,message,portraitUnit)
+                self.noticeTimes[category]=now
             end
         end
-        if ready and data.popup then self:ShowAlertPopup(category,message,portraitUnit) end
-        if ready and (history or data.popup) then self.noticeTimes[category]=now end
     end
     return played
 end

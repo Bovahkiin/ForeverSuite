@@ -35,6 +35,17 @@ function FS:RegisterClientEvent(frame,event)
     return false
 end
 
+-- Used by frames whose subscriptions change with profile rules.
+function FS:SetClientEventEnabled(frame,event,enabled)
+    local registered=self.client.frameEvents[frame]
+    if enabled then
+        if not (registered and registered[event]) then self:RegisterClientEvent(frame,event) end
+    elseif registered and registered[event] then
+        frame:UnregisterEvent(event)
+        registered[event]=nil
+    end
+end
+
 -- Addon code is not always allowed to reload the interface directly. This asks through a
 -- Blizzard confirmation, so the reload happens after the player clicks Reload.
 -- Do not reassign the Blizzard-owned registry global. On WoW Forever that can

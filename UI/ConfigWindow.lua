@@ -149,7 +149,8 @@ function FS:PaintControlCenter()
     local f=self.window; if not f then return end
     local p=self.Themes:Palette()
     local r,g,b=self.Themes:Accent()
-    if self.NativeWindows then self.NativeWindows:Surface(f,true) end
+    if self.Themes.editor then self.Themes:WindowSurface(f,self.Themes.editor,p)
+    elseif self.NativeWindows then self.NativeWindows:Surface(f,true) end
     if f.sidebarFill then f.sidebarFill:SetColorTexture(p.sidebar[1],p.sidebar[2],p.sidebar[3],.96) end
     if f.sidebarRule then f.sidebarRule:SetColorTexture(p.border[1],p.border[2],p.border[3],.7) end
     if f.sidebarHeading then f.sidebarHeading:SetTextColor(r,g,b,.88) end
@@ -195,6 +196,7 @@ function FS:CreateConfigWindow()
     frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
     frame:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
     frame:SetBackdropColor(0.035, 0.045, 0.065, 0.98); frame:SetBackdropBorderColor(0.16, 0.22, 0.29, 1)
+    frame.fsWindowBase={.035,.045,.065,.98}
     FS.Themes:Register(frame)
     FS.Themes:Crest(frame)
     local sidebar=frame:CreateTexture(nil,"BACKGROUND",nil,1); frame.sidebarFill=sidebar
@@ -354,7 +356,7 @@ function FS:CreateConfigWindow()
     frame.typography=button(frame,self:Tr("CC_TEXT_AND_FONTS"),250,function() FS.Typography:Show() end,true); frame.typography:SetPoint("TOPLEFT",24,-740)
     frame.setup=button(frame,self:Tr("CC_SETUP"),SIDEBAR_WIDTH-32,function() FS.Installer:Show() end,true)
     frame.appearance=button(frame,self:Tr("CC_APPEARANCE"),250,function() self:ShowThemePicker() end,true)
-    frame.tools=button(frame,self:Tr("CC_FIND_SETTING"),290,function() FS.Beginner:Search(frame.moduleQuery) end,true)
+    frame.tools=button(frame,"Global Search",290,function() FS.Beginner:Search(frame.moduleQuery) end,true)
     frame.undo=button(frame,self:Tr("CC_UNDO"),290,function() FS.Extensions:Undo() end)
     frame.addons=button(frame,self:Tr("CC_OTHER_ADDONS"),250,function() FS.Compatibility:Show() end,true)
     frame.recovery=button(frame,self:Tr("CC_HELP_LAYOUT"),290,function() FS.Beginner:ShowRecovery() end,true)
@@ -467,7 +469,7 @@ function FS:LayoutConfigText()
     f.headerFill:SetHeight(bodyTop-2)
     f.searchHint:ClearAllPoints(); f.searchHint:SetPoint("LEFT",f.moduleSearch,"LEFT",12,0)
     f.searchHint:SetWidth(searchWidth-24); f.searchHint:SetHeight(size(f.searchHint)+5)
-    f.searchHint:SetText(size(f.searchHint)>22 and "Search" or "Search tools and settings")
+    f.searchHint:SetText(size(f.searchHint)>18 and "Search · Enter" or "Search · Enter for Global Search")
     if f.searchHint.SetMaxLines then f.searchHint:SetMaxLines(1) end
     f.searchHint:SetShown(f.moduleQuery=="")
 
@@ -607,6 +609,7 @@ function FS:ShowThemePicker()
         p.back=H:Button(p,"Back to Settings",24,-14,170,function() self:ClearEmbedded(true) end)
         p.setupBtn=H:Button(p,"Open Guided Setup",206,-14,190,function() self.Installer:ShowThemes() end)
         p.community=H:Button(p,self:Tr("MARKET_TITLE"),410,-14,244,function() self.Community:ShowThemes() end)
+        p.editor=H:Button(p,"Theme Editor",666,-14,170,function() self.ThemeEditor:Show() end)
         p.heading=H:Label(p,"Themes",24,-56,420,"ForeverSuiteFontLarge")
         p.hint=H:Label(p,"Choose an appearance theme. Changes apply immediately across all ForeverSuite windows, bars, minimap and unit frames.",24,-82,812)
         p.cards={}

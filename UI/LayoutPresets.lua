@@ -152,7 +152,7 @@ function P:Commit(name,plan)
         end
     end
     local profiles=FS.modules.Profiles
-    if profiles.Backup then profiles:Backup(FS.db.profiles.current,profiles:Snapshot(),"Before layout preset") end
+    if profiles.Backup then profiles:Backup(FS.db.profiles.current,nil,"Before layout preset") end
     local db=FS.db.layout; db.previousPreset={frames=copy(db.frames),links=copy(db.links),viewport=db.viewport,preset=db.preset,native=plan.game and plan.game.previous or nil}
     db.links={}
     db.viewport={width=plan.width,height=plan.height}

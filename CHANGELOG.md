@@ -1,3 +1,28 @@
+# 1.0.30 - 2026-12-25
+
+## Layouts, themes and profiles
+
+- Move multiple frames together in **Layout Studio**, align edges, enter coordinates and undo or redo edits. Set **Smart Visibility** rules per profile with `/fs visibility`.
+- Preview colors, opacity, borders, backgrounds and fonts in **Theme Editor** with `/fs theme`.
+- Create, compare and restore the five latest profile backups with `/fs backups`. Updates and major settings changes create restore points automatically. Personal lists stay separate.
+
+## Raids, dungeons and performance
+
+- Check readiness with `/fs assistant`, configure threat colors and important casts in **Smart Nameplates**, review **Death Recap** and track dungeon progress per character.
+- Unit frames skip redundant health, power and range updates during combat. Nameplates return to the native display when their unit token is restricted. **Dynamic Performance Mode** can reduce background work during raids, combat or sustained low FPS.
+- Run `/fs memory` to inspect module data and shared Lua heap changes. Measurements are optional and cannot determine retained memory per module.
+
+## Planning and everyday tools
+
+- Compare gear sets, set stat caps and track sources with **Gear Advisor** and **Smart Farming**. Compare talent builds side by side and inspect gold, equipment, bank stock and lockouts in **Alt Manager**.
+- Find duplicates and stack space with **Inventory Intelligence**. Enable **Smart Tooltips** for crafting, wishlist and saved character information. Crafting tooltips reuse prebuilt lines to reduce memory use.
+- Use `/fs quick`, `/fs search` and `/fs notifications` to change settings, find tools and review grouped alerts. `/fs afk` opens a quiet clock. The welcome line can show an update from local WowUp data.
+
+## WoW Forever data
+
+- Updated professions to build 1.60.1.71619 with **172 trainers and 2,433 recipes**. Added seven recipes and excluded 31 leveling suggestions with incomplete quantities or no skill-up window.
+- Corrected gathering skill recommendations for Rich Thorium and high-level herbs. Rechecked 76 talent builds and 3,543 gear items against their sources.
+
 # 1.0.29 - 2026-12-25
 
 ## Layouts and profiles

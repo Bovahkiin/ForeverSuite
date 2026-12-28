@@ -1,6 +1,6 @@
 local _,FS=...
 local A,H,T=FS.modules.TalentAdvisor,FS.HUD,FS.Tools
-local tabs={'Overview','Builds','Talents','Gear','Profiles'}
+local tabs={'Overview','Builds','Talents','Gear','Profiles','Compare'}
 local function hide(frame) if frame then frame:Hide() end end
 local function safe(s) return T:Text(s) end
 function A:Form(title,fields,save,label)
@@ -46,7 +46,7 @@ function A:CreateWindow()
     f.heading=H:Label(f,FS.L.M_TALENTADVISOR_TALENT_ADVISOR,64,-23,470)
     f.control=H:Button(f,FS.L.M_TALENTADVISOR_CONTROL_CENTER,754,-20,204,function() FS:ShowConfig() end)
     f.state=H:Label(f,'',24,-66,932);f.nav={}
-    for i,tab in ipairs(tabs) do local name=tab;f.nav[i]=H:Button(f,name,24+(i-1)*188,-106,180,function() A.tab=name;A.page=1;A.message=nil;A:Refresh() end) end
+    for i,tab in ipairs(tabs) do local name=tab;f.nav[i]=H:Button(f,name,24+(i-1)*157,-106,147,function() A.picking=nil;A.tab=name;A.page=1;A.message=nil;A:Refresh() end) end
     f.note=H:Label(f,'',24,-150,932)
     f.rows={}
     for i=1,6 do
@@ -76,9 +76,11 @@ function A:LayoutAdvisor()
     local header=math.max(44,H:TextHeight(f.heading,470,2)+12,H:FitButton(f.control,2)+8)
     local y=24+header;at(f.state,24,y);y=y+H:TextHeight(f.state,932,2)+14
     local nh=30;for _,b in ipairs(f.nav) do nh=math.max(nh,H:FitButton(b,2)) end
-    for i,b in ipairs(f.nav) do at(b,24+(i-1)*188,y);b:SetHeight(nh) end;y=y+nh+14
+    for i,b in ipairs(f.nav) do at(b,24+(i-1)*157,y);b:SetHeight(nh) end;y=y+nh+14
     at(f.note,24,y);y=y+H:TextHeight(f.note,932,2)+14
-    if self.tab=='Talents' then
+    if self.comparing then
+        y=self:LayoutComparison(f,y,at)
+    elseif self.tab=='Talents' then
         for g,label in ipairs(f.treeLabels) do at(label,24+(g-1)*316,y) end;y=y+38
         for id,b in pairs(f.talentButtons) do
             if b:IsShown() then local n=b.talent;at(b,32+(n.group-1)*316+n.column*72,y+n.row*55) end
@@ -117,7 +119,8 @@ function A:DrawTalents()
                 GameTooltip:AddLine(FS.L.M_TALENTADVISOR_LEARNED_2..(A.currentReady and (A.current[id] or 0) or '?')..FS.L.M_TALENTADVISOR_PLANNED..(target[id] or 0)..FS.L.M_TALENTADVISOR_MAX..n.max,1,1,1,true)
                 if n.gate>0 then GameTooltip:AddLine(FS.L.M_TALENTADVISOR_REQUIRES..n.gate..FS.L.M_TALENTADVISOR_POINTS_IN..c.groups[n.group],.8,.8,.8,true) end
                 if n.pre~=0 then GameTooltip:AddLine(FS.L.M_TALENTADVISOR_REQUIRES..n.preRank..FS.L.M_TALENTADVISOR_RANKS_IN..c.nodes[n.pre].name,.8,.8,.8,true) end
-                local desc=T:Text(T:Call(C_Spell and C_Spell.GetSpellDescription,n.spells[1]));if desc~='' then GameTooltip:AddLine(desc,1,1,1,true) end
+                if target[id] then GameTooltip:AddLine(A:TalentReason(active,id,target),.5,.85,1,true) end
+                local desc=T:Text(T:Call(C_Spell and C_Spell.GetSpellDescription,n.spells[target[id]] or n.spells[1]));if desc~='' then GameTooltip:AddLine(desc,1,1,1,true) end
                 GameTooltip:AddLine(FS.L.M_TALENTADVISOR_LEFT_CLICK_PLAN_A_POINT_RIGHT,.5,.85,1,true);GameTooltip:Show()
             end);b:SetScript('OnLeave',function() GameTooltip:Hide() end)
             f.talentButtons[id]=b
@@ -135,14 +138,24 @@ function A:RenderAdvisor()
     local function action(label,run,enabled) actions[#actions+1]={label=label,run=run,enabled=enabled~=false} end
     f.state:SetText((c and c.class or FS.L.M_TALENTADVISOR_UNSUPPORTED_CLASS)..'  |  '..(p and p.name or FS.L.M_TALENTADVISOR_CHOOSE_A_BUILD)..'  |  '..(self.currentReady and ((self.currentSpent or 0)..FS.L.M_TALENTADVISOR_LEARNED..(self.available or 0)..FS.L.M_TALENTADVISOR_UNSPENT_POINTS) or FS.L.M_TALENTADVISOR_LIVE_TALENTS_UNAVAILABLE))
     for _,b in ipairs(f.rows) do b:Hide() end;for _,b in pairs(f.talentButtons) do b:Hide() end;for _,l in ipairs(f.treeLabels) do l:Hide() end
+    self.comparing=nil
+    if f.columns then
+        for _,col in ipairs(f.columns) do col.header:Hide();for _,b in ipairs(col) do b:Hide();b.node=nil end end
+    end
     f.detail:SetText('');f.note:SetText('')
     if not c then add(FS.L.M_TALENTADVISOR_THIS_CLASS_IS_NOT_AVAILABLE_IN)
+    elseif self.tab=='Compare' then self:ComparePlans(f,c,rows,action)
     elseif self.tab=='Overview' then
         f.note:SetText(FS.L.M_TALENTADVISOR_YOUR_NEXT_POINT_AND_THE_DIFFERENCES)
         local id,reason=self:NextPoint();add(id and (FS.L.M_TALENTADVISOR_NEXT_POINT..c.nodes[id].name..(self.available>0 and FS.L.M_TALENTADVISOR_POINT_AVAILABLE or FS.L.M_TALENTADVISOR_WHEN_YOU_EARN_A_POINT)) or (reason or FS.L.M_TALENTADVISOR_CHOOSE_A_BUILD_AND_READ_YOUR))
         if p then
             local target,why=self:ValidatePlan(p)
             if target then
+                if id then
+                    f.detail:SetText(self:TalentReason(p,id,target,(self.current[id] or 0)+1))
+                    rows[1].run=function() A:ExplainNext(p,id,target) end
+                    rows[1].text=rows[1].text..'   |   Why this point?'
+                end
                 local differences=0;for nid in pairs(c.nodes) do if (self.current[nid] or 0)~=(target[nid] or 0) then differences=differences+1 end end
                 add(#p.order..FS.L.M_TALENTADVISOR_PLANNED_POINTS..p.goal..'  |  '..(self.currentReady and differences..FS.L.M_TALENTADVISOR_DIFFERING_TALENTS or FS.L.M_TALENTADVISOR_READ_CURRENT_TALENTS_TO_COMPARE),function() A.tab='Talents';A:Refresh() end)
                 add(FS.L.M_TALENTADVISOR_GEAR_SCALE_2..p.scale..FS.L.M_TALENTADVISOR_STARTER_ESTIMATE,function() A.tab='Gear';A:Refresh() end)
@@ -231,13 +244,14 @@ function A:RenderAdvisor()
         end) end
     end
     local pages=math.max(1,math.ceil(#rows/6));self.page=math.max(1,math.min(pages,self.page))
-    for i,b in ipairs(f.rows) do local row=rows[(self.page-1)*6+i];b.row=row
+    for i,b in ipairs(f.rows) do local row=not self.comparing and rows[(self.page-1)*6+i] or nil;b.row=row
         if row then b:SetText(row.text);b:SetEnabled(row.run~=nil);b:Show();H:SetHelp(b,row.text) end
     end
-    if #rows==0 and self.tab~='Talents' then f.detail:SetText(FS.L.M_TALENTADVISOR_NO_ENTRIES_IN_THIS_VIEW_CHANGE) end
+    if self.comparing then self:DrawComparison(f,rows) end
+    if #rows==0 and self.tab~='Talents' and self.tab~='Compare' then f.detail:SetText(FS.L.M_TALENTADVISOR_NO_ENTRIES_IN_THIS_VIEW_CHANGE) end
     self.actionList=actions
     for i,b in ipairs(f.actions) do local action=actions[i];b:SetShown(action~=nil);if action then b:SetText(action.label);b:SetEnabled(action.enabled) end end
-    f.message:SetText(self.message or (not self.currentReady and self.currentError) or '')
+    f.message:SetText(self.message or (self.tab~='Compare' and not self.currentReady and self.currentError) or '')
     f.previous:SetEnabled(self.page>1);f.next:SetEnabled(self.page<pages);f.page:SetText(self.tab..'  |  '..self.page..' / '..pages)
     self:LayoutAdvisor()
 end

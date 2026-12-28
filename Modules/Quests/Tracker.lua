@@ -92,16 +92,16 @@ function Q:CreateTracker()
     f:EnableMouseWheel(true); f:SetScript("OnMouseWheel",function(_,delta) self.trackerPage=math.max(1,(self.trackerPage or 1)-delta); self:UpdateTracker() end)
     f:SetScript("OnUpdate",function(_,elapsed)
         self.pinElapsed=(self.pinElapsed or 0)+elapsed
-        if self.pinElapsed>=.2 then self.pinElapsed=0; self:UpdateQuestPins() end
+        if self.pinElapsed>=(FS.Performance.reduced and .8 or .2) then self.pinElapsed=0; self:UpdateQuestPins() end
     end)
     FS.Layout:Register("QuestTracker",f,FS.L.M_QUESTS_QUEST_OBJECTIVES); return f
 end
 function Q:UpdateTracker(useRows)
     if not FS:IsModuleEnabled(self.name) or not self:Data().tracker then
-        if self.tracker then self.tracker:Hide() end
+        if self.tracker then FS.Visibility:SetShown("QuestTracker",self.tracker,false) end
         return
     end
-    local f=self:CreateTracker(); f:Show()
+    local f=self:CreateTracker(); FS.Visibility:SetShown("QuestTracker",f,true)
     if not useRows then self:Build() end
     local rows=self:TrackerRows(); local pages=math.max(1,math.ceil(#rows/3))
     self.trackerPage=math.max(1,math.min(self.trackerPage or 1,pages))

@@ -2,17 +2,16 @@ local _,FS=...
 local T=FS.Tools
 local Q=T:Module("Quests","quests",FS.L.M_QUESTS_QUESTS,FS.L.M_QUESTS_FOLLOW_QUEST_OBJECTIVES_AUTOMATIC_DIALOGUE_IS,{tracker=true,accept=false,turnIn=false,minimap=true,worldMap=true,nearby=true,hideComplete=false,collapsed={}},{"QUEST_LOG_UPDATE","QUEST_DETAIL","QUEST_PROGRESS","QUEST_COMPLETE","PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED","ZONE_CHANGED_NEW_AREA","QUEST_POI_UPDATE","QUEST_WATCH_UPDATE","SUPER_TRACKING_CHANGED"})
 Q.options={{key="tracker",label=FS.L.M_QUESTS_SHOW_QUEST_TRACKER},{key="minimap",label=FS.L.M_QUESTS_QUEST_ICONS_ON_MINIMAP},{key="worldMap",label=FS.L.M_QUESTS_QUEST_ICONS_ON_WORLD_MAP},{key="nearby",label=FS.L.M_QUESTS_NEAREST_QUESTS_FIRST},{key="hideComplete",label=FS.L.M_QUESTS_HIDE_COMPLETED_QUESTS_IN_TRACKER},{key="accept",label=FS.L.M_QUESTS_AUTO_ACCEPT_QUESTS},{key="turnIn",label=FS.L.M_QUESTS_AUTO_TURN_IN_WITHOUT_REWARD_CHOICES}}
-function Q:Build()
-    self.rows={}
-    self.byID={}
-    self.pinLocations=nil
-    local count=T:Call(C_QuestLog and C_QuestLog.GetNumQuestLogEntries) or T:Call(GetNumQuestLogEntries) or 0
+function Q:ReadLog()
+    local rows,byID,section={},{},""
+    local count=T:Call(C_QuestLog and C_QuestLog.GetNumQuestLogEntries) or T:Call(GetNumQuestLogEntries)
     for i=1,T:Number(count) and count or 0 do
         local info=T:Call(C_QuestLog and C_QuestLog.GetInfo,i)
         if not info and GetQuestLogTitle then
             local title,level,_,header,_,complete,_,id=T:Call(GetQuestLogTitle,i)
             info=title and {title=title,level=level,isHeader=header,isComplete=complete==1,questID=id}
         end
+        if type(info)=="table" and FS.HUD:Safe(info.isHeader) and info.isHeader then section=T:Text(info.title) end
         if type(info)=="table" and FS.HUD:Safe(info.isHeader) and FS.HUD:Safe(info.isHidden) and not info.isHeader and not info.isHidden and T:Text(info.title)~="" then
             local id=T:Number(info.questID) and info.questID or nil
             local objectives=id and T:Call(C_QuestLog and C_QuestLog.GetQuestObjectives,id)
@@ -28,12 +27,17 @@ function Q:Build()
             local distance=id and T:Call(C_QuestLog and C_QuestLog.GetDistanceSqToQuest,id)
             local ready=id and T:Call(C_QuestLog and C_QuestLog.IsComplete,id)
             local complete=ready==true or (FS.HUD:Safe(info.isComplete) and info.isComplete==true)
-            local row={id=id,index=i,title=info.title,objectives=parts,details=details,complete=complete,
+            local row={id=id,index=i,section=section,title=info.title,objectives=parts,details=details,complete=complete,
                 distance=T:Number(distance) and distance>=0 and math.sqrt(distance) or nil,text=(complete and FS.L.M_QUESTS_READY or "")..info.title..(#parts>0 and " - "..table.concat(parts,"; ") or "")}
-            self.rows[#self.rows+1]=row
-            if T:Number(row.id) then self.byID[row.id]=row end
+            rows[#rows+1]=row
+            if T:Number(row.id) then byID[row.id]=row end
         end
     end
+    return rows,byID,T:Number(count)
+end
+function Q:Build()
+    self.rows,self.byID=self:ReadLog()
+    self.pinLocations=nil
     self.status=#self.rows..FS.L.M_QUESTS_QUESTS_IN_YOUR_LOG_SELECT_A
 end
 function Q:OnSelect(row)
@@ -92,7 +96,7 @@ function Q:SettingsChanged()
     self.trackerSignature=nil; self.routePlan=nil
     base(self)
     self:SyncParty()
-    if self.tracker then self.tracker:SetShown(FS:IsModuleEnabled(self.name) and self:Data().tracker) end
+    if self.tracker then FS.Visibility:SetShown("QuestTracker",self.tracker,FS:IsModuleEnabled(self.name) and self:Data().tracker) end
     self:NativeTracker(); self:UpdateQuestPins()
 end
 Q.actions={{label=FS.L.M_QUESTS_QUEST_LOG,run=function() T:Call(ToggleQuestLog) end}}

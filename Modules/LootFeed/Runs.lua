@@ -16,6 +16,7 @@ local function refresh()
 end
 
 function F:StopRuns()
+    FS.Farming:Stop()
     if self.runDetail==self.run then self.runDetail=nil end
     self.run=nil
     for _,run in ipairs(self.runs) do run.notify=nil end
@@ -90,6 +91,7 @@ function F:CompleteDungeon()
     local run=self.run
     if not run or run.completed then return end
     run.completed=true
+    FS.DungeonProgress:Completed(run.name)
     -- Completion can precede the chest. Keep recording until the zone exit.
     C_Timer.After(5,function()
         if self.run~=run then return end
@@ -106,6 +108,8 @@ function F:CheckDungeon()
     if not kind then return end
     local inside=kind=="party"
     name=T:Text(name)
+    FS.Farming:Zone(name,kind,difficulty)
+    if not inside then FS.DungeonProgress:Changed() end
     local run=self.run
     if run and inside and (not map or not run.map or map==run.map)
         and (name=="" or run.name==name or run.name=="Dungeon")

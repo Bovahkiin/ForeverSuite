@@ -106,6 +106,7 @@ end
 function L:SetStudioMode(mode)
     if not self.active or InCombatLockdown() then return end
     self:ClearStudio()
+    self.multi={}
     if mode~="live" then self.studioMode=mode end
     self.overlay.modes[4]:SetText(FS:Tr("STUDIO_RAID_SIZE",self.previewCount or 40))
     for i,b in ipairs(self.overlay.modes) do b:SetEnabled(mode~=modes[i] or i==4) end

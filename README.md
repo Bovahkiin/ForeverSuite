@@ -33,18 +33,77 @@ Enable all three in the game's AddOns list. `ForeverSuite.toc` should sit direct
 inside `ForeverSuite/`. Use the attached release ZIP for manual installation.
 The two data addons load when their tools need them.
 
+With the welcome message enabled, login and `/reload` show the installed
+version in one chat line. If [WowUp's local update list](https://github.com/WowUp/WowUp.Addon/blob/main/AddonManagers.md)
+reports a newer stable release, that line includes it. ForeverSuite makes
+no online request or periodic check. A missing update notice does not
+confirm you have the latest release.
+
 ## Make it yours
 
 1. On first login, choose **Start ForeverSuite Tour** or **Skip ForeverSuite Tour**.
    Guided Setup lets you choose your theme, frame layout, play style and Bags and Bank layout.
 2. Type **`/fs`** to open the Control Center. **Tools** is your home for pinned shortcuts.
-3. Open **Browse all tools** to see what each tool does, open it or change its
-   settings. Use **Pin** to keep it on your home screen.
+3. Scroll through **Tools** to open a tool or change its settings.
+   Use **Pin** to move a tool to the top of the list.
 4. Use **Settings** for customization, **Modules** to enable or disable features,
    and **Profiles** to save or switch your setup.
 
-Use **Quick Links** on the left for **Raid prep**, **Loot session**, **Alt Tracker**,
+Use **Quick Links** on the left for **Raid prep**, **Loot session**, **Alt Manager**,
 **Themes** and **Online presets**. On smaller screens, scroll the links separately.
+
+### Quick Settings
+
+Use `/fs quick` to jump to the top of **Tools**. Toggle the minimap button,
+quest tracker, waypoint navigation, Gear Advisor scores and the loot feed in
+combat. **Performance mode** cycles through Off, Raid combat, All combat and
+Adaptive. Use `/fs dynamic` to adjust the FPS threshold. Changes save to the
+active profile. Disabled modules stay off.
+
+### Global Search
+
+Type in the top bar to filter the current list. Press **Enter** to search
+across categories, click **Global Search** or type `/fs search frost`.
+Choose a category to narrow the results.
+
+- **Settings** finds options and common tasks. **Modules** opens module
+  settings and tools.
+- **Items** accepts names of at least two characters, item links and exact
+  IDs such as `#2589`. Search uses your bags, equipment, wishlist and known
+  items in saved records. The Items filter also checks cached names from the
+  optional gear catalog when the client supports it. Try the ID if a name
+  is unavailable. Select an item to see quantities and known boss sources,
+  find it in Bags or add a wishlist goal.
+- **Talents** searches your current class. Select a talent to inspect ranks
+  and requirements, or a build to open a comparison.
+- **Presets** selects a saved layout, profile or community preset for review.
+  Applying it remains a separate action.
+
+### Notification Center
+
+Open `/fs notifications` or choose **Notifications** from the minimap menu.
+Recent alerts of the same type share a ten-second window. Repeated messages
+show a count. Distinct creature sightings keep separate rows. **By category**
+combines all retained groups of each type. Search includes follow-up messages.
+Select **Details** for times and counts, or **Alert settings** to configure
+the selected type.
+
+The current session keeps the latest 50 groups. Each group retains up to
+eight different messages and counts additional alerts. Sound and popup
+cooldowns are independent of history. Sound tests stay out of the list.
+
+### AFK Mode
+
+Type `/fs afk` for a quiet view with the clock, location and elapsed time.
+Choose **Tools → AFK Mode** or type `/fs afk settings` to enable automatic
+entry for the current profile. This option starts off and requires Leveling
+& QoL. The view follows the game's AFK flag without changing it.
+
+Click **Return**, press Escape or start moving to dismiss the view. Combat,
+ready checks and group invitations also bring the interface back. Dismissing
+the view while still flagged away keeps it closed until the next AFK period.
+ForeverSuite alert sounds and popups pause while the view is open. Enabled
+history continues recording in Notification Center.
 
 ### Dashboard widgets
 
@@ -58,6 +117,21 @@ Character, Quest tracker and Gear check are visible by default. You can also
 add Dungeon loot, Combat History, Performance, Statistics, Navigation,
 Talent Advisor and Bags. Click a card outside edit mode to open its tool. Clear the search
 box to see the dashboard again.
+
+### Theme Editor
+
+Open **Themes → Theme Editor** or type `/fs theme`. Choose a base first.
+Changing the base replaces the accent, background and border colors in the
+preview. Enter six hex digits with an optional #. The editor checks contrast
+and previews global font, scale, weight and outline. Module font overrides
+stay in place.
+
+Choose a solid or textured background, fine or bold border and 40–100%
+background opacity for the Control Center and standard tool windows. Text
+and controls keep their opacity. **Reset preview** starts over with the chosen
+base. **Back to Themes** discards unapplied changes. **Apply to profile**
+creates a restore point in `/fs backups`. Choosing a built-in or community
+theme later replaces the window style and colors. Global fonts are independent.
 
 ### Community themes
 
@@ -173,7 +247,7 @@ turn-ins and successful boss encounters from game events, and personal
 items and money from the enabled Loot Feed categories. These counters
 exclude crafting, vendor sales and estimated item prices. Disabled sources
 can leave gaps in the totals. Profile exports and session resets leave the
-history untouched. Forgetting an alt in Alt Tracker removes its history too.
+history untouched. Forgetting an alt in Alt Manager removes its history too.
 
 ### Quest route
 
@@ -188,6 +262,25 @@ can take priority over a slightly closer one. Terrain and travel time can
 change the best route. Unmapped quests follow by reported distance, then by
 log order. The tracker reuses the previous plan in combat. Turn the route off
 to restore your previous sorting preference.
+
+### Profile Backup Manager
+
+Open `/fs backups`, **Tools → Profile Backup Manager** or **Profile Center → Backups**.
+Choose **Create** to save the active profile with an optional label. Search by
+profile, label or version. **Compare** lists settings that differ from your active
+profile. **Restore** activates the original profile name after confirmation.
+If that name already exists, its previous settings get a restore point first.
+**Delete** also asks for confirmation.
+
+ForeverSuite keeps the five most recent restore points across profiles in local
+saved settings. It saves one before an addon upgrade, manual profile switch,
+profile overwrite, import, layout preset, community theme install or settings
+reset. Automatic switches and ordinary reloads leave the list alone. The first
+load with older settings may create one baseline if the old version is unknown.
+
+A restore point covers one profile. It cannot recover other profiles or personal
+lists erased by a full reset. Restoring keeps your current wishlist, notes, routes
+and party sharing preference.
 
 ### Share a preset
 
@@ -205,6 +298,12 @@ Party shows four allies alongside your player frame. Raid draws 40 sample
 health bars. Red outlines identify overlapping frames. Drag the toolbar
 aside if it covers a frame. **Live** returns to the regular editor.
 **Save** keeps your changes and **Cancel** returns to the last save.
+
+Shift-click another frame to move a group. Drag near a HUD edge or center
+with **Magnets** enabled to align it. Cycle through 8, 16, 32 or 64 UI units
+with **Grid**. Enter X from the screen center and Y from the bottom and
+press Enter for precise placement without snapping. Undo and redo cover
+up to 20 changes since the last save.
 
 ### Switch profiles automatically
 
@@ -234,6 +333,58 @@ clears this character's saved summaries. They stay in DataHub across profile
 changes and are excluded from exports. The live report's metric, session
 and character filters do not affect these group totals.
 
+### Death Recap
+
+Use `/fs recap` or **Combat History → Death Recap** outside combat. The
+first hit in [the game's death recap](https://warcraft.wiki.gg/wiki/API_C_DeathRecap.GetRecapEvents)
+identifies the fatal attack. Select **Details** for readable source, overkill,
+absorbed damage and health before the hit. Damage totals cover the returned
+hits and include any reported overkill.
+
+For healing, enable **Record combat** and switch **Tracking** on before
+a fight. This optional setting keeps up to 64 readable player damage and
+healing events from the final ten seconds. Observed damage is a fallback
+when the game provides no hits. It cannot establish the cause of death.
+A limited sample is marked partial. Unavailable healing is shown as unknown.
+Tracking data stays in memory and clears when disabled or on reload.
+
+### Smart Visibility
+
+Open **Browse all tools → Smart Visibility** or type `/fs visibility`.
+Select the quest tracker, experience/reputation bar, gear button, waypoint,
+clock, buff reminders, weapon swing timer or cooldown strip. **Next rule**
+and **Previous rule** cycle through these choices.
+
+- **Module default** follows the widget's normal behavior.
+- **In combat** and **Out of combat** follow combat state.
+- **With a target**, **Party or raid** and **Raid only** follow your current situation.
+- **Mouseover** reveals the widget when the pointer enters its location.
+  **Combat or mouseover** also reveals it throughout combat.
+
+For example, set the quest tracker to **Out of combat** and the gear button
+to **Mouseover**. **Reset widget** restores just the selected rule. Layout
+Studio temporarily ignores rules so you can find and move your widgets.
+Rules never enable a disabled module, invent active timers or override a
+module's own restrictions. They are saved per profile.
+
+### Dynamic Performance Mode
+
+Open **Browse all tools → Dynamic Performance** or type `/fs dynamic`.
+Select a mode and click **Use mode**. The default is **Off**.
+
+- **Raid combat** reduces background work while fighting in a raid group.
+- **All combat** applies the same reductions in any fight.
+- **Adaptive** samples FPS once per second in combat. Use the FPS button to
+  choose 30, 45 (default) or 60 FPS. Two consecutive samples below the
+  threshold activate reductions. Three consecutive samples at least 5 FPS
+  above it restore normal updates.
+
+Reduced updates slow periodic map and quest scans, waypoint animation and
+minimap overlays. Gear Planner processes smaller batches while loading.
+Health, casts, interrupts, cooldowns and swing timers keep their normal update
+rates. Each mode restores normal rates after combat and leaves game graphics
+settings untouched. Use **Monitor** to compare pulls.
+
 ### Performance Monitoring
 
 Open **Browse all tools → Performance** or type `/fs monitor`.
@@ -251,6 +402,24 @@ with nested work counted once under the outer call. Heap changes estimate the
 net change in shared Lua memory during those calls. Garbage collection can
 make them negative. Only addon snapshots show ForeverSuite's memory usage.
 Memory scans are skipped in combat. A dash means a reading was unavailable.
+
+### Module Memory Inspector
+
+Open **Tools → Module Memory Inspector** or type `/fs memory`. **Scan data**
+reads the addon memory total when available and counts entries, tables and
+distinct string bytes in each module's settings. It also checks selected
+caches for Bags, Gear Advisor, Quests and Loot Feed. **Details** separates
+cache entries and shows the change since the preceding complete scan.
+A plus suffix marks a partial scan. Each module is limited to 5,000 entries
+and 16 levels. Repeated references within a module count once.
+
+**Measure 30 seconds** shares one recording with Performance Monitoring.
+Sort by entries, string bytes or heap change. **Details** reports the number
+of sampled calls, mean and largest changes, and negative readings. These
+are shared Lua heap estimates. Garbage collection can reduce the total during
+a call. Neither these changes nor the counted data sizes establish how much
+memory a module retains. Only the addon-wide reading measures total addon
+memory. Scanning is manual and disabled in combat.
 
 ### Online presets
 
@@ -310,6 +479,58 @@ hidden when progress is available. Toggle **Quest target marker** in the
 designer's **Text** tab. This works with the client's quest data; it does not
 guess drops from NPC names.
 
+### Inventory Intelligence
+
+Open **Bags → Inventory tools → Review bags** or type `/fs inventory`.
+Use **Show** to filter a snapshot, **Details** for bag and slot numbers or
+**Find in bags** for an exact item ID search such as `#111`. Refresh after changing your bags.
+The review never moves, sells or deletes items.
+
+- **Space** estimates how many slots compatible partial stacks could free.
+  Item links and binding status must match. Locked or unreadable items are skipped.
+- **Copies** lists matching non-stackable items and any known protections.
+- **Gear** flags lower-scoring spares and shows an observation after seven
+  days without seeing that item ID equipped. The first review starts this
+  per-character timer. Equipping any copy resets it. Other builds and special
+  effects may still make an item useful. Protected items and gear pinned in
+  either BiS plan or on the active wishlist are excluded from these suggestions.
+- **Materials** sorts stacks by estimated total value using the Loot Feed
+  price source. Check the source and age in Details. Bound items only use
+  vendor prices when enabled.
+
+### Smart Nameplates
+
+Type `/fs plates` or open **Nameplate Designer → Smart**. Existing profiles
+keep their original appearance until you change these options.
+
+- **Threat colors** can follow your assigned role or use a fixed tank or
+  damage/healer view. The tank view marks secure aggro green, a contested
+  target orange and lost aggro red. Auto falls back to damage/healer if the
+  role is unknown. The accessibility palette takes precedence.
+- **Highlight casts** uses your list under **Edit important spell IDs**.
+  Interruptible highlighted casts show an orange interrupt cue. Other
+  important casts show a purple warning. You can include all interruptible
+  enemy casts. These cues do not check your cooldown or perform actions.
+- **Execute health %** adds a gold line at or below your chosen threshold
+  on living enemies. Set it to zero to disable it.
+- **Fade low-priority enemies** keeps your target, focus, world bosses,
+  threat warnings, highlighted casts and enemies in execute range bright.
+  Cycle between Hostile and Neutral in the preview to compare the effect.
+
+### Raid & Dungeon Assistant
+
+Open `/fs assistant` inside a dungeon or raid. **On entry** is off by default.
+Turn it on for one private chat summary on entry. The summary waits for
+combat to end and is skipped if you leave first. No group message is sent.
+
+The assistant uses the lowest readable durability and the preparation
+goal for that instance, your configured Buffs reminders, unfinished quests
+matching the current map or instance name, and outstanding wishlist drops.
+Select a quest or wishlist item to open it. Potential upgrades use the
+Gear Advisor comparison from Smart Farming. Select one to pin it to your
+personal set. If item data is still loading, open the assistant and use
+**Refresh**. A plus sign after the upgrade count means the list is incomplete.
+
 ## Gear Advisor
 
 Open **Gear Advisor → Gear check** or type `/fs gearcheck`. The first rows
@@ -323,6 +544,46 @@ client exposes it in readable tooltip text. Hover for the effects. Upgrade
 rows and item tooltips warn when a higher stat score would replace a piece
 of a different set. Check the effect before swapping. Use **View** to return
 to Upgrades. Set bonuses and procs remain outside the stat score.
+
+### Personal best-in-slot sets
+
+Use `/fs bis` to edit sets A and B for this character. Select **Edit slot**
+and paste an item link or ID, or select an item in Gear Planner and choose
+**Pin to BiS**. Clear an entry to follow your equipped gear. Plans retain
+item IDs, so they do not simulate custom gems or enchants on linked items.
+
+**Compare sets** shows totals against equipped gear. Optional rating caps
+limit the contribution of the combined gear stats to each score. Enter
+rating points, excluding contributions from other sources. Two-handed
+weapons suppress off-hand stats. Readable set effects appear separately.
+
+### Smart Tooltips
+
+Open **Smart Tooltips** in All Tools or type `/fs tooltips`. Select a row
+and click **Toggle**. Each option starts off and only adds lines to matching
+items outside combat.
+
+- **Saved quantities** combines recorded bags and personal banks on other
+  characters across realms. It shows up to two character names and excludes
+  shared storage. See `/fs alts` for recording dates.
+- **Crafting uses** loads the local profession catalog once. Examples show how
+  many units of this material each recipe needs per craft. The catalog also
+  includes recipes your character has yet to learn.
+- **Wishlist** shows the source of an outstanding goal in the active profile.
+  Acquired goals disappear from tooltips.
+
+### Smart Farming
+
+Use `/fs farm` to find boss drops for outstanding wishlist goals and the
+active BiS plan. Select a row for reported lockouts, visits and looted
+money. Loot Feed run tracking counts instance entries, including incomplete
+runs. **Upgrades** filters Gear Planner's top picks for that instance against
+equipped gear using your current level, weights and upgrade threshold.
+
+**Navigate** uses a saved entrance, a matching map pin or an entrance
+discovered by the client. If none is available, enter a map ID and X/Y
+percentages. **Set entrance** lets you override the location for this
+character. Clear the map ID to remove the override.
 
 ## Loot Feed
 
@@ -341,6 +602,25 @@ hover for details and pause fading, click item links, or right-click to dismiss.
   TSM market data or vendor value; the source is labeled and no scan starts automatically.
 - Optional Masque skins affect item icons. The surrounding feed keeps ForeverSuite's
   styling and works independently alongside ElvUI. No other addon is required.
+
+### Dungeon Progress Tracker
+
+Open **Dungeon Progress Tracker** or type `/fs dungeons`. The current dungeon
+appears first, followed by dungeons with outstanding Gear Wishlist goals.
+Choose **View progress** for recorded kills in the current or most recent
+visit, lifetime kill counts and wanted drops. Use **Add drop** with a boss
+selected to prefill the source. Open a wanted item to manage its wishlist goal.
+
+**Loot Feed → Dungeon summaries** controls recording. Visits count entries,
+including incomplete runs, and survive a reload inside the dungeon. Reported
+completions count only explicit completion events from the game. A boss
+without a recorded kill may have been missed by the client. The boss list
+combines journal entries, local gear sources and observed encounters.
+
+Visits and kills belong to the character. Wishlist goals follow the active
+profile. A matching personal encounter drop can complete a goal automatically.
+Another group member's loot leaves it open. Missing item names use the item ID
+until the client supplies the name. The tracker adds no chat messages.
 
 ### Dungeon summaries
 
@@ -374,7 +654,7 @@ screens they use an attached drawer. Closing the source also closes its tools.
 
 | Screen | Quick access |
 | --- | --- |
-| Character | Gear Advisor, Gear Planner, Wishlist, Alt Tracker and Character Overview. Middle-click an equipment slot to plan that slot. |
+| Character | Gear Advisor, Gear Planner, Wishlist, Alt Manager and Character Overview. Middle-click an equipment slot to plan that slot. |
 | Bags | Bag tools for checklists, alts and shopping. Plan item beside More item options uses the selected item. |
 | Bank | Blizzard's native bank stays visible while Bags opens beside it with **Deposit materials** for trade goods. |
 | Professions | Selected-recipe materials, skill-ups, cost estimates, recipe sources, level routes, recommendations and trainer information. |
@@ -426,6 +706,16 @@ variation. Share builds through copyable codes and keep an account-wide library
 in DataHub. Build profiles combine a plan and gear preferences, with an optional
 layout and undo. Plans never spend or reset talents for you.
 
+**Talent Advisor 2.0** adds **Compare** (`/fs compare`). Click either column
+heading to choose a guide, personal or community build, the active plan or
+draft, or your learned talents when available. Tree totals follow the order
+above the columns. Swap builds or include shared talents to see matching ranks.
+Click a rank for the planned investment, prerequisites and any available
+in-game spell description. On **Overview**, click **Why this point?** to see
+where the next rank fits. Explanations use the plan's point order, which can
+be generated from a guide's final allocation. Comparing keeps your active
+build, draft and gear preferences intact.
+
 The normal Talents screen highlights the build you follow: **gold** marks the
 next legal point, **blue** planned talents, **green** matched planned ranks and
 **purple** flexible choices. **P5**, for example, means five ranks are planned.
@@ -446,12 +736,19 @@ Quality of Life settings.
 
 DataHub keeps account-wide character records separate from UI profiles. Your
 name, realm, level, class, faction and last-seen time update automatically.
-Open **All Tools → Alt Tracker** to browse these characters. Search by name,
-realm, class or faction and sort by name, level or recorded date. Hover a
-character for professions and bag totals. Use **Show record** to see bags,
-equipment, professions, faction standings, watched progress and an achievement
-summary with points. **Record character** updates readable sections for the
-character you are playing. Each section retains its own recording date.
+Open **Alt Manager** (`/fs alts`) for an account overview. The gold total
+shows how many characters have a saved balance. Rested XP is a percentage
+of one level at the last reading. Offline gains are not estimated. Search by
+name, realm, class, faction, profession or instance. Sort by name, level or
+recording date. Hover a character for balances, professions and active lockouts
+with reset dates. **Show record** includes personal bank stock, bags, equipment,
+faction standings, watched progress and achievement points.
+
+Use **Record character** to refresh gear, professions and other readable
+sections. Visit a personal bank with the Bank module enabled to update saved
+bank counts. Guild and account storage are excluded. Each section retains
+its own recording date. Reopen Alt Manager to refresh the current character's
+balance, rested XP and lockouts.
 Achievement totals cover the entries scanned by Legacy Challenges.
 Existing Character stock shortcuts and records still work.
 The original legacy saved data is retained; removing an alt asks for confirmation.
@@ -535,17 +832,35 @@ each tool or its settings.
 | Command | Action |
 | --- | --- |
 | `/fs` | Open the Control Center. |
+| `/fs quick` | Jump to Quick Settings on the Tools page. |
+| `/fs backups` | Create, compare, restore or delete profile backups. |
+| `/fs notifications` | Review grouped session alerts. |
+| `/fs afk` | Show or dismiss the quiet clock. |
+| `/fs afk settings` | Configure automatic AFK Mode. |
+| `/fs search [words]` | Open Global Search with an optional query. |
 | `/fs setup` | Reopen Guided Setup. |
 | `/fs tour` | Start the ForeverSuite Tour. |
 | `/fs help` | Open layout recovery. |
 | `/fs addons` | Choose supported addon systems. |
 | `/fs tools` | Open the tool browser at its last selected tool. |
 | `/fs talents` | Open Talent Advisor. |
+| `/fs compare` | Compare talent builds and inspect recommended ranks. |
+| `/fs alts` | View saved balances, gear, professions, personal bank stock and lockouts. |
+| `/fs tooltips` | Toggle alt stock, crafting uses and wishlist matches in item tooltips. |
+| `/fs dungeons` | Check dungeon visits, boss kills and outstanding wishlist drops. |
 | `/fs guild` | Plan guild events, manage attendance and check raid preparation. |
 | `/fs guildprofiles` | Share selected profile sections and review incoming guild codes. |
+| `/fs theme` | Preview and apply profile colors, backgrounds, borders and fonts. |
 | `/fs themes` | Browse, create, preview and install community palettes. |
+| `/fs memory` | Inspect module data and shared heap changes. |
 | `/fs stats` | Compare characters and daily activity in the Statistics Dashboard. |
 | `/fs gearcheck` | Check equipped sets, gems and enchants. |
+| `/fs recap` | Review a death and configure optional player event tracking. |
+| `/fs inventory` | Review carried items, potential space savings and material values. |
+| `/fs assistant` | Review the current instance and toggle the entry summary. |
+| `/fs plates` | Open the Smart tab in Nameplate Designer. |
+| `/fs bis` | Build and compare two personal gear sets. |
+| `/fs farm` | Find bosses, lockouts, entrances and upgrades for wanted gear. |
 | `/fs lootfeed` | Preview Loot Feed (`/fs lootfeed history`, `/fs lootfeed settings`). |
 | `/fs lootfeed runs` | Review dungeon loot, estimated proceeds and missing prices. |
 | `/fs undo` | Undo the last supported settings change. |

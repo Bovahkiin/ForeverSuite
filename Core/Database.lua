@@ -13,7 +13,7 @@ local _, FS = ...
 -- listed by /fs errors.
 FS.schemaVersion = 4
 FS.migrationStores = {}
-local MAX_BACKUPS = 5
+FS.profileBackupLimit = 5
 local NOT_IN_BACKUP = { profiles = true, patchLog = true, setup = true, compatibility = true }
 
 local function deepCopy(value)
@@ -63,7 +63,7 @@ local function backupIntoProfiles(data, before, from, target)
         reason = "Before settings upgrade (version " .. from .. " to " .. target .. ")",
         time = time and time() or 0,
     })
-    while #profiles.backups > MAX_BACKUPS do table.remove(profiles.backups) end
+    while #profiles.backups > FS.profileBackupLimit do table.remove(profiles.backups) end
 end
 
 FS.migrations = FS:RegisterMigrationStore("db", FS, "schemaVersion", 3, "Settings", backupIntoProfiles)
@@ -127,6 +127,8 @@ FS.defaults = {
     nameplates = { enabled = true, scale = 1, enemies = true, friendlyPlayers = false, friendlyNPCs = false },
     character = { enabled = true },
     layout = { snap = true, frames = {} },
+    visibility = {},
+    dynamicPerformance = { mode = "off", threshold = 45 },
     vendor = {
         enabled = true, mode = "manual", includeGray = true,
         showPanel = true, report = true, protectRare = true,
@@ -145,8 +147,10 @@ function FS:InitializeDatabase()
     if type(ForeverSuiteDB) ~= "table" then ForeverSuiteDB = {} end
     local data=ForeverSuiteDB
     self.databaseReadOnly=nil; self.newerData=nil
+    local migrated
     if not fresh then
         local result, info = self:MigrateData(data)
+        migrated=result==true and #info>0
         if result == false then
             self:ReportMigrationFailure(info)
             self.databaseReadOnly=true; data=deepCopy(data)
@@ -155,6 +159,7 @@ function FS:InitializeDatabase()
             self:Print("Your saved settings come from a newer ForeverSuite (data version " .. info .. "). They are preserved; this session uses a temporary copy. Update the addon before saving profile changes.")
         end
     end
+    if not self.databaseReadOnly then self.ProfileBackups:OnLoad(data,fresh,migrated) end
     -- Only an explicit saved choice may skip onboarding; partial settings are not completion.
     if type(data.setup)~="table" then data.setup={completed=false,dismissed=false} end
     if firstRun then
@@ -168,6 +173,8 @@ function FS:InitializeDatabase()
     local simplifyBags = type(data.bags) == "table" and data.bags.uiVersion ~= 1
     self:ApplyDefaults(data, self.defaults)
     self.db = data
+    self.Performance:ConfigureDynamic()
+    self.Visibility:Configure()
     if self.Typography then self.Typography:Normalize() end
     if simplifyBags then self.db.bags.showEmpty = false end
     self.db.bags.uiVersion = 1
@@ -204,8 +211,12 @@ function FS:ResetDatabase()
     if self.databaseReadOnly then self:Print("Saved settings are read-only. Update ForeverSuite before resetting settings."); return end
     if self.modules.Vendor and self.modules.Vendor.busy then self:Print("Stop the vendor action before resetting settings."); return end
     if self.Extensions and self.Extensions.FinishGathering then self.Extensions:FinishGathering("Settings reset") end
+    local manager=self.db.profiles
+    self.modules.Profiles:Backup(manager.current,nil,"Before settings reset")
+    local backups=manager.backups
     ForeverSuiteDB = {}
     self:InitializeDatabase()
+    self.db.profiles.backups=backups
     if self.Extensions then self.Extensions:Normalize(); self.Extensions:Refresh() end
     self:SelectLocale()
     if self.window then

@@ -1,5 +1,13 @@
 local _,FS=...
 FS.patchNotes={
+    {version="1.0.30",lines={
+        "Open /fs quick or /fs search to reach settings, tools, items, builds and presets. Review grouped alerts in /fs notifications.",
+        "Layout Studio adds multi-select, alignment, precise positioning and undo. Use /fs visibility to show HUD elements only when needed.",
+        "Try /fs theme for a live preview and /fs backups to compare or restore profiles. /fs afk opens a quiet clock.",
+        "Plan gear sets and farming routes, compare talent builds and check your alts. Profession routes now reference 172 trainers.",
+        "Use /fs assistant before a pull. Explore Smart Nameplates, Death Recap, Dungeon Progress and optional tooltip details.",
+        "Unit frames skip repeated health and power writes. Open /fs dynamic for performance modes or /fs memory to inspect module activity.",
+    }},
     {version="1.0.29",lines={
         "Layout Studio previews solo, party and 10, 20 or 40-player raids. Match frame widths, save spacing and check for overlaps.",
         "Switch profiles by activity and explore community presets on Discord. Guildmates can review and exchange layouts and themes.",

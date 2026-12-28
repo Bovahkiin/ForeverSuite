@@ -4,9 +4,9 @@
 ## IconTexture: Interface\AddOns\ForeverSuite\Assets\Icon-FS.png
 ## Author: DeluxiZ
 ## X-License: MIT
-## Version: 1.0.29
+## Version: 1.0.30
 ## SavedVariables: ForeverSuiteDB, ForeverSuiteStock, ForeverSuiteHub
-## OptionalDeps: OpenMap, Auctionator, TradeSkillMaster, Masque, ElvUI
+## OptionalDeps: OpenMap, Auctionator, TradeSkillMaster, Masque, ElvUI, wowup_data_addon
 
 Core/Init.lua
 Localization/enUS.lua
@@ -15,6 +15,9 @@ Core/Utils.lua
 Core/Client.lua
 Core/Performance.lua
 Core/Monitor.lua
+Core/MemoryInspector.lua
+Core/DynamicPerformance.lua
+Core/Visibility.lua
 Core/Database.lua
 Core/DataHub.lua
 Core/Statistics.lua
@@ -31,11 +34,13 @@ UI/Layout.lua
 UI/LayoutFit.lua
 UI/LayoutLinks.lua
 UI/LayoutStudio.lua
+UI/LayoutEditing.lua
 Core/ProfileSwitch.lua
 UI/ConfigWindow.lua
 UI/ConfigViewport.lua
 UI/Workspace.lua
 UI/Dashboard.lua
+UI/QuickSettings.lua
 UI/UpdateNotes.lua
 UI/AboutWindow.lua
 UI/MinimapButton.lua
@@ -65,6 +70,7 @@ Modules/Nameplates/Style.lua
 Modules/Nameplates/Designer.lua
 Modules/Nameplates/AuraRules.lua
 Modules/Nameplates/Quests.lua
+Modules/Nameplates/Smart.lua
 Modules/Character/Init.lua
 Modules/Character/Data.lua
 Modules/Character/UI.lua
@@ -87,6 +93,7 @@ Modules/Cooldowns/Init.lua
 Modules/Cooldowns/HUD.lua
 Modules/Combat/Init.lua
 Modules/Combat/History.lua
+Modules/Combat/Recap.lua
 Modules/Combat/SwingTimer.lua
 Modules/Professions/Init.lua
 Modules/Professions/Routes.lua
@@ -113,6 +120,7 @@ Modules/TalentAdvisor/Data/MAGE.lua
 Modules/TalentAdvisor/Data/WARLOCK.lua
 Modules/TalentAdvisor/Data/DRUID.lua
 Modules/TalentAdvisor/Library.lua
+Modules/TalentAdvisor/Compare.lua
 Modules/TalentAdvisor/UI.lua
 Modules/Bags/Bank.lua
 UI/WindowManager.lua
@@ -123,12 +131,22 @@ UI/GuildSkin.lua
 UI/Installer.lua
 UI/LayoutPresets.lua
 Core/Extensions.lua
+Core/ProfileBackups.lua
+Core/Notifications.lua
+Modules/GearAdvisor/Sets.lua
+Modules/GearAdvisor/Farming.lua
 Core/Community.lua
 Modules/Guild/Sharing.lua
 Core/PluginAPI.lua
 Modules/Extensions.lua
+Modules/InstanceAssistant.lua
+Modules/AltManager.lua
+Modules/QoL/SmartTooltips.lua
+Modules/DungeonProgress.lua
+Modules/Bags/Intelligence.lua
 UI/Workbench.lua
 UI/Community.lua
+UI/ThemeEditor.lua
 Modules/Guild/Tools.lua
 UI/GuildTools.lua
 UI/Statistics.lua
@@ -136,6 +154,8 @@ UI/TrainerButton.lua
 UI/ToolHelp.lua
 Core/Compatibility.lua
 UI/Beginner.lua
+UI/GlobalSearch.lua
+UI/AFK.lua
 UI/Overview.lua
 UI/ContextTools.lua
 UI/ContextActions.lua

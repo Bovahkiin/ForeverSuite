@@ -47,7 +47,7 @@ function M:SyncNativeWaypoint(p)
 end
 function M:ClearNavigation()
     self.suppressedQuest=self.questID; self.questID=nil; self.manualTarget=nil; self.destination=nil; self.waitingRow=nil; self.noNext=true; self.explicitNavigation=nil
-    self.navVector=nil; self:ReleaseNativeWaypoint(); if self.navigator then self.navigator:Hide() end
+    self.navVector=nil; self:ReleaseNativeWaypoint(); if self.navigator then FS.Visibility:SetShown("Waypoint",self.navigator,false) end
     self:AnimateNavigation(); self:UpdateTrail()
 end
 function M:SetNavigation(pin)
@@ -153,7 +153,15 @@ function M:CreateNavigator()
     f:SetScript("OnLeave",function() GameTooltip:Hide() end)
     f:SetScript("OnUpdate",function(_,elapsed)
         self.navElapsed=(self.navElapsed or 0)+elapsed
-        if self.navElapsed>=.05 then self.navElapsed=self.navElapsed%.05; self:RenderNavigation() end
+        local reduced=FS.Performance.reduced
+        local interval=reduced and .2 or .05
+        if self.navElapsed>=interval then self.navElapsed=self.navElapsed%interval; self:RenderNavigation() end
+        if reduced then
+            self.animationElapsed=(self.animationElapsed or 0)+elapsed
+            if self.animationElapsed<.05 then return end
+            elapsed=self.animationElapsed
+        end
+        self.animationElapsed=0
         self:AnimateNavigation(elapsed)
         self:UpdateTrail(elapsed)
     end)
@@ -218,7 +226,7 @@ function M:UpdateMinimapOverlay()
         local acc=0
         ticker:SetScript("OnUpdate",function(_,elapsed)
             acc=acc+(elapsed or 0)
-            if acc<.1 then return end
+            if acc<(FS.Performance.reduced and .5 or .1) then return end
             acc=0
             self:UpdateMinimapOverlay()
         end)
@@ -399,7 +407,7 @@ end
 function M:RenderNavigation()
     local f=self.navigator; if not f then return end
     local db=self:Data(); local p=self.destination
-    f:SetShown(FS:IsModuleEnabled(self.name) and db.navigation and (p~=nil or self.waitingRow~=nil) and not (db.navHideCombat and InCombatLockdown()))
+    FS.Visibility:SetShown("Waypoint",f,FS:IsModuleEnabled(self.name) and db.navigation and (p~=nil or self.waitingRow~=nil) and not (db.navHideCombat and InCombatLockdown()))
     if not f:IsShown() then self.navVector=nil; self:AnimateNavigation(); self:UpdateTrail(); return end
     local title=db.navTitle and (p and p.name or self.waitingRow.title) or 'Waypoint'; if f.title:GetText()~=title then f.title:SetText(title) end
     local fontSignature=db.navFont..':'..tostring(FS.fontGeneration)

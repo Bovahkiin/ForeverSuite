@@ -54,7 +54,7 @@ T.viewHelp={
     Alerts={summary=FS.L.M_TOOLHELP_SOUNDS_POPUPS_AND_NOTIFICATION_HISTORY,select={1,2,3,4}},
     ["Rare sightings"]={summary=FS.L.M_TOOLHELP_RARES_AND_ELITES_YOU_ENCOUNTER,empty=FS.L.M_TOOLHELP_NO_SIGHTINGS_YET,hint=FS.L.M_TOOLHELP_ENABLE_TRACKING_THEN_TARGET_OR_MOUSE,
         startLabel=FS.L.M_TOOLHELP_TRACKING_SETTINGS,start=function(m) m:ShowViewSettings("Rare sightings") end,select={3}},
-    ["Notification Center"]={summary=FS.L.M_TOOLHELP_YOUR_RECENT_FOREVERSUITE_NOTIFICATIONS,empty=FS.L.M_TOOLHELP_NO_NOTIFICATIONS_YET,hint=FS.L.M_TOOLHELP_NEW_NOTIFICATIONS_APPEAR_HERE_DURING_THIS},
+    ["Notification Center"]={summary="Browse recent alerts or group this session by category. Search includes details.",select={3},empty=FS.L.M_TOOLHELP_NO_NOTIFICATIONS_YET,hint=FS.L.M_TOOLHELP_NEW_NOTIFICATIONS_APPEAR_HERE_DURING_THIS},
     ["NPC rules"]={summary=FS.L.M_TOOLHELP_NAMEPLATE_DESIGNS_FOR_SPECIFIC_NPCS,input=FS.L.M_TOOLHELP_NPC_ID_OR_USE_YOUR_TARGET,placeholder=FS.L.M_TOOLHELP_TARGET_AN_NPC_OR_ENTER_ITS,
         empty=FS.L.M_TOOLHELP_NO_SAVED_NPC_RULES,hint=FS.L.M_TOOLHELP_TARGET_AN_NPC_THEN_SAVE_YOUR,select={2,3}},
     ["Important casts"]={summary=FS.L.M_TOOLHELP_HIGHLIGHT_SPELLS_YOU_WANT_TO_NOTICE,input=FS.L.M_TOOLHELP_SPELL_ID,placeholder=FS.L.M_TOOLHELP_ENTER_A_SPELL_ID,
@@ -77,11 +77,26 @@ T.viewHelp={
         startLabel=FS.L.M_TOOLHELP_SAVE_A_LOCATION_PIN,start=function() FS:OpenModule("Map") end,select={2}},
     ["Leveling session"]={summary=FS.L.M_TOOLHELP_EXPERIENCE_GAINS_AND_TIME_TO_LEVEL},
     Maintenance={summary=FS.L.M_TOOLHELP_TROUBLESHOOTING_AND_RECENT_LAYOUT_CHANGES},
+    [FS.ProfileBackups.view]={summary="Keep the last five restore points across profiles. Compare settings before restoring.",empty="No matching restore points",hint="Create a backup of the active profile or clear the search.",select={2,3,4}},
+    [FS.DeathRecap.view]={summary="Your last death. Optional tracking keeps up to 64 player events from the final 10 seconds.",empty="No readable events",hint="Check your filter or enable tracking before a fight. Some combat values are restricted.",select={1}},
+    [FS.InventoryReview.view]={summary="Bag review only. Filter findings or refresh the snapshot. No items are moved or sold.",empty="No matching findings",hint="Cycle the filter or refresh once item data is available.",select={1,2}},
+    [FS.InstanceAssistant.view]={summary="Check this raid or dungeon. Use On entry for one local chat summary.",empty="No entries to show",hint="Enter a dungeon or raid and refresh to check your character.",select={1}},
+    ["Best in slot"]={summary="Pin a target per slot. Compare A and B against your equipment.",select={1}},
+    [FS.SmartTooltips.view]={summary="Select the extra item tooltip lines to show outside combat.",select={1}},
+    [FS.DungeonProgress.view]={summary="Recorded dungeon visits, boss kills and outstanding Gear Wishlist goals.",empty="No matches yet",hint="Clear the search or visit a dungeon with Dungeon summaries enabled.",select={1}},
+    ["Smart Farming"]={summary="Find bosses for wishlist items and your active set.",empty="No matching drops.",hint="Add items in Gear Wishlist or Best in slot, or clear search."},
+    ["Smart Visibility"]={summary=FS.L.VIS_SUMMARY,select={1,2,3}},
+    ["Dynamic Performance"]={summary=FS.L.DYN_SUMMARY,select={1}},
+    [FS.MemoryInspector.view]={summary="Heap changes estimate shared Lua activity during calls. Retained memory per module is unavailable.",empty="No matching module samples",hint="Scan data, run a measurement or clear the search.",select={4}},
     Performance={summary=FS.L.M_TOOLHELP_ADDON_SNAPSHOTS_AND_OPTIONAL_30_SECOND,empty=FS.L.M_TOOLHELP_NO_MEASUREMENTS_YET,hint=FS.L.M_TOOLHELP_CAPTURE_A_SNAPSHOT_OR_START_A},
     ["Statistics Dashboard"]={summary=FS.L.M_TOOLHELP_CHOOSE_A_METRIC_TO_COMPARE_CHARACTERS,empty=FS.L.M_TOOLHELP_NO_RECORDED_ACTIVITY,hint=FS.L.M_TOOLHELP_TRY_A_DIFFERENT_PERIOD_DAILY_TOTALS},
 }
 
 T.viewSettings={
+    ["Best in slot"]={owner="GearAdvisor",keys={"preset","role","talentBuild"}},
+    [FS.DungeonProgress.view]={owner="LootFeed",keys={"dungeonRuns"}},
+    [FS.SmartTooltips.view]={owner="QoL",keys={"altItems","craftUses","wishlistItems"}},
+    ["Smart Farming"]={owner="GearAdvisor",keys={"preset","role","minimum"}},
     ["Gear Planner"]={owner="GearAdvisor",keys={"preset","role","minimum","showAll"}},
     ["Gear Wishlist"]={alert="Wishlist acquired"},
     ["Run Notes"]={alert="Run note"},
@@ -225,12 +240,15 @@ local moduleActions={
 
 function FS.modules.Workbench:ActionAvailable(index)
     local view,r=self:Data().view,self.selected
+    if view==FS.DungeonProgress.view and index==2 then return self.progressKey~=nil or r~=nil end
+    if view=="Smart Farming" then return r~=nil or self.farmInstance~=nil and index==4 end
     if view=="Guild Tools" then return FS.GuildTools:Available(self,index,r) end
     local text=self.window and self.window.input:GetText():match("^%s*(.-)%s*$") or ""
     local data=E:Data()
     if view=="Dungeon preparation" then return self.prepActivity~=nil or index==1 and (text~="" or r~=nil) end
     if view=="Profiles" then
-        if index==1 then return r and (r.kind=="export" or r.kind=="import" or r.kind=="profile") end
+        if index==4 then return true end
+        if index==1 then return r and (r.kind=="export" or r.kind=="import" or r.kind=="profile" or r.kind=="backup") end
         if index==2 then return r and (r.kind=="profile" or r.kind=="backup") end
         return r and (r.kind=="profile" or r.kind=="assignment")
     end
@@ -276,7 +294,11 @@ end
 function FS.modules.Workbench:UpdateActionLabels()
     local view,r=self:Data().view,self.selected
     local buttons=self.window.actionButtons
-    if view=="Guild Tools" and self.guildPage=="preview" then
+    if view==FS.InstanceAssistant.view then
+        buttons[1]:SetText(r and r.upgrade and "Pin to BiS" or "Open")
+    elseif view=="Gear Planner" then
+        buttons[4]:SetText(r and "Pin to BiS" or FS.L.WORD_GEAR_ADVISOR)
+    elseif view=="Guild Tools" and self.guildPage=="preview" then
         buttons[1]:SetText(FS:Tr(self.window.search:GetText()=="" and "GUILD_CONFIRM" or "GUILD_CLEAR_SEARCH"))
     elseif view=="Waypoint queue" then
         buttons[1]:SetText(r and r.kind=="pin" and FS.L.M_TOOLHELP_ADD_STOP or FS.L.M_TOOLHELP_START_ROUTE)

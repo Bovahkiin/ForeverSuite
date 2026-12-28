@@ -15,7 +15,9 @@ local _, FS = ...
 --     characters = { ["Name-Realm"] = {
 --         name, realm,
 --         level, class, faction, lastSeen,    -- refreshed automatically (RecordIdentity)
---         time,                               -- last update of any recorded section
+--         wallet = { copper, time }, rest = { xp, maximum, time },
+--         bank = { counts = { [itemId] = n }, time }, lockouts = { items, time },
+--         time,                               -- last manual record
 --         bags = { counts = { [itemId] = n }, time },
 --         gear = { items, level, lowest, time },
 --         professions = { items, time },
@@ -173,6 +175,7 @@ function H:RecordIdentity(levelHint)
     faction = T:Text(faction)
     if #faction <= 20 and faction:match("^%a+$") then record.faction = faction end
     record.lastSeen = time and time() or record.lastSeen
+    if FS.Alts then FS.Alts:Vitals(record) end
     records[key] = record
     self:Trim()
     return true

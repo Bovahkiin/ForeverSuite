@@ -105,22 +105,31 @@ function G:LoadGearCatalog()
     end
     return FS.GearCatalog
 end
+local function planning(w)
+    local view=w:Data().view
+    return view=='Gear Planner' or view=='Smart Farming' or view=='Best in slot' or view=='Raid & Dungeon Assistant'
+end
 function G:QueuePlannerRefresh(w)
     if self.plannerRefresh then return end
     self.plannerRefresh=true
-    C_Timer.After(.2,function()
+    C_Timer.After(FS.Performance.reduced and 1 or .2,function()
         self.plannerRefresh=nil
-        if w.window:IsShown() and w:Data().view=='Gear Planner' then w:Refresh() end
+        if w.window:IsShown() and planning(w) and (not InCombatLockdown() or w:Data().view=='Gear Planner') then w:Refresh() end
     end)
 end
-function G:PlannerRows(targetLevel,query)
+function G:PlannerRows(targetLevel,query,instanceFilter,scan)
     local candidates,pending,details={},{},{}
     local equipped={}
     for slot=1,18 do
         local id=T:Call(GetInventoryItemID,'player',slot)
         if T:Number(id) then equipped[id]=true end
     end
+    local eligible
+    local function matchesSource(source)
+        return source[4]<=targetLevel and (not eligible or eligible[source])
+    end
     local function add(id,instance,boss,kind)
+        if instanceFilter and T:Text(instance):lower()~=instanceFilter then return end
         if not T:Number(id) or id<1 or id>100000000 or id%1~=0 or T:Text(instance)=='' then return end
         boss=T:Text(boss)
         local candidate=details[id]
@@ -142,22 +151,34 @@ function G:PlannerRows(targetLevel,query)
             for id in pairs(drop.items) do add(id,drop.instance,drop.boss) end
         end
     end
-    for _,goal in pairs(extras.wishlist) do add(goal.item,goal.instance,goal.boss) end
+    for _,goal in pairs(extras.wishlist) do
+        if not instanceFilter or not goal.acquired then add(goal.item,goal.instance,goal.boss) end
+    end
     for id in pairs(equipped) do
-        candidates[id]=true
+        if not instanceFilter then candidates[id]=true end
     end
     local catalog=self:LoadGearCatalog()
     local _,_,classID=T:Call(UnitClass,'player')
     local classBit=T:Number(classID) and classID>=1 and classID<=32 and 2^(classID-1)
     if catalog then
+        if instanceFilter then
+            -- Many drops share a boss. Match each source just once per scan.
+            eligible={}
+            for _,source in ipairs(catalog.sources) do
+                if source[1]=='Boss' and source[2]:lower()==instanceFilter then eligible[source]=true end
+            end
+        end
         for id,item in pairs(catalog.items) do
             if item[1]<=targetLevel and (not classBit or math.floor(item[2]/classBit)%2==1) then
                 for _,index in ipairs(item[3]) do
-                    if catalog.sources[index][4]<=targetLevel then
+                    if matchesSource(catalog.sources[index]) then
                         candidates[id]=item
                         break
                     end
                 end
+            elseif instanceFilter then
+                -- A local wishlist or observed drop must not override class and level restrictions.
+                candidates[id]=nil
             end
         end
     end
@@ -169,7 +190,7 @@ function G:PlannerRows(targetLevel,query)
         if entry~=true and not (detail and detail.expanded) then
             for _,index in ipairs(entry[3]) do
                 local source=catalog.sources[index]
-                if source[4]<=targetLevel then
+                if matchesSource(source) then
                     local kind,name,boss=source[1],source[2],source[3]
                     add(id,kind=='Boss' and name or (kind..': '..name),boss,kind)
                 end
@@ -181,13 +202,13 @@ function G:PlannerRows(targetLevel,query)
     end
     local slots={}
     local weights=self:Weights()
-    local remaining,more=72,false
-    local cache=self.plannerItemCache or {}
-    self.plannerItemCache=cache
+    local remaining,more=FS.Performance.reduced and 12 or scan and 32 or 72,false
+    local cache=scan or self.plannerItemCache or {}
+    if not scan then self.plannerItemCache=cache end
     query=(query or ''):lower()
     for id,entry in pairs(candidates) do
         local record
-        if entry~=true then
+        if entry~=true or scan then
             record=cache[id]
             if not record then
                 if remaining>0 then
@@ -472,7 +493,12 @@ function G:Event(event,id,success)
     end
     if event=='ADDON_LOADED' then self:InstallTooltip(); return end
     local w=FS.modules.Workbench
-    if not w or not w.window or not w.window:IsShown() or w:Data().view~='Gear Planner' then return end
+    if event=='GET_ITEM_INFO_RECEIVED' and w and w.progressWaiting and T:Number(id) and w.progressWaiting[id]
+        and FS.HUD:Safe(success) and success==true then
+        w.progressWaiting[id]=nil
+        FS.DungeonProgress:Changed()
+    end
+    if not w or not w.window or not w.window:IsShown() or not planning(w) then return end
     if event=='PLAYER_REGEN_ENABLED' or event=='PLAYER_LEVEL_UP' or event=='PLAYER_EQUIPMENT_CHANGED' then
         self:QueuePlannerRefresh(w)
     elseif event=='GET_ITEM_INFO_RECEIVED' and T:Number(id) and w.plannerPending and w.plannerPending[id] then

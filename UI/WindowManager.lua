@@ -320,7 +320,7 @@ function W:UpdateExperience(levelUp)
     local valid=T:Number(xp) and T:Number(maximum) and maximum>0
     local rep=not valid and watchedReputation(T) or nil
     local showBar=enabled and (valid or rep~=nil)
-    f:SetShown(showBar)
+    FS.Visibility:SetShown("ExperienceBar",f,showBar)
     if showBar then
         local barWidth=(MainActionBar or MainMenuBar) and (MainActionBar or MainMenuBar):GetWidth() or 600
         if not T:Number(barWidth) or barWidth<=0 then barWidth=600 end

@@ -98,7 +98,7 @@ function C:Install(spec)
     if not checked or not E:Allowed() then return false,tr("INVALID") end
     local ok,message=self:SaveTheme(checked)
     if not ok then return false,message end
-    P:Backup(FS.db.profiles.current,P:Snapshot(),"Before theme install")
+    P:Backup(FS.db.profiles.current,nil,"Before theme install")
     if not FS.Themes:Set(checked.base,checked) then return false,tr("INVALID") end
     P:PersistCurrent()
     return true,tr("INSTALLED",checked.name)

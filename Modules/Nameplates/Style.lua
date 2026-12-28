@@ -63,10 +63,10 @@ function N:Design()
 end
 function N:HealthText(current,maximum,db)
     if not H:Safe(current) or not H:Safe(maximum) or type(current)~="number" or type(maximum)~="number" or maximum<=0 then return "" end
-    local percent=math.floor(current/maximum*100+.5).."%"
-    if db.healthFormat=="Percent" then return percent end
     if db.healthFormat=="Value" then return H:Number(current) end
     if db.healthFormat=="Current / maximum" then return H:Number(current).." / "..H:Number(maximum) end
+    local percent=math.floor(current/maximum*100+.5).."%"
+    if db.healthFormat=="Percent" then return percent end
     return H:Number(current).." | "..percent
 end
 function N:CreateExtras(f)
@@ -140,10 +140,12 @@ function N:HealthColor(unit,threat,db)
     return unpack(self.colors[H:Safe(enemy) and enemy and db.enemyColor or db.friendlyColor])
 end
 function N:Paint(f,unit,selected,threat,db,hasTarget)
-    f.health:SetStatusBarColor(self:HealthColor(unit,threat,db))
+    f.health:SetStatusBarColor(self:PlateColor(f,unit,threat,db))
     local color=self.colors[selected and db.targetHighlight and db.targetColor or db.borderColor]
     f:SetBackdropBorderColor(color[1],color[2],color[3],db.borderColor=="None" and not (selected and db.targetHighlight) and 0 or 1)
-    f:SetScale(db.scale*(selected and db.targetScale or 1)); f:SetAlpha((selected or not hasTarget) and 1 or db.otherOpacity)
+    f:SetScale(db.scale*(selected and db.targetScale or 1))
+    if f.fsEnemy and db.smartFade then self:SmartAlpha(f,db)
+    else f:SetAlpha((selected or not hasTarget) and 1 or db.otherOpacity) end
 end
 function N:CastAppearance(f,unit,db)
     local bar=f.cast; bar.fsShowTime=db.castTime; bar.fsEnd=nil; bar.icon:Hide()

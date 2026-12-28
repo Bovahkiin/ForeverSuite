@@ -116,12 +116,16 @@ local profile=FS.modules.Profiles:Export();assert(not profile:find('Caster setup
 
 -- TEST: Talent Advisor window tabs source tools sharing and large typography stay usable and reuse cells
 local FS,A,c=TalentFixture();A:Select(c.builds[1].id);A:ShowWindow();local f=A.window
-assert(f:IsShown() and #f.nav==5 and f.heading:GetText()=='Talent Advisor')
-for _,tab in ipairs({'Overview','Builds','Talents','Gear','Profiles'}) do A.tab=tab;A:Refresh();assert(f:GetHeight()>0 and f:GetScale()*f:GetHeight()<=UIParent:GetHeight()-31) end
+assert(f:IsShown() and #f.nav==6 and f.heading:GetText()=='Talent Advisor')
+for _,tab in ipairs({'Overview','Builds','Talents','Gear','Profiles','Compare'}) do A.tab=tab;A:Refresh();assert(f:GetHeight()>0 and f:GetScale()*f:GetHeight()<=UIParent:GetHeight()-31) end
 A.tab='Talents';A:Refresh();local count=0;for _,b in pairs(f.talentButtons) do if b:IsShown() then count=count+1;assert(b.talent.group>=1 and b.talent.group<=3) end end
 assert(count>=50);local before=#TEST.frames;for i=1,20 do A:Refresh() end;assert(#TEST.frames==before)
 FS.db.typography.global.size=24;FS.db.typography.global.scale=1.5;FS.Typography:Apply();A:Refresh()
 assert(f:GetScale()*f:GetHeight()<=UIParent:GetHeight()-31 and -f.close.point[3]+f.close:GetHeight()<=f:GetHeight())
+A.tab='Compare';A:Refresh();local created=#TEST.frames
+for i=1,5 do A:Refresh() end
+assert(#TEST.frames==created and f:GetScale()*f:GetHeight()<=UIParent:GetHeight()-31)
+assert(f.columns[1].header.point[2]+f.columns[1].header:GetWidth()<f.columns[2].header.point[2])
 FS.db.typography.global.size=0;FS.db.typography.global.scale=1;FS.Typography:Apply()
 A:ShowPointOrder();assert(FS.Extensions.dialog:IsShown());FS.Extensions.dialog:Hide();A:ShowWindow()
 FS:SetModuleEnabled('TalentAdvisor',false);assert(not f:IsShown() and not A.events:GetScript('OnUpdate'));FS:SetModuleEnabled('TalentAdvisor',true)
@@ -294,6 +298,87 @@ assert(f.fsAdvisorButton:IsShown());for _,h in pairs(A.nativeHints) do assert(no
 A:Data().nativeHighlights=true;A:SettingsChanged();A:Refresh();local id=A:NextPoint();assert(A.nativeHints[f.nodeIDToButton[id]]:IsShown())
 TEST.combat=true;A:Event('PLAYER_REGEN_DISABLED');Drain();assert(not f.fsAdvisorButton:IsEnabled())
 TEST.combat=false;A:Event('PLAYER_REGEN_ENABLED');Drain();assert(f.fsAdvisorButton:IsEnabled())
+
+-- TEST: Talent Advisor explains actual ranks and prerequisites across all nine class catalogs
+local num,links,points=0,0,0
+for class in pairs(ForeverSuite.TalentCatalogLoaders) do
+    local FS,A,c=TalentFixture(class)
+    num=num+1
+    A:ShowWindow();A.window.nav[6]:Click()
+    local original,reads=UnitClass,0
+    UnitClass=function(...) reads=reads+1;return original(...) end
+    A:RenderAdvisor()
+    UnitClass=original
+    assert(reads<=8)
+    assert(A.comparing[1].plan.class==class and A.comparing[2].plan.class==class)
+    assert(not A.events:GetScript("OnUpdate"))
+    for _,p in ipairs(c.builds) do
+        local ranks=assert(A:ValidatePlan(p))
+        local seen={}
+        for i,id in ipairs(p.order) do
+            seen[id]=(seen[id] or 0)+1
+            local why=A:TalentReason(p,id,ranks,seen[id])
+            assert(why:find("Point "..i.." ",1,true) and why:find(c.nodes[id].name,1,true))
+            points=points+1
+            local pre=c.nodes[id].pre
+            if pre~=0 then
+                assert(A:TalentReason(p,pre,ranks):find(c.nodes[id].name,1,true))
+                links=links+1
+            end
+        end
+    end
+    FS:CloseOtherWindows()
+end
+assert(num==9 and links>0 and points>3000)
+
+-- TEST: Compare keeps the draft, selected build and linked gear untouched and drops unreadable learned ranks
+local FS,A,c=TalentFixture("MAGE")
+local G=FS.modules.GearAdvisor
+local p=c.builds[1]
+A:Data().selected=p.id
+A.draft=A:AsDraft(p)
+local draft=A.draft
+draft.optional[p.order[1]]=true
+A.compareKeys=nil;A.showShared=nil
+G:Data().talentBuild=false
+A:ShowWindow()
+local f=A.window
+assert(f.detail:GetText():find("flexible",1,true))
+f.rows[1]:Click()
+local dialog=FS.Extensions.dialog
+assert(dialog:IsShown() and dialog.edit:GetText():find("Point 1 ",1,true))
+dialog.cancel:Click()
+SlashCmdList.FOREVERSUITE("compare")
+assert(A.tab=="Compare" and A.comparing[1].plan==draft and f.columns[1].header:IsShown())
+f.columns[2].header:Click()
+assert(A.picking==2 and f.rows[1]:IsShown() and not f.columns[1].header:IsShown())
+local function choose(label)
+    for _=1,10 do
+        for _,button in ipairs(f.rows) do
+            if button:IsShown() and button:GetText()==label then button:Click();return end
+        end
+        f.next:Click()
+    end
+    error(label)
+end
+choose("Guide | "..p.name)
+assert(A.comparing[2].plan==p and f.detail:GetText():find("Identical",1,true) and not f.columns[1][1]:IsShown())
+f.actions[1]:Click()
+local node=f.columns[1][1].node
+assert(node and f.columns[2][1].node==node)
+f.next:Click();assert(A.page==2 and f.columns[1][1].node~=node)
+f.actions[2]:Click()
+assert(A.comparing[1].plan==p and A.comparing[2].plan==draft)
+f.columns[1].header:Click();choose("Learned talents")
+assert(A.comparing[1].ranks==A.current and A.page==1)
+f.columns[2][1]:Click()
+assert(dialog:IsShown() and dialog.edit:GetText():find("Learned talents",1,true))
+dialog.cancel:Click()
+TEST.talentStaged=true;A.dirty=true;A:Refresh()
+assert(not A.currentReady and A.compareKeys[1]~="live" and A.comparing[1].plan)
+assert(A.draft==draft and A:Data().selected==p.id and not G:Data().talentBuild)
+f.nav[1]:Click();assert(not f.columns[1].header:IsShown() and not A.comparing)
+FS:CloseOtherWindows();A.compareKeys=nil;A.showShared=nil
 
 -- TEST: Talent and trainer fixtures restore client globals after the advisor checks
 -- The game window uses its tab controller rather than showing a child panel over the spellbook.

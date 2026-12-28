@@ -119,6 +119,7 @@ function B:Present(f, entries, description)
         local _,size=f.search:GetFont(); f.search:SetHeight(math.max(30,(size or 14)+12))
         y=y+f.search:GetHeight()+14
     end
+    if f.LayoutFilters then y=f:LayoutFilters(y) end
     for index, entry in ipairs(entries) do
         if not f.rows[index] then
             f.rows[index] = H:Button(f, "", 24, 0, 844, function() end)
@@ -142,7 +143,11 @@ function B:Present(f, entries, description)
     f:SetHeight(y + H:FitButton(f.back, 2) + 32)
     FS.settingsScreen=f
     GameTooltip:Hide()
-    FS:ShowEmbedded(f, section)
+    -- Updating search results must not hide the focused edit box between keystrokes.
+    if f.search and FS.window and FS.window.embeddedPage==f and FS.window:IsShown() and f:IsShown() then
+        FS:LayoutConfigText()
+        FS:ScrollConfig(0)
+    else FS:ShowEmbedded(f, section) end
     return true
 end
 
@@ -253,12 +258,12 @@ function B:Matches(text, query)
     return true
 end
 
-function B:Find(query)
+function B:FindSettings(query,settings)
     local results = {}
     for _, task in ipairs(self.tasks) do
         if self:Matches(task.text .. " " .. task.words, query) then results[#results + 1] = task end
     end
-    for _, row in ipairs(FS.Extensions:SettingsIndex()) do
+    for _, row in ipairs(settings or FS.Extensions:SettingsIndex()) do
         if self:Matches(row.text, query) then
             local result = {text = row.text, row = row}
             result.run = function()
@@ -281,32 +286,6 @@ function B:Find(query)
         end
     end
     return results
-end
-
-function B:Search(query, page)
-    if not self:Allowed() then return false end
-    query = type(query) == "string" and query:match("^%s*(.-)%s*$") or ""
-    local f = self:Window("searchWindow", FS.L.M_BEGINNER_FIND_AN_OPTION)
-    if not f.search then
-        f.search=FS.Tools:Edit(f,24,0,712)
-        f.search:SetMaxLetters(80)
-        if f.search.SetInstructionText then f.search:SetInstructionText(FS.L.M_BEGINNER_SEARCH_SETTINGS) end
-        f.search:SetScript("OnTextChanged",function(input,user)
-            if user then self:Search(input:GetText()) end
-        end)
-    end
-    if not f.search:HasFocus() and f.search:GetText()~=query then f.search:SetText(query) end
-    local results = self:Find(query)
-    local pages = math.max(1, math.ceil(#results / 7))
-    page = math.max(1, math.min(pages, page or 1))
-    local entries = {}
-    for index = (page - 1) * 7 + 1, math.min(page * 7, #results) do entries[#entries + 1] = results[index] end
-    if pages > 1 then
-        entries[#entries + 1] = {text = FS.L.M_BEGINNER_PREVIOUS_RESULTS, enabled = page > 1, run = function() self:Search(query, page - 1) end}
-        entries[#entries + 1] = {text = FS.L.M_BEGINNER_NEXT_RESULTS, enabled = page < pages, run = function() self:Search(query, page + 1) end}
-    end
-    return self:Present(f, entries, #results .. FS.L.M_BEGINNER_RESULTS_FOR .. query .. FS.L.M_BEGINNER_PAGE .. page .. " / " .. pages .. ".\n" ..
-        (#results == 0 and FS.L.M_BEGINNER_TRY_TEXT_SIZE_RESTORE_WAYPOINT_FEED or FS.L.M_BEGINNER_CHOOSE_A_RESULT_TO_OPEN_THE))
 end
 
 function B:RestoreWaypoint()

@@ -75,6 +75,7 @@ function B:Initialize()
         end
         if event == "PLAYER_REGEN_ENABLED" then self:InstallNativeHooks() end
         if event == "BAG_UPDATE_DELAYED" then
+            FS.InventoryReview:Invalidate()
             self:ScanNewItems()
             if self.window and self.window:IsShown() then self:Refresh() end
             return

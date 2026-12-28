@@ -158,24 +158,37 @@ local function refreshRole(unit,f)
     f.name:ClearAllPoints(); f.name:SetPoint("TOPLEFT",f.health,"TOPLEFT",offset,-2)
     f.name:SetWidth(math.max(32,f.health:GetWidth()-offset-(f.raid and 36 or 8)))
 end
-local function refreshHealth(self,unit,f)
-    local current, maximum = UnitHealth(unit), UnitHealthMax(unit)
-    f.health:SetMinMaxValues(0, maximum); f.health:SetValue(current)
+-- Only reuse values from readable incremental updates. A full refresh always
+-- repaints recycled slots, even if the new unit has the same resources.
+local function refreshHealth(self,unit,f,incremental)
+    local current,maximum=UnitHealth(unit),UnitHealthMax(unit)
     local mode=FS.db.unitFrames.healthText
-    if H:Safe(current) and H:Safe(maximum) and type(current) == "number" and type(maximum) == "number" and maximum > 0 then
-        local dead = UnitIsDeadOrGhost(unit)
+    if H:Safe(current) and H:Safe(maximum) and type(current)=="number" and type(maximum)=="number" and maximum>0 then
+        local dead=UnitIsDeadOrGhost(unit)
+        dead=H:Safe(dead) and dead or false
+        if not incremental or f.lastMaxHealth~=maximum then
+            f.health:SetMinMaxValues(0,maximum)
+        elseif f.lastHealth==current and f.lastDead==dead and f.lastHealthMode==mode then
+            return
+        end
+        f.lastHealth,f.lastMaxHealth,f.lastDead,f.lastHealthMode=current,maximum,dead,mode
+        f.health:SetValue(current)
         if mode~="Default" then
             if f.percent then f.percent:SetText("") end
-            f.value:SetText(H:Safe(dead) and dead and FS.L.WORD_DEAD or valueText(mode,current,maximum))
+            f.value:SetText(dead and FS.L.WORD_DEAD or valueText(mode,current,maximum))
         elseif f.compact then
             local pct = math.floor(current / maximum * 100 + 0.5)
-            f.percent:SetText(H:Safe(dead) and dead and "" or (f.raid and tostring(pct) or (pct .. "%")))
-            f.value:SetText(H:Safe(dead) and dead and FS.L.WORD_DEAD or H:Number(current))
+            f.percent:SetText(dead and "" or (f.raid and tostring(pct) or (pct .. "%")))
+            f.value:SetText(dead and FS.L.WORD_DEAD or H:Number(current))
         else
-            f.value:SetText(H:Safe(dead) and dead and FS.L.WORD_DEAD or (H:Number(current) .. " | " .. math.floor(current / maximum * 100 + 0.5) .. "%"))
+            f.value:SetText(dead and FS.L.WORD_DEAD or (H:Number(current) .. " | " .. math.floor(current / maximum * 100 + 0.5) .. "%"))
             if f.percent then f.percent:SetText("") end
         end
-    elseif mode~="Default" then
+        return
+    end
+    f.lastHealth,f.lastMaxHealth=nil,nil
+    f.health:SetMinMaxValues(0,maximum); f.health:SetValue(current)
+    if mode~="Default" then
         if f.percent then f.percent:SetText("") end
         if mode=="Percent" then self:ShowRestrictedPercent(unit,f.value,false)
         elseif mode=="Short" then self:ShowRestrictedText(f.value,"%s",current)
@@ -189,7 +202,7 @@ local function refreshHealth(self,unit,f)
     end
 end
 
-local function refreshPower(self,unit,f)
+local function refreshPower(self,unit,f,incremental)
     local _, token = UnitPowerType(unit)
     local c = H:Safe(token) and PowerBarColor and PowerBarColor[token] or nil
     local r,g,b=c and c.r or 0.15,c and c.g or 0.5,c and c.b or 0.9
@@ -198,10 +211,22 @@ local function refreshPower(self,unit,f)
         f.powerR,f.powerG,f.powerB=r,g,b
     end
     local power, powerMax=UnitPower(unit),UnitPowerMax(unit)
-    f.power:SetMinMaxValues(0,powerMax); f.power:SetValue(power)
-    if f.powerValue and f.powerValue:IsShown() then
-        local mode=FS.db.unitFrames.powerText
-        if H:Safe(power) and H:Safe(powerMax) and type(power)=="number" and type(powerMax)=="number" then
+    local mode=f.powerValue and f.powerValue:IsShown() and FS.db.unitFrames.powerText
+    local readable=H:Safe(power) and H:Safe(powerMax) and type(power)=="number" and type(powerMax)=="number"
+    if readable then
+        if not incremental or f.lastMaxPower~=powerMax then
+            f.power:SetMinMaxValues(0,powerMax)
+        elseif f.lastPower==power and f.lastPowerMode==mode then
+            return
+        end
+        f.lastPower,f.lastMaxPower,f.lastPowerMode=power,powerMax,mode
+    else
+        f.lastPower,f.lastMaxPower=nil,nil
+        f.power:SetMinMaxValues(0,powerMax)
+    end
+    f.power:SetValue(power)
+    if mode then
+        if readable then
             f.powerValue:SetText(powerMax>0 and (mode=="Default" and (H:Number(power).." / "..H:Number(powerMax)) or valueText(mode,power,powerMax)) or "")
         elseif mode=="Percent" then f.powerValue:SetText("")
         elseif mode=="Short" then self:ShowRestrictedText(f.powerValue,"%s",power)
@@ -217,9 +242,9 @@ function U:RefreshUnit(unit,event)
     -- A newly occupied slot needs its name, role and both bars initialized first.
     if event and f.unitReady then
         if event=="UNIT_HEALTH" or event=="UNIT_MAXHEALTH" then
-            return refreshHealth(self,unit,f)
+            return refreshHealth(self,unit,f,true)
         elseif event=="UNIT_POWER_UPDATE" or event=="UNIT_MAXPOWER" or event=="UNIT_DISPLAYPOWER" then
-            return refreshPower(self,unit,f)
+            return refreshPower(self,unit,f,true)
         elseif event=="PLAYER_ROLES_ASSIGNED" and f.roleIcon then
             return refreshRole(unit,f)
         elseif event:match("^UNIT_SPELLCAST_") then

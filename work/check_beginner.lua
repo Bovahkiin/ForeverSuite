@@ -19,7 +19,7 @@ W.prepActivity=nil; W.journalInstance=nil
 for _,view in ipairs(W.views) do
     W:Choose(view)
     local f=W.window; local help=assert(T.viewHelp[view],view)
-    assert(f.heading:GetText()==view and f.summary:GetText()==help.summary,view)
+    assert(f.heading:GetText()==(view=="Alt Tracker" and "Alt Manager" or view) and f.summary:GetText()==help.summary,view)
     assert(f.inputLabel:IsShown()==f.input:IsShown(),view)
     if T.viewSettings[view] then
         assert(f.toolSettings:IsShown(),view)
@@ -1108,6 +1108,20 @@ C_AddOns={LoadAddOn=function(name) assert(name=='ForeverSuite_ProfessionData'); 
 E.ObservedProfessions=function() return {} end
 local routes,fromCatalog=P:LoadGatheringCatalog()
 assert(loaded==1 and fromCatalog and FS.GatheringCatalog and #routes.Mining>=25 and #routes.Herbalism>=25 and #routes.Skinning>=20 and #routes.Fishing>=18)
+assert(P:BestGatheringRoute("Mining",250,1447).map~=1447)
+assert(P:BestGatheringRoute("Mining",275,1447).map==1447)
+assert(P:BestGatheringRoute("Herbalism",245,1449).map~=1449)
+assert(P:BestGatheringRoute("Herbalism",260,1449).map==1449)
+for profession,list in pairs(routes) do
+    for skill=1,300 do
+        local route=P:BestGatheringRoute(profession,skill)
+        assert(route and route.min<=skill)
+    end
+    for _,route in ipairs(list) do
+        assert(route.map>0 and route.min<route.max and #route.stops>1)
+        for _,pt in ipairs(route.stops) do assert(pt[1]>0 and pt[1]<1 and pt[2]>0 and pt[2]<1) end
+    end
+end
 local world=CreateFrame('Frame','TestZoneRouteMap',UIParent); world:SetSize(800,600); world:Show()
 world.GetMapID=function() return 1446 end
 local canvas=CreateFrame('Frame',nil,world); canvas:SetSize(600,400); world.GetCanvas=function() return canvas end

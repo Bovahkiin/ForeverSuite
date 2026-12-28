@@ -609,6 +609,10 @@ function B:ShowTools()
         button(f, FS.L.M_BAGS_BACK_TO_BAGS, 374, -12, 150, function() f:Hide() end)
         button(f, FS.L.M_BAGS_BUYBACK, 20, -50, 150, function() f.tab = "Buyback"; f.page = 1; self:RefreshTools() end)
         button(f, FS.L.M_BAGS_HISTORY, 180, -50, 150, function() f.tab = "History"; f.page = 1; self:RefreshTools() end)
+        button(f, "Review bags", 340, -50, 174, function()
+            if InCombatLockdown() then return end
+            f:Hide(); FS.modules.Workbench:Choose(FS.InventoryReview.view)
+        end)
         f.rows = {}
         for i = 1, 7 do
             local row = { text = label(f, "", 12, -88 - (i - 1) * 41, 362) }

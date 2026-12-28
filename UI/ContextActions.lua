@@ -59,7 +59,7 @@ function C:Gear(host,slot)
 end
 function C:BagEntries(host)
     local item=self:SelectedItem(host); local id=self:ItemID(item)
-    local list={view('Item checklists','Item checklists','Bags'),view('Alt Tracker','Alt Tracker'),
+    local list={view('Item checklists','Item checklists','Bags'),view(FS.L.M_WORKSPACE_ALT_TRACKER,'Alt Tracker'),
         entry(FS.L.M_CONTEXTACTIONS_AUCTION_SHOPPING_LIST,'AuctionHouse',function() C:Shopping(host) end),
         view('Loot session','Loot session','Loot')}
     if id then
@@ -226,7 +226,7 @@ end
 C.nativeSpecs={
     native('CharacterFrame',nil,function(host)
         return {tool('Gear Advisor','GearAdvisor'),entry(FS.L.M_CONTEXTACTIONS_GEAR_PLANNER,'GearAdvisor',function() C:Gear(host) end),
-            view('Gear Wishlist','Gear Wishlist','GearAdvisor'),view('Alt Tracker','Alt Tracker'),
+            view('Gear Wishlist','Gear Wishlist','GearAdvisor'),view(FS.L.M_WORKSPACE_ALT_TRACKER,'Alt Tracker'),
             entry(FS.L.M_CONTEXTACTIONS_CHARACTER_OVERVIEW,'Character',function() FS.Beginner:ShowCharacterOverview() end)}
     end,{visual=function(host) return FS:IsModuleEnabled('Character') and FS.modules.Character.root or host end,label=FS.L.M_CONTEXTACTIONS_CHARACTER_TOOLS,y=-12}),
     native('MerchantFrame','Vendor',function()
@@ -283,7 +283,7 @@ function C:OwnEntries(name,host)
         end
         if current=='Recent groups' then return self:SocialEntries() end
     end
-    return {view('Gear Planner','Gear Planner','GearAdvisor'),view('Gear Wishlist','Gear Wishlist','GearAdvisor'),view('Alt Tracker','Alt Tracker')}
+    return {view('Gear Planner','Gear Planner','GearAdvisor'),view('Gear Wishlist','Gear Wishlist','GearAdvisor'),view(FS.L.M_WORKSPACE_ALT_TRACKER,'Alt Tracker')}
 end
 function C:AttachOwn(name,module,frame)
     if not frame then return end

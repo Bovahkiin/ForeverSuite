@@ -9,6 +9,45 @@ issecretvalue=function(value) return value==secret end
 assert(T:Call(function() return 'first',nil,secret end)==nil)
 issecretvalue=old
 
+-- TEST: Repeated unit events reuse readable bar values and clear the cache for restricted or recycled raid slots
+ResetTest()
+local FS=ForeverSuite
+local U=FS.modules.UnitFrames
+local previous,secret=TEST.units.raid40,issecretvalue
+local member={name='A',health=75,maxHealth=100,power=20,maxPower=50}
+TEST.units.raid40=member
+U:SettingsChanged()
+local f=U.frames.raid40
+local hv,pv,hr,pr=f.health.SetValue,f.power.SetValue,f.health.SetMinMaxValues,f.power.SetMinMaxValues
+local values,ranges=0,0
+f.health.SetValue=function(...) values=values+1;return hv(...) end
+f.power.SetValue=function(...) values=values+1;return pv(...) end
+f.health.SetMinMaxValues=function(...) ranges=ranges+1;return hr(...) end
+f.power.SetMinMaxValues=function(...) ranges=ranges+1;return pr(...) end
+local function fire()
+    U:RefreshUnit("raid40","UNIT_HEALTH")
+    U:RefreshUnit("raid40","UNIT_POWER_UPDATE")
+end
+TEST.combat=true
+for i=1,100 do fire() end
+assert(values==0 and ranges==0)
+member.health=63;member.power=17;fire()
+assert(values==2 and ranges==0)
+member.dead=true;fire();assert(f.value:GetText()==FS.L.WORD_DEAD)
+member.dead=false;member.maxHealth=200;member.maxPower=70;fire()
+assert(ranges==2 and f.percent:GetText()=="32")
+local marker={}
+issecretvalue=function(v) return v==marker end
+member.health,member.power=marker,marker;fire()
+assert(not f.lastHealth and not f.lastPower)
+member.health,member.power=63,17;fire()
+assert(f.health.value==63 and f.power.value==17 and ranges==6)
+TEST.units.raid40=nil;fire()
+member.name="B";TEST.units.raid40=member;fire()
+assert(f.name:GetText()=="B" and ranges==8)
+f.health.SetValue,f.power.SetValue,f.health.SetMinMaxValues,f.power.SetMinMaxValues=hv,pv,hr,pr
+TEST.combat=false;TEST.units.raid40,issecretvalue=previous,secret;U:SettingsChanged()
+
 -- TEST: Health power and cast events update only their own bars after a raid slot is initialized
 ResetTest(); local U=ForeverSuite.modules.UnitFrames
 local old=TEST.units.raid40; TEST.units.raid40=nil; U:SettingsChanged()
@@ -58,6 +97,13 @@ fire('UNIT_AURA'); assert(reads>0 and casts==0)
 reads=0; fire('UNIT_SPELLCAST_START'); assert(reads==0 and casts>0)
 locked=true; fire('UNIT_HEALTH'); assert(not f.auras[1]:IsShown() and reads==0)
 locked=false; fire('UNIT_HEALTH'); assert(f.auras[1]:IsShown())
+local hidden,prior,exists={},issecretvalue,UnitExists
+issecretvalue=function(value) return value==hidden end
+UnitExists=function(value) assert(value~=hidden);return exists(value) end
+plate.namePlateUnitToken=hidden; N:Update(plate,hidden); N:Update(plate,nil); N:Update(plate,'target')
+assert(not saved.unit and not f:IsShown() and plate.UnitFrame:GetAlpha()==1)
+plate.namePlateUnitToken='nameplate37'; issecretvalue,UnitExists=prior,exists
+fire('NAME_PLATE_UNIT_ADDED');assert(f:IsShown() and saved.unit=='nameplate37')
 fire('UNIT_FACTION','focus'); fire('NAME_PLATE_UNIT_REMOVED')
 assert(not saved.unit and not f:IsShown() and plate.UnitFrame:GetAlpha()==1)
 TEST.units.nameplate37=old

@@ -21,6 +21,9 @@ end
 function B:Matches(item)
     local category = FS.db.bags.category
     if category ~= "All" and category ~= self:Category(item,category~="Favorites") then return false end
+    if not self.search or self.search=="" then return true end
+    local exact = self.search:match("^#(%d+)$")
+    if exact then return item.id==tonumber(exact) end
     local text = string.lower(item.name .. " " .. item.id .. " " .. (item.itemType or "") .. " " .. (item.subType or ""))
     return string.find(text, string.lower(self.search or ""), 1, true) ~= nil
 end

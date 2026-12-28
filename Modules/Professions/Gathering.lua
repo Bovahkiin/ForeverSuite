@@ -165,18 +165,15 @@ function P:BestGatheringRoute(profession,skill,currentMapID)
     local routes=self:LoadGatheringCatalog()
     local list=routes[profession]
     if not list or #list==0 then return nil end
-    skill=T:Number(skill) and skill or 1
+    skill=T:Number(skill) and math.max(1,skill) or 1
     local faction=playerFaction()
     local best,bestScore
     for _,route in ipairs(list) do
-        local score=0
-        if skill>=route.min and skill<route.max then score=score+100
-        elseif skill<=route.max then score=score+50-math.abs(route.min-skill)*0.2
-        else score=score-math.abs(route.max-skill)*0.5 end
+        local score=(skill<route.max or route.max==300) and 100 or -(skill-route.max)*.5
         if currentMapID and route.map==currentMapID then score=score+40 end
         if faction and route.faction==faction then score=score+20
         elseif faction and route.faction and route.faction~=faction then score=score-25 end
-        if not best or score>bestScore then best,bestScore=route,score end
+        if skill>=route.min and (not best or score>bestScore) then best,bestScore=route,score end
     end
     return best
 end

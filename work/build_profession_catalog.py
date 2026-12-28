@@ -6,8 +6,8 @@ from collections import defaultdict
 from pathlib import Path
 
 
-BUILD = '1.60.1.70938'
-EG_REVISION = 'ea970da071079b32e56f349e09648ff0e314b351'
+BUILD = '1.60.1.71619'
+EG_REVISION = 'd342e7acbd9e20495b244eaaf2feb331f4a72f53'
 PROFESSIONS = (129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393)
 GATHERING = {182, 186, 356, 393}
 

@@ -5,6 +5,7 @@ local threatLabels={[1]=FS.L.M_NAMEPLATES_THREAT_RISING,[2]=FS.L.M_NAMEPLATES_LO
 function N:Release(saved)
     saved.canvas:Hide(); saved.canvas.fsQuestGUID=nil; saved.canvas.fsImportantCastKey=nil
     saved.unit=nil; saved.design=nil
+    saved.canvas.fsDanger=nil; saved.canvas.fsFadeDesign=nil
     local state=self.nativeStates[saved.native]
     if state and state.hidden then
         state.hidden=false
@@ -59,7 +60,7 @@ end
 function N:RefreshPlates(event)
     local plates=FS.Tools:Call(C_NamePlate and C_NamePlate.GetNamePlates)
     if H:Safe(plates) and type(plates)=="table" then
-        for _,plate in ipairs(plates) do self:Update(plate,plate.namePlateUnitToken,event) end
+        for _,plate in ipairs(plates) do self:Update(plate,nil,event) end
     end
 end
 local function flushPlates()
@@ -108,10 +109,12 @@ local function refreshHealth(self,f,unit,db)
     local health,maximum=UnitHealth(unit),UnitHealthMax(unit)
     f.health:SetMinMaxValues(0,maximum); f.health:SetValue(health)
     f.value:SetText(self:HealthText(health,maximum,db))
+    if f.fsExecute or db.executeAt>0 then self:Execute(f,db,health,maximum) end
 end
 local function refreshCast(self,f,unit,db)
     if db.showCast then FS.modules.UnitFrames:RefreshCast(unit,f) end
     self:CastAppearance(f,unit,db)
+    if f.fsEnemy and (db.smartFade or db.smartCasts~="Standard") then self:HighlightCast(f,db,f.fsImportantCastKey~=nil) end
 end
 local function refreshThreat(self,f,unit,db,force)
     local threat=UnitThreatSituation and UnitThreatSituation("player",unit)
@@ -119,8 +122,13 @@ local function refreshThreat(self,f,unit,db,force)
     if force or threat~=f.fsThreat then
         f.fsThreat=threat
         f.threat:SetText(threatLabels[threat] or "")
-        f.threat:SetTextColor(1,threat==3 and .3 or .75,.2)
-        if not force and db.threatColors then f.health:SetStatusBarColor(self:HealthColor(unit,threat,db)) end
+        if f.fsEnemy and db.smartThreat~="Standard" and threat and threat>0 then
+            f.threat:SetTextColor(self:PlateColor(f,unit,threat,db))
+        else f.threat:SetTextColor(1,threat==3 and .3 or .75,.2) end
+        if not force then
+            if db.threatColors or db.smartThreat~="Standard" then f.health:SetStatusBarColor(self:PlateColor(f,unit,threat,db)) end
+            if db.smartFade then self:SmartAlpha(f,db) end
+        end
     end
 end
 local function refreshSelection(self,f,unit,db,force)
@@ -145,15 +153,18 @@ function N:Update(plate,unit,event)
         if saved then self:Release(saved) end
         return
     end
-    -- Target and focus can refer to the same plate. Keep its actual token so
-    -- NAME_PLATE_UNIT_REMOVED still releases the correct native frame.
-    if unit=="target" or unit=="focus" then
+    -- Resolve aliases only after checking forbidden frames. Preserve the real
+    -- nameplate token for removal, and fall back to Blizzard for restricted IDs.
+    if H:Safe(unit) and (not unit or unit=="target" or unit=="focus") then
         local token=plate.namePlateUnitToken
         if H:Safe(token) and not token then token=native.unit end
-        if H:Safe(token) and type(token)=="string" and token:match("^nameplate%d+$") then unit=token end
+        if H:Safe(token) and not token then token=native.displayedUnit end
+        if not H:Safe(token) or not unit or (type(token)=="string" and token:match("^nameplate%d+$")) then unit=token end
     end
-    unit=unit or plate.namePlateUnitToken or native.unit or native.displayedUnit
-    if not unit or not UnitExists(unit) then if saved then self:Release(saved) end; return end
+    if not H:Safe(unit) or type(unit)~="string" or not UnitExists(unit) then
+        if saved then self:Release(saved) end
+        return
+    end
     local anchor=(native.HealthBarsContainer and native.HealthBarsContainer.healthBar) or native.healthBar or native
     if not saved then
         saved={canvas=self:CreateCanvas(plate,anchor),native=native}; self.custom[plate]=saved
@@ -188,6 +199,7 @@ function N:Update(plate,unit,event)
     saved.unit,saved.auraAccess,saved.design=unit,auraAccess,db
     self:HideNative(native); self:LayoutCanvas(f,anchor,db)
     if not self:Visible(unit) then f:Hide(); return end
+    self:PrepareSmart(f,unit,db)
     f.name:SetText(UnitName(unit))
     refreshThreat(self,f,unit,db,true)
     refreshHealth(self,f,unit,db)
@@ -250,6 +262,8 @@ function N:Initialize()
     self.events=CreateFrame("Frame")
     FS:RegisterClientEvent(self.events,"QUEST_LOG_UPDATE")
     FS:RegisterClientEvent(self.events,"UNIT_LEVEL")
+    FS:RegisterClientEvent(self.events,"PLAYER_FOCUS_CHANGED")
+    FS:RegisterClientEvent(self.events,"PLAYER_ROLES_ASSIGNED")
     FS:RegisterClientEvent(self.events,"UNIT_THREAT_SITUATION_UPDATE"); FS:RegisterClientEvent(self.events,"UNIT_THREAT_LIST_UPDATE")
     for _,e in ipairs({"CVAR_UPDATE","SPELLS_CHANGED","NAME_PLATE_UNIT_ADDED","NAME_PLATE_UNIT_REMOVED","UNIT_HEALTH","UNIT_MAXHEALTH","UNIT_NAME_UPDATE","UNIT_FACTION","UNIT_AURA","UNIT_SPELLCAST_INTERRUPTIBLE","UNIT_SPELLCAST_NOT_INTERRUPTIBLE","UNIT_SPELLCAST_START","UNIT_SPELLCAST_DELAYED","UNIT_SPELLCAST_STOP","UNIT_SPELLCAST_FAILED","UNIT_SPELLCAST_INTERRUPTED","UNIT_SPELLCAST_CHANNEL_START","UNIT_SPELLCAST_CHANNEL_UPDATE","UNIT_SPELLCAST_CHANNEL_STOP","PLAYER_TARGET_CHANGED","PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED"}) do FS:RegisterClientEvent(self.events,e) end
     self.events:SetScript("OnEvent",function(_,event,unit)
@@ -273,6 +287,14 @@ function N:Initialize()
             if self.visibilityPending or self.appearancePending then self:SettingsChanged() else self:RefreshPlates() end
         elseif not FS:IsModuleEnabled(self.name) then return
         elseif event=="PLAYER_TARGET_CHANGED" then self:RefreshPlates(event)
+        elseif event=="PLAYER_FOCUS_CHANGED" then self:FocusPriority()
+        elseif event=="PLAYER_ROLES_ASSIGNED" then
+            for _,saved in pairs(self.custom) do
+                local db=saved.design
+                if db and (db.smartThreat=="Auto" or db.smartFade and db.smartThreat=="Standard") then
+                    self:QueuePlateRefresh(); break
+                end
+            end
         elseif event=="UNIT_THREAT_SITUATION_UPDATE" or event=="UNIT_THREAT_LIST_UPDATE" then
             if H:Safe(unit) and type(unit)=="string" and (unit=="target" or unit=="focus" or unit:match("^nameplate%d+$")) then
                 self:Update(FS.Tools:Call(C_NamePlate and C_NamePlate.GetNamePlateForUnit,unit),unit,"UNIT_THREAT_SITUATION_UPDATE")

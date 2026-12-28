@@ -92,7 +92,7 @@ function FS:CloseSettingsScreens(keep)
         page:Hide()
     end
     if self.Beginner then
-        for _, key in ipairs({"moduleWindow", "toolSettings", "searchWindow", "petHelp", "recoveryWindow", "welcomeWindow", "tourWindow", "directoryWindow", "characterOverview", "moduleReset", "minimapShortcuts"}) do
+        for _, key in ipairs({"moduleWindow", "toolSettings", "searchWindow", "afkSettings", "itemResult", "talentResult", "petHelp", "recoveryWindow", "welcomeWindow", "tourWindow", "directoryWindow", "characterOverview", "moduleReset", "minimapShortcuts"}) do
             local frame = self.Beginner[key]
             if frame and frame ~= keep then frame:Hide() end
         end
@@ -110,6 +110,7 @@ end
 
 -- Modal suite windows share a single foreground screen. HUD bars stay visible.
 function FS:CloseOtherWindows(keep,returnToCenter)
+    if self.AFK and self.AFK.active and keep~=self.AFK.frame then self.AFK:Close() end
     local contextHost=self.Context and self.Context:BeforeOpen(keep)
     local retainGroup=contextHost and keep==contextHost
     if not retainGroup then self:CloseSettingsScreens(keep) end

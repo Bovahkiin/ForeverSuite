@@ -55,7 +55,7 @@ end
 
 local function bonuses(set,slot,link)
     if set.read or not C_TooltipInfo then return end
-    local tip=T:Call(C_TooltipInfo.GetInventoryItem,"player",slot) or T:Call(C_TooltipInfo.GetHyperlink,link)
+    local tip=slot and T:Call(C_TooltipInfo.GetInventoryItem,"player",slot) or T:Call(C_TooltipInfo.GetHyperlink,link)
     if type(tip)~="table" or not H:Safe(tip.lines) or type(tip.lines)~="table" then return end
     for _,line in ipairs(tip.lines) do
         if H:Safe(line) and type(line)=="table" then
@@ -72,6 +72,8 @@ local function bonuses(set,slot,link)
     end
 end
 
+G.ReadSetBonuses=bonuses
+G.SetName=setName
 local function setRow(set,complete)
     local notes={}
     for _,text in ipairs(set.active) do notes[#notes+1]=text end

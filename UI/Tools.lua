@@ -130,7 +130,9 @@ function T:Module(name,key,title,description,defaults,events)
     end
     function M:CreateWindow()
         if self.window then return self.window end
-        local H=FS.HUD; local f=CreateFrame("Frame","ForeverSuite"..self.name.."Window",UIParent,"BackdropTemplate"); self.window=f; H:Skin(f); f:SetBackdropColor(.025,.035,.05,1)
+        local H=FS.HUD; local f=CreateFrame("Frame","ForeverSuite"..self.name.."Window",UIParent,"BackdropTemplate"); self.window=f; H:Skin(f)
+        f.fsWindowBase={.025,.035,.05,1}
+        FS.Themes:WindowSurface(f,FS.Themes.editor,FS.Themes:Palette())
         f.fsFontModule=self.name
         f:SetSize(660,540); f:SetPoint("CENTER"); f:SetScale(math.min(1,(UIParent:GetWidth()-32)/660,(UIParent:GetHeight()-32)/540))
         f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
@@ -329,7 +331,10 @@ function T:Module(name,key,title,description,defaults,events)
         end)
         local elapsed=0
         self.ticker=function(_,dt)
-            elapsed=elapsed+dt; if elapsed<1 then return end; elapsed=0
+            elapsed=elapsed+dt
+            local interval=FS.Performance.reduced and (self.name=="Quests" or self.name=="Map") and 3 or 1
+            if elapsed<interval then return end
+            elapsed=0
             if FS:IsModuleEnabled(self.name) then
                 if self.Tick then self:Tick() end
                 if self.window and self.window:IsShown() and (not self.RefreshOnTick or self:RefreshOnTick()) then self:Refresh() end

@@ -27,6 +27,13 @@ local shortcuts = {
     {"gathering", "Map", FS.L.M_WORKSPACE_GATHERING_RUNS, FS.L.M_WORKSPACE_RECORD_A_GATHERING_RUN_AND_REVIEW, "Gathering runs"},
     {"rares", "Map", FS.L.M_WORKSPACE_RARE_SIGHTINGS, FS.L.M_WORKSPACE_REVIEW_OBSERVED_RARE_CREATURES_AND_THEIR, "Rare sightings"},
     {"runNotes", nil, FS.L.M_WORKSPACE_RUN_NOTES, FS.L.M_WORKSPACE_KEEP_NOTES_FROM_YOUR_DUNGEON_AND, "Run Notes", "Guide"},
+    {"bis", "GearAdvisor", "Best in slot", "Plan two personal sets and compare stats, caps and set bonuses.", "Best in slot"},
+    {"recap", "Combat", "Death Recap", "Review the last fatal hit, damage and observed healing.", "Death Recap"},
+    {"smartTooltips", "QoL", "Smart Tooltips", "Choose saved alt quantities, crafting uses and wishlist matches for item tooltips.", "Smart Tooltips", "Bags"},
+    {"progress", "Workbench", "Dungeon Progress Tracker", "Review dungeon visits, defeated bosses and remaining wishlist drops.", "Dungeon Progress Tracker", "Guide"},
+    {"inventory", "Bags", "Inventory Intelligence", "Review duplicates, stack space, spare gear and material values.", "Inventory Intelligence"},
+    {"assistant", "Workbench", "Raid & Dungeon Assistant", "Check quests, buffs, durability and boss drops for your current instance.", "Raid & Dungeon Assistant", "Guide"},
+    {"farming", "GearAdvisor", "Smart Farming", "Find wishlist drops, lockouts, entrances and other upgrades.", "Smart Farming"},
     {"planner", "GearAdvisor", FS.L.M_WORKSPACE_GEAR_PLANNER, FS.L.M_WORKSPACE_COMPARE_EQUIPMENT_BY_SLOT_CLASS_LEVEL, "Gear Planner"},
     {"wishlist", "GearAdvisor", FS.L.M_WORKSPACE_GEAR_WISHLIST, FS.L.M_WORKSPACE_TRACK_EQUIPMENT_YOU_RE_LOOKING_FOR, "Gear Wishlist"},
     {"recipes", "Professions", FS.L.M_WORKSPACE_BROWSE_RECIPES},
@@ -43,6 +50,7 @@ local shortcuts = {
     {"keywords", "Chat", FS.L.M_WORKSPACE_CHAT_KEYWORDS, FS.L.M_WORKSPACE_MANAGE_THE_WORDS_THAT_HIGHLIGHT_MATCHING, "Chat keywords"},
     {"guildTools", "Guild", FS.L.M_WORKSPACE_GUILD_TOOLS, FS.L.M_WORKSPACE_PLAN_EVENTS_RECORD_ATTENDANCE_AND_CHECK, "Guild Tools"},
     {"guildSharing", nil, FS.L.M_WORKSPACE_GUILD_PROFILES, FS.L.M_WORKSPACE_CHOOSE_WHICH_SETTINGS_TO_SHARE_AND, function() FS.Community:ShowGuild() end,"Guild"},
+    {"themeEditor", nil, "Theme Editor", "Preview colors, backgrounds, fonts and borders for this profile.", function() FS.ThemeEditor:Show() end,"Guide"},
     {"themeGallery", nil, FS.L.M_WORKSPACE_COMMUNITY_THEMES, FS.L.M_WORKSPACE_BROWSE_PREVIEW_AND_SHARE_COLOR_PALETTES, function() FS.Community:ShowThemes() end,"Guide"},
     {"guildNotes", "Guild", FS.L.M_WORKSPACE_GUILD_NOTES, FS.L.M_WORKSPACE_KEEP_PRIVATE_NOTES_ABOUT_YOUR_GUILD, "Guild notes"},
     {"groups", "Social", FS.L.M_WORKSPACE_RECENT_GROUPS, FS.L.M_WORKSPACE_REVIEW_GROUP_MEMBERS_RECORDED_WHEN_GROUP, "Recent groups"},
@@ -50,8 +58,13 @@ local shortcuts = {
     {"alerts", nil, FS.L.M_WORKSPACE_ALERTS, FS.L.M_WORKSPACE_CHOOSE_WHEN_FOREVERSUITE_SHOWS_ITS_ALERTS, "Alerts", "Help"},
     {"Combat", "Combat", FS.L.M_WORKSPACE_OPEN_COMBAT},
     {"history", "Combat", FS.L.M_WORKSPACE_COMBAT_HISTORY, FS.L.M_WORKSPACE_REVIEW_RECENT_FIGHTS_AND_COMPARE_ATTEMPTS, function() FS.modules.Combat:ShowHistory() end,"Combat"},
+    {"smartVisibility", "Workbench", FS:OptionText("Smart Visibility"), FS.L.VIS_SUMMARY, "Smart Visibility", "Guide"},
+    {"dynamicPerformance", "Workbench", FS:OptionText("Dynamic Performance"), FS.L.DYN_SUMMARY, "Dynamic Performance", "Help"},
+    {"memory", "Workbench", "Module Memory Inspector", "Inspect module data and shared Lua heap changes during calls.", "Module Memory Inspector", "Help"},
     {"performance", nil, FS.L.M_WORKSPACE_PERFORMANCE, FS.L.M_WORKSPACE_CAPTURE_ADDON_METRICS_AND_TIME_MODULE, "Performance", "Help"},
     {"statistics", "Workbench", FS.L.M_WORKSPACE_STATISTICS_DASHBOARD, FS.L.M_WORKSPACE_COMPARE_ACTIVITY_BY_CHARACTER_AND_DAY, "Statistics Dashboard", "Statistics"},
+    {"afk", nil, "AFK Mode", "Show a quiet clock and location while away, manually or automatically.", function() FS.AFK:Settings() end, "QoL"},
+    {"backups", nil, "Profile Backup Manager", "Create, compare, restore or delete profile backups.", "Profile Backup Manager", "Help"},
     {"notifications", nil, FS.L.M_WORKSPACE_NOTIFICATION_CENTER, FS.L.M_WORKSPACE_REVIEW_RECENT_FOREVERSUITE_NOTIFICATIONS, "Notification Center", "Help"},
     {"recommendations", "Professions", FS.L.M_WORKSPACE_PROFESSION_RECOMMENDATIONS, FS.L.M_WORKSPACE_READ_SKILL_UP_AND_GATHERING_SUGGESTIONS, "Profession recommendations"},
 }
@@ -65,13 +78,14 @@ function W:Build(frame)
     host:SetPoint("TOPLEFT"); host:EnableMouse(false)
     host:SetSize(frame.contentWidth, 1)
     self.host = host; frame.workspaceHost=host
+    self:BuildQuickSettings(host)
     self:BuildDashboard(host)
     frame.profiles:SetParent(frame.bodyContent)
     self.heading = FS.Widgets:Label(host, "ForeverSuiteFontLarge")
     self.heading:SetJustifyH("LEFT")
     self.note = H:Label(host, "", 24, 0, 650)
-    self.browse = H:Button(host, FS.L.M_WORKSPACE_BROWSE_ALL_TOOLS, 666, -16, 210, function()
-        FS:ShowWorkspacePage("allTools")
+    self.browse = H:Button(host, "Global Search", 666, -16, 210, function()
+        FS.Beginner:Search(frame.moduleQuery)
     end)
     self.back = H:Button(host, FS.L.M_WORKSPACE_BACK_TO_HOME, 24, -18, 196, function()
         FS:ShowWorkspacePage("home")
@@ -247,9 +261,16 @@ function W:Layout(frame, page)
     self.profiles:SetShown(false); self.browse:SetShown(false); self.back:SetShown(false)
     self.heading:SetText(FS.L.M_WORKSPACE_TOOLS)
     local query=frame.moduleQuery
-    local y=self:LayoutDashboard(query=="",18)
+    local y=self:LayoutQuickSettings(query=="",18)
+    y=self:LayoutDashboard(query=="",y)
     y=self:LayoutResume(query=="",y)
-    at(self.heading,24,y); y=y+H:TextHeight(self.heading,650,1)+8
+    local heading=H:TextHeight(self.heading,610,2)
+    if query~="" then
+        self.browse:Show()
+        at(self.browse,666,y)
+        heading=math.max(heading,H:FitButton(self.browse,2))
+    end
+    at(self.heading,24,y); y=y+heading+8
     local matches={}
     for order,tool in ipairs(self.tools) do
         if FS.Beginner:Matches(tool.searchText,query) then

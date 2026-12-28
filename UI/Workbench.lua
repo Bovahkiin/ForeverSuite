@@ -1,6 +1,6 @@
 local _,FS=...
 local E,T,H=FS.Extensions,FS.Tools,FS.HUD
-local W=T:Module('Workbench','workbench',FS.L.M_WORKBENCH_MORE_TOOLS,FS.L.M_WORKBENCH_SEARCH_SETTINGS_MANAGE_PROFILES_AND_USE,{view='Settings'},{}); E.workbench=W
+local W=T:Module('Workbench','workbench',FS.L.M_WORKBENCH_MORE_TOOLS,FS.L.M_WORKBENCH_SEARCH_SETTINGS_MANAGE_PROFILES_AND_USE,{view='Settings',entrySummary=false},{'PLAYER_ENTERING_WORLD','ZONE_CHANGED_NEW_AREA','UPDATE_INSTANCE_INFO'}); E.workbench=W
 W.views={'Settings','Favorites','Profiles','Accessibility','Alerts','NPC rules','Important casts','Chat keywords','Chat history','Guild notes','Recent groups','Item checklists','Buyback','Loot session','Waypoint queue','Leveling session','Maintenance','Layout presets','Alt Tracker','Trainer preview','Route Library','Gathering runs','Notification Center','Rare sightings','Dungeon preparation'}
 W.actions={{label=FS.L.M_WORKBENCH_OPEN_2,run=function(self,text) self:Perform(1,text) end},{label=FS.L.M_WORKBENCH_CHANGE,run=function(self,text) self:Perform(2,text) end},{label=FS.L.M_WORKBENCH_FAVORITE,run=function(self,text) self:Perform(3,text) end},{label='',run=function(self,text) self:Perform(4,text) end}}
 W.views[#W.views+1]='Dungeon & Raid Journal'
@@ -11,20 +11,38 @@ W.views[#W.views+1]='Profession recommendations'
 W.views[#W.views+1]='Gear Planner'
 W.views[#W.views+1]='Reputation Tracker'
 W.views[#W.views+1]='Performance'
+W.views[#W.views+1]='Smart Visibility'
+W.views[#W.views+1]='Dynamic Performance'
 W.views[#W.views+1]='Statistics Dashboard'
 W.views[#W.views+1]='Guild Tools'
+W.views[#W.views+1]='Best in slot'
+W.views[#W.views+1]='Smart Farming'
+W.views[#W.views+1]=FS.SmartTooltips.view
+W.views[#W.views+1]=FS.DungeonProgress.view
+W.views[#W.views+1]=FS.InstanceAssistant.view
+W.views[#W.views+1]=FS.DeathRecap.view
+W.views[#W.views+1]=FS.InventoryReview.view
+W.views[#W.views+1]=FS.ProfileBackups.view
+W.views[#W.views+1]=FS.MemoryInspector.view
 W.views[#W.views+1]='Legacy Challenges'
 local plannerLevels={0,20,30,40,50,60}
-function W:Event(event)
+function W:RefreshOnEvent() return false end
+function W:Event(event,...)
+    if event=='UPDATE_INSTANCE_INFO' then FS.Alts:InstanceUpdate(self); return end
+    FS.InstanceAssistant:Event(self,event,...)
     if event=="PLAYER_REGEN_ENABLED" and self.window and self.window:IsShown() and
-        (self:Data().view=="Performance" or self:Data().view=="Statistics Dashboard" or self:Data().view=="Guild Tools") then
+        (self:Data().view==FS.MemoryInspector.view or self:Data().view==FS.Notifications.view or self:Data().view==FS.DungeonProgress.view or self:Data().view==FS.DeathRecap.view or self:Data().view==FS.InventoryReview.view or self:Data().view=="Performance" or self:Data().view=="Dynamic Performance" or self:Data().view=="Statistics Dashboard" or self:Data().view=="Guild Tools") then
         self:Refresh()
     end
 end
 function W:RefreshOnTick()
     if self:Data().view=='Guild Tools' then return FS.GuildTools:NeedsRefresh(self) end
     if self:Data().view=='Statistics Dashboard' then return FS.Statistics:NeedsRefresh() end
-    if self:Data().view=='Gear Planner' or self:Data().view=='Performance' then return false end
+    local view=self:Data().view
+    if view==FS.MemoryInspector.view or view==FS.ProfileBackups.view or view==FS.Notifications.view or view==FS.SmartTooltips.view or view==FS.DungeonProgress.view then return false end
+    if view=='Alt Tracker' or view==FS.DeathRecap.view or view==FS.InventoryReview.view then return false end
+    if view==FS.InstanceAssistant.view or view=='Best in slot' or view=='Smart Farming' or view=='Gear Planner' or view=='Performance' or view=='Smart Visibility' then return false end
+    if view=='Dynamic Performance' then return self.lastReduced~=FS.Performance.reduced end
     local input=self.window and self.window.input
     return not (input and input:IsShown() and input:HasFocus())
 end
@@ -48,11 +66,12 @@ local professionRecommendations={
         tip=FS.L.M_WORKBENCH_FISH_IN_THE_WATER_BY_THE},
 }
 local function setView(self,view,notesInstance)
-    if view=='Character stock' then view='Alt Tracker' end -- the view's former name
+    if view=='Character stock' or view=='Alt Manager' then view='Alt Tracker' end -- the view's former name
     local data=self:Data()
     local changed=data.view~=view or self.notesInstance~=notesInstance or self.shortcutSearch
     self.shortcutSearch=nil
     data.view=view
+    if view=='Alt Tracker' then FS.Alts:RefreshCurrent() end
     self.notesInstance=view=='Run Notes' and notesInstance or nil
     -- SetText fires OnTextChanged in the client. Switch the view atomically
     -- so clearing its fields cannot rebuild a failed or expensive old tool.
@@ -61,6 +80,9 @@ local function setView(self,view,notesInstance)
         self.window.search:SetText(''); self.window.input:SetText('')
         self.window.fsChangingView=nil
     end
+    self.farmInstance=nil
+    self.progressKey,self.progressName,self.progressWaiting=nil,nil,nil
+    self.inventory,self.inventoryFilter,self.inventoryStale,self.recapFilter=nil,nil,nil,nil
     if view~='Gear Planner' and self.plannerPending then
         self.plannerPending=nil
         FS.modules.GearAdvisor.plannerItemCache=nil
@@ -138,6 +160,7 @@ function W:CreateWindow()
     f.categoryMenu:Hide(); f:HookScript('OnHide',function() f.categoryMenu:Hide() end)
     f:HookScript('OnHide',function() if W.training then W:StopTraining(FS.L.M_WORKBENCH_PREVIEW_CLOSED) end end)
     f:HookScript('OnHide',function()
+        if W.lastView==FS.InventoryReview.view then W.inventory=nil; W.inventoryStale=nil; W.rows={}; W.selected=nil end
         if W.plannerPending then
             W.plannerPending=nil
             FS.modules.GearAdvisor.plannerItemCache=nil
@@ -566,6 +589,7 @@ function W:CharacterRecordText(record)
         lines[#lines+1]=FS.L.M_WORKBENCH_CHARACTER..(T:Number(record.level) and FS.L.M_WORKBENCH_LEVEL_2..record.level or FS.L.M_WORKBENCH_LEVEL_UNKNOWN)..(class and ' '..class or '')..(faction~='' and ' | '..faction or '')
     end
     if T:Number(record.lastSeen) then lines[#lines+1]=FS.L.M_WORKBENCH_LAST_SEEN_3..recordedAt(record.lastSeen) end
+    FS.Alts:Report(record,lines,recordedAt)
     if #lines>0 then lines[#lines+1]='' end
     local gear=record.gear
     if type(gear)=='table' and type(gear.items)=='table' then
@@ -682,7 +706,7 @@ local altSortNext={Name='Level',Level='Recorded',Recorded='Name'}
 -- One row per known character: identity from the DataHub plus what was recorded.
 -- Typing a name, realm, class or faction in the search box filters the list.
 function W:AltTrackerRows()
-    local rows,current={},E:CharacterKey()
+    local rows,current,account={},E:CharacterKey(),FS.Alts:Account()
     for key,record in pairs(E:StockRecords()) do
         if type(key)=='string' and type(record)=='table' then
             local name=T:Text(record.name); if name=='' then name=key end
@@ -694,18 +718,21 @@ function W:AltTrackerRows()
             local parts={name,(level and 'Lv '..level or 'Lv ?')..(class and ' '..class or '')}
             if realm~='' then parts[#parts+1]=realm end
             if type(record.gear)=='table' and T:Number(record.gear.level) then parts[#parts+1]=(FS.L.M_WORKBENCH_GEAR_1F):format(record.gear.level) end
-            parts[#parts+1]=recorded and FS.L.M_WORKBENCH_RECORDED..recordedAt(recorded) or FS.L.M_WORKBENCH_NOT_RECORDED_YET
-            if key==current then parts[#parts+1]=FS.L.M_WORKBENCH_THIS_CHARACTER end
             local details={}
-            local skills={}
+            FS.Alts:Overview(record,parts,details,account,recordedAt)
+            local skills,short={},{}
             local professions=type(record.professions)=='table' and record.professions.items
             if type(professions)=='table' then
                 for _,skill in ipairs(professions) do
                     if type(skill)=='table' and T:Text(skill.name)~='' then
+                        if #short<2 then short[#short+1]=skill.name end
                         skills[#skills+1]=skill.name..(T:Number(skill.skill) and T:Number(skill.maximum) and (' '..skill.skill..'/'..skill.maximum) or '')
                     end
                 end
             end
+            if #short>0 then parts[#parts+1]=table.concat(short,", ")..(#skills>2 and " +"..(#skills-2) or "") end
+            if key==current then parts[#parts+1]=FS.L.M_WORKBENCH_THIS_CHARACTER end
+            parts[#parts+1]=recorded and FS.L.M_WORKBENCH_RECORDED..recordedAt(recorded) or FS.L.M_WORKBENCH_NOT_RECORDED_YET
             details[#details+1]=FS.L.M_WORKBENCH_PROFESSIONS..(#skills>0 and table.concat(skills,', ') or FS.L.M_WORKBENCH_NOT_RECORDED)
             local counts=type(record.bags)=='table' and record.bags.counts
             if type(counts)=='table' then
@@ -714,9 +741,10 @@ function W:AltTrackerRows()
                 details[#details+1]=FS.L.M_WORKBENCH_BAGS..total..FS.L.M_WORKBENCH_ITEMS..kinds..FS.L.M_WORKBENCH_DIFFERENT
             else details[#details+1]=FS.L.M_WORKBENCH_BAGS_NOT_RECORDED end
             if seen then details[#details+1]=FS.L.M_WORKBENCH_LAST_SEEN_2..recordedAt(seen) end
+            local summary=table.concat(details,'\n')
             rows[#rows+1]=row(key,table.concat(parts,' | '),'alt',{
-                record=record,detailLine=table.concat(details,'\n'),
-                searchText=table.concat({name,realm,class or '',faction,level and 'lv '..level or '',key},' '),
+                record=record,detailLine=summary,
+                searchText=table.concat({name,realm,class or '',faction,level and 'lv '..level or '',key,summary},' '),
                 sortName=name:lower(),sortLevel=level or 0,sortRecorded=recorded or 0,sortSeen=seen or 0,
             })
         end
@@ -731,7 +759,7 @@ function W:AltTrackerRows()
         if a.sortName~=b.sortName then return a.sortName<b.sortName end
         return tostring(a.id)<tostring(b.id)
     end)
-    return rows
+    return rows,FS.Alts:Status(account,#rows)
 end
 function W:Build()
     E:Normalize(); local d=E:Data(); local view=self:Data().view; local rows={}; local labels={FS.L.WORD_OPEN,FS.L.WORD_CHANGE,FS.L.WORD_FAVORITE}; local owner='Core'
@@ -746,7 +774,7 @@ function W:Build()
         for _,r in ipairs(E:SettingsIndex()) do if view=='Settings' or d.settingFavorites[r.id] then rows[#rows+1]=r end end
         self.status=FS.L.M_WORKBENCH_SEARCH_LABELS_OR_MODULE_NAMES_OPEN
     elseif view=='Profiles' then
-        owner='Profiles'; labels={FS.L.M_WORKBENCH_PREVIEW_COMPARE,FS.L.M_WORKBENCH_APPLY_USE_RESTORE,FS.L.M_WORKBENCH_REMOVE_ASSIGN}
+        owner='Profiles'; labels={FS.L.M_WORKBENCH_PREVIEW_COMPARE,FS.L.M_WORKBENCH_APPLY_USE_RESTORE,FS.L.M_WORKBENCH_REMOVE_ASSIGN,"Backups"}
         rows={
             row('export',FS.L.M_WORKBENCH_EXPORT_ACTIVE_PROFILE_PRIVATE_NOTES_AND,'export'),
             row('import',FS.L.M_WORKBENCH_IMPORT_PROFILE_ENTER_A_NAME_BELOW,'import'),
@@ -762,7 +790,7 @@ function W:Build()
             rows[#rows+1]=row('communityPreset:'..entry.id,label,'communityPreset',{presetId=entry.id})
         end
         for _,name in ipairs(FS.modules.Profiles:Names()) do rows[#rows+1]=row('profile:'..name,FS.L.M_WORKBENCH_PROFILE..name,'profile',{name=name}) end
-        for i,b in ipairs(FS.db.profiles.backups) do rows[#rows+1]=row('backup:'..i,FS.L.M_WORKBENCH_BACKUP..b.name..' | '..b.reason,'backup',{index=i}) end
+        for _,b in ipairs(FS.db.profiles.backups) do rows[#rows+1]=row(b,FS.L.M_WORKBENCH_BACKUP..b.name..' | '..b.reason,'backup',{backup=b}) end
         self.status=FS.L.M_WORKBENCH_NAME_THE_RESULTING_PROFILE_BELOW_PREVIEW
     elseif view=='Next steps' then
         labels={FS.L.M_WORKBENCH_OPEN_SELECTED,FS.L.M_WORKBENCH_MARK_GEAR_ACQUIRED,FS.L.WORD_REFRESH,FS.L.M_WORKBENCH_FIND_GEAR_SOURCE}
@@ -892,8 +920,9 @@ function W:Build()
         self.status=self:TrainerPreview(rows)
     elseif view=='Alt Tracker' then
         owner='Bags'; labels={FS.L.M_WORKBENCH_RECORD_CHARACTER,FS.L.M_WORKBENCH_SHOW_RECORD,FS.L.M_WORKBENCH_FORGET_RECORD,FS.L.M_WORKBENCH_SORT..(self.altSort or FS.L.WORD_NAME)}
-        rows=self:AltTrackerRows()
-        self.status=FS.L.M_WORKBENCH_SEARCH_BY_NAME_REALM_CLASS_OR
+        local totals
+        rows,totals=self:AltTrackerRows()
+        self.status=totals..FS.L.M_WORKBENCH_SEARCH_BY_NAME_REALM_CLASS_OR
     elseif view=='Layout presets' then
         owner='Profiles'; labels={FS.L.M_WORKBENCH_SAVE_CURRENT,FS.L.M_WORKBENCH_USE_PRESET,FS.L.M_WORKBENCH_DELETE_PRESET}
         local names={}
@@ -920,14 +949,11 @@ function W:Build()
             rows[#rows+1]=row(i,sighting.kind..': '..sighting.name..' | '..sighting.source,'sighting',{sighting=sighting})
         end
         self.status=FS.L.M_WORKBENCH_DETECTS_NPCS_THE_GAME_EXPOSES_THROUGH
+    elseif view==FS.ProfileBackups.view then
+        owner='Profiles'
+        rows,labels,self.status=FS.ProfileBackups:Report()
     elseif view=='Notification Center' then
-        labels={FS.L.M_WORKBENCH_ALERT_SETTINGS,FS.L.M_WORKBENCH_CLEAR_HISTORY,'',''}
-        for i,notice in ipairs(E.notifications) do
-            local stamp=T:Call(date,'%H:%M:%S',notice.time) or ''
-            local message=notice.message~='' and (' | '..notice.message) or ''
-            rows[#rows+1]=row(i,stamp..' | '..notice.category..message,'notification')
-        end
-        self.status=FS.L.M_WORKBENCH_UP_TO_50_NOTIFICATIONS_FROM_THIS
+        rows,labels,self.status=FS.Notifications:Report(self)
     elseif view=='NPC rules' then
         owner='Nameplates'; labels={FS.L.M_WORKBENCH_SAVE_TARGET,FS.L.M_WORKBENCH_UPDATE_RULE,FS.L.M_WORKBENCH_REMOVE_RULE}
         for id in pairs(d.npcRules) do rows[#rows+1]=row(id,'NPC '..id..FS.L.M_WORKBENCH_SAVED_NAMEPLATE_DESIGN,'npc',{npc=id}) end
@@ -1098,8 +1124,37 @@ function W:Build()
         rows,labels,self.status=FS.GuildTools:Report(self,entered)
     elseif view=='Statistics Dashboard' then
         rows,labels,self.status=FS.Statistics:Report(self)
+    elseif view==FS.DeathRecap.view then
+        owner='Combat'
+        rows,labels,self.status=FS.DeathRecap:Report(self)
+    elseif view==FS.InventoryReview.view then
+        owner='Bags'
+        rows,labels,self.status=FS.InventoryReview:Report(self)
+    elseif view==FS.InstanceAssistant.view then
+        owner='Workbench'
+        rows,labels,self.status=FS.InstanceAssistant:Report(self)
+    elseif view=='Best in slot' then
+        owner='GearAdvisor'
+        rows,labels,self.status=FS.modules.GearAdvisor:PlanReport(self)
+    elseif view=='Smart Farming' then
+        owner='GearAdvisor'
+        rows,labels,self.status=FS.Farming:Report(self)
+    elseif view==FS.SmartTooltips.view then
+        owner='QoL'
+        rows,labels,self.status=FS.SmartTooltips:Report()
+    elseif view==FS.DungeonProgress.view then
+        owner='LootFeed'
+        rows,labels,self.status=FS.DungeonProgress:Report(self)
+    elseif view=='Smart Visibility' then
+        rows,labels,self.status=FS.Visibility:Report()
+    elseif view=='Dynamic Performance' then
+        self.lastReduced=FS.Performance.reduced
+        rows,labels,self.status=FS.Performance:DynamicReport()
     elseif view=='Performance' then
         rows,labels,self.status=FS.Performance:Report()
+        if not labels[4] then labels[4]="Memory Inspector" end
+    elseif view==FS.MemoryInspector.view then
+        rows,labels,self.status=FS.MemoryInspector:Report()
     else
         labels={FS.L.M_WORKBENCH_SUPPORT_REPORT,FS.L.M_WORKBENCH_CLEAR_AUDIT,FS.L.WORD_UNDO}
         for i,r in ipairs(E.audit) do rows[#rows+1]=row(i,r.text,'audit') end
@@ -1152,7 +1207,9 @@ function W:Perform(action,text)
             if r.key=='nativeWindows' then FS.NativeWindows:Refresh() end
         end
     elseif view=='Profiles' then
+        if action==4 then self:Choose(FS.ProfileBackups.view,nil,""); return end
         local P=FS.modules.Profiles; if not r then return end
+        if r.kind=='backup' then FS.ProfileBackups:Action(self,action==1 and 2 or 3,r); return end
         if r.kind=='communityPreset' then
             local entry=P:CommunityPresetNames(); local preset
             for _,candidate in ipairs(entry) do if candidate.id==r.presetId then preset=candidate.preset; break end end
@@ -1185,7 +1242,7 @@ function W:Perform(action,text)
                 if dialog then dialog.edit:SetText(preset.code); dialog.preview:Click() end
             end
         elseif action==3 then P:AssignCharacter(r.kind=='profile' and r.name or nil)
-        elseif action==2 then if r.kind=='profile' then P:Load(r.name) elseif r.kind=='backup' then P:RestoreBackup(r.index) end
+        elseif action==2 then if r.kind=='profile' then P:Load(r.name) end
         elseif r.kind=='export' then local ok,code=pcall(P.Export,P); if ok then E:TextDialog(FS.L.M_WORKBENCH_EXPORT_PROFILE,code,true) else self.status=tostring(code) end
         elseif r.kind=='import' then
             local name=text:match('^%s*(.-)%s*$'); if name=='' then name='Imported' end
@@ -1309,7 +1366,9 @@ function W:Perform(action,text)
             local source=r.sources[1]
             if source then self:WishlistForm(source.instance,source.boss,r.id)
             else self.status=FS.L.M_WORKBENCH_THIS_EQUIPPED_ITEM_HAS_NO_RECORDED end
-        elseif action==4 then advisor:ShowWindow() end
+        elseif action==4 then
+            if r then advisor:EditPick(r.slot,r.id) else advisor:ShowWindow() end
+        end
     elseif view=='Gear Wishlist' then
         if action==1 then self:WishlistForm()
         elseif action==2 and r then r.goal.acquired=not r.goal.acquired
@@ -1393,6 +1452,7 @@ function W:Perform(action,text)
     elseif view=='Alt Tracker' then
         if action==1 then
             local _,message=E:RecordCharacter()
+            FS.Alts:RefreshCurrent()
             self.status=message
         elseif action==2 and r then
             E:TextDialog(r.id,self:CharacterRecordText(r.record),true)
@@ -1433,8 +1493,10 @@ function W:Perform(action,text)
             if sighting.level and sighting.level>0 then lines[#lines+1]=FS.L.M_WORKBENCH_LEVEL..sighting.level end
             E:TextDialog(sighting.name,table.concat(lines,'\n'),true)
         end
+    elseif view==FS.ProfileBackups.view then
+        FS.ProfileBackups:Action(self,action,r)
     elseif view=='Notification Center' then
-        if action==1 then self:Choose('Alerts') elseif action==2 then E.notifications={}; self.page=1 end
+        FS.Notifications:Action(self,action,r)
     elseif view=='Alerts' and r then
         local a=E:AlertOptions(r.name,true)
         if action==3 then self.status=E:Alert(r.name,true) and FS.L.M_WORKBENCH_PLAYED_ON..a.channel..FS.L.M_WORKBENCH_VOLUME_FOLLOWS_THE_GAME_CHANNEL or FS.L.M_WORKBENCH_SILENT_OR_AUDIO_API_UNAVAILABLE
@@ -1606,8 +1668,29 @@ function W:Perform(action,text)
         FS.GuildTools:Action(self,action,r)
     elseif view=='Statistics Dashboard' then
         FS.Statistics:Action(self,action)
+    elseif view==FS.DeathRecap.view then
+        FS.DeathRecap:Action(self,action,r)
+    elseif view==FS.InventoryReview.view then
+        FS.InventoryReview:Action(self,action,r)
+    elseif view==FS.InstanceAssistant.view then
+        FS.InstanceAssistant:Action(self,action,r)
+    elseif view=='Best in slot' then
+        FS.modules.GearAdvisor:PlanAction(action,r)
+    elseif view=='Smart Farming' then
+        FS.Farming:Action(self,action,r)
+    elseif view==FS.SmartTooltips.view then
+        FS.SmartTooltips:Action(self,action,r)
+    elseif view==FS.DungeonProgress.view then
+        FS.DungeonProgress:Action(self,action,r)
+    elseif view=='Smart Visibility' then
+        FS.Visibility:Action(action,r)
+    elseif view=='Dynamic Performance' then
+        FS.Performance:DynamicAction(action,r)
     elseif view=='Performance' then
-        FS.Performance:Action(action)
+        if action==4 and self.actionLabels[4]=="Memory Inspector" then self:Choose(FS.MemoryInspector.view,nil,"")
+        else FS.Performance:Action(action) end
+    elseif view==FS.MemoryInspector.view then
+        FS.MemoryInspector:Action(action,r)
         self.page=1; self.selected=nil
     elseif view=='Maintenance' then if action==1 then E:TextDialog(FS.L.M_WORKBENCH_SUPPORT_REPORT,FS:SupportReport(),true) elseif action==2 then E.audit={} else E:Undo() end end
 end

@@ -469,6 +469,7 @@ local FS,E=ExtensionFixture(); local N=FS.modules.Nameplates; local old=UnitCast
 local f=N:CreateCanvas(UIParent); f.cast:Show(); f.cast.label:SetText('Dangerous cast'); FS.db.extras.importantSpells[777]=true
 UnitCastingInfo=function() return 'Dangerous cast','',123,0,1000,false,1,false,777 end
 N:CastAppearance(f,'target',FS.db.nameplates); assert(f.cast.label:GetText()=='! Dangerous cast')
+assert(E.notifications[1].category=="Important cast" and E.notifications[1].message=="Dangerous cast")
 FS.db.extras.importantSpells[777]=nil; f.cast.label:SetText('Dangerous cast'); N:CastAppearance(f,'target',FS.db.nameplates); assert(f.cast.label:GetText()=='Dangerous cast')
 UnitCastingInfo=old
 
@@ -1227,8 +1228,10 @@ FS:SetModuleEnabled('QoL',false); assert(not E.events.events.PLAYER_XP_UPDATE); 
 -- TEST: Category selection opens a bounded direct menu instead of requiring a cycle through every tool
 local FS,E,W=ExtensionFixture(); W:ShowWindow(); local f=W.window; f.section:Click(); assert(f.categoryMenu:IsShown() and #f.categoryMenu.buttons==#W.views)
 f.categoryMenu.buttons[12]:Click(); assert(W:Data().view=='Item checklists' and not f.categoryMenu:IsShown())
-f.section:Click(); f.categoryMenu.next:Click(); f.categoryMenu.next:Click()
-assert(f.categoryMenu.page==3 and f.categoryMenu.buttons[#W.views]:IsShown() and not f.categoryMenu.buttons[1]:IsShown())
+f.section:Click()
+local lastPage=math.ceil(#W.views/12)
+for page=2,lastPage do f.categoryMenu.next:Click(); assert(f.categoryMenu.page==page) end
+assert(not f.categoryMenu.next:IsEnabled() and f.categoryMenu.buttons[#W.views]:IsShown() and not f.categoryMenu.buttons[1]:IsShown())
 f.categoryMenu.buttons[#W.views]:Click(); assert(W:Data().view=='Legacy Challenges')
 
 -- TEST: Menu avoids a visible damage meter once, preserves separate placements and defers in combat

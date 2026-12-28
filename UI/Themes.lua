@@ -101,6 +101,39 @@ function T:Asset(index,kind)
     if not theme[kind] then theme[kind]=path..string.format("%02d",index).."-"..kind..".png" end
     return theme[kind]
 end
+-- These controls affect window chrome only. Do not fade the parent frame:
+-- text, controls and status indicators must retain their own opacity.
+local function windowStyle(value)
+    if type(value)~="table" or type(value.opacity)~="number" or value.opacity~=value.opacity then return end
+    return {opacity=math.max(40,math.min(100,math.floor(value.opacity))),
+        background=value.background=="Textured" and "Textured" or "Solid",
+        trim=value.trim=="Bold" and "Bold" or "Fine"}
+end
+function T:WindowSurface(frame,style,palette)
+    local state=self.frames[frame]
+    if not state then return end
+    local edge=style and style.trim=="Bold" and 3 or 1
+    if (state.edge or 1)~=edge then
+        frame:SetBackdrop({bgFile=FS.HUD.texture,edgeFile=FS.HUD.texture,edgeSize=edge})
+        state.edge=edge
+    end
+    if style then
+        local c=palette.surface
+        frame:SetBackdropColor(c[1],c[2],c[3],style.opacity/100)
+        local border=palette.border
+        frame:SetBackdropBorderColor(border[1],border[2],border[3],1)
+        self.borders[frame]=nil
+    elseif frame.fsWindowBase then
+        frame:SetBackdropColor(unpack(frame.fsWindowBase))
+        if frame==FS.window then frame:SetBackdropBorderColor(.16,.22,.29,1)
+        else self:DefaultBorder(frame) end
+    end
+    if state.parts then
+        local alpha=style and (style.background=="Textured" and style.opacity*.003 or 0) or 1
+        for _,part in ipairs(state.parts) do part:SetAlpha(alpha) end
+    end
+    state.styled=style~=nil
+end
 function T:Normalize()
     FS:ApplyDefaults(FS.db.appearance,FS.defaults.appearance)
     local mapped=self.migrated[FS.db.appearance.theme]
@@ -110,6 +143,8 @@ function T:Normalize()
     if spec and spec.base~=FS.db.appearance.theme then spec=nil end
     FS.db.appearance.community=spec
     self.custom=spec and FS.Community:Palette(spec) or nil
+    self.editor=self:Current() and windowStyle(FS.db.appearance.editor) or nil
+    FS.db.appearance.editor=self.editor
 end
 function T:Size(frame,state)
     local corner
@@ -163,6 +198,7 @@ function T:Register(frame,kind,previewIndex)
             state.asset=asset
         end
     end
+    if frame.fsWindowBase and (self.editor or state.styled) then self:WindowSurface(frame,self.editor,self:Palette()) end
     if state.kind=="Button" and frame.GetNormalTexture then
         local normal=frame:GetNormalTexture()
         if normal then
@@ -205,7 +241,7 @@ function T:Refresh()
     -- Only recolor borders that still have the default chrome color.
     for frame,previous in pairs(self.borders) do
         local r,g,b,a=frame:GetBackdropBorderColor()
-        if r and math.abs(r-previous[1])<.001 and math.abs(g-previous[2])<.001
+        if r and g and b and a and math.abs(r-previous[1])<.001 and math.abs(g-previous[2])<.001
             and math.abs(b-previous[3])<.001 and math.abs(a-previous[4])<.001 then
             self:DefaultBorder(frame)
         else self.borders[frame]=nil end
@@ -214,7 +250,7 @@ function T:Refresh()
         for method,values in pairs(methods) do target[method](target,self:Color(unpack(values))) end
     end
     for frame,state in pairs(self.frames) do
-        self:Register(frame,state.kind)
+        if not frame.fsThemeSample then self:Register(frame,state.kind) end
         for _,region in ipairs({frame:GetRegions()}) do if region.GetFont then self:Font(region) end end
     end
     for frame in pairs(self.crests) do self:Crest(frame) end
@@ -230,10 +266,11 @@ function T:Refresh()
     if FS.Style then FS.Style:Refresh() end
     return true
 end
-function T:Set(name,community)
+function T:Set(name,community,editor)
     if name~="Legacy" and not self:Index(name) then return false end
     if FS.databaseReadOnly or InCombatLockdown() or FS.modules.Vendor.busy then return false end
     if community and (not FS.Community:Theme(community) or community.base~=name) then return false end
+    FS.db.appearance.editor=editor
     FS.db.appearance.community=community
     FS.db.appearance.theme=name
     local applied=self:Refresh()

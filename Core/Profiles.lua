@@ -105,10 +105,19 @@ function P:Allowed()
     if FS.modules.Vendor and FS.modules.Vendor.busy then FS:Print("Stop the current vendor action before changing profiles."); return false end
     return true
 end
-function P:Snapshot()
-    local out={}; for k,v in pairs(FS.db) do if k~="profiles" and k~="patchLog" and k~="setup" and k~="compatibility" then out[k]=copy(v) end end
+function P:Snapshot(source)
+    local out={}
+    for k,v in pairs(source or FS.db) do
+        if k=="extras" and type(v)=="table" then
+            out.extras={}
+            for key,value in pairs(v) do
+                if not FS.PersonalKeys[key] then out.extras[key]=copy(value) end
+            end
+        elseif k~="profiles" and k~="patchLog" and k~="setup" and k~="compatibility" then
+            out[k]=copy(v)
+        end
+    end
     if type(out.quests)=="table" then out.quests.partyProgress=nil end
-    if type(out.extras)=="table" then for key in pairs(FS.PersonalKeys) do out.extras[key]=nil end end
     return out
 end
 function P:PersistCurrent()
@@ -129,9 +138,11 @@ function P:Save(name)
     FS.db.profiles.saved[name]=self:Snapshot(); FS.db.profiles.current=name
     self:ManualProfileChoice(); self:RefreshSettings(); return true
 end
-function P:Load(name,reason)
-    if not self:Allowed() or not FS.db.profiles.saved[name] then return false end
-    local selected=copy(FS.db.profiles.saved[name])
+function P:Load(name,reason,replacement,backupReason)
+    if not self:Allowed() then return false end
+    local source=replacement or FS.db.profiles.saved[name]
+    if type(source)~="table" then return false end
+    local selected=self:Snapshot(source)
     local migrated,info=FS:MigrateData(selected)
     if migrated=="newer" then FS:Print("This profile was saved by a newer ForeverSuite. Update the addon to load it."); return false end
     if migrated==false then FS:ReportMigrationFailure(info); return false end
@@ -139,14 +150,22 @@ function P:Load(name,reason)
     if FS.Layout.active then FS.Layout:Stop() end
     local manager=FS.db.profiles
     local currentSnapshot=self:Snapshot()
-    if reason~="automatic" and self.Backup then self:Backup(manager.current,currentSnapshot,"Before profile switch") end
+    -- Switching already persists the outgoing profile. Protect the actual overwrite.
+    if reason~="automatic" and reason~="login" then
+        if replacement and name~=manager.current and manager.saved[name] then
+            self:Backup(name,manager.saved[name],backupReason)
+        else
+            self:Backup(manager.current,currentSnapshot,backupReason or "Before profile switch")
+        end
+    end
     manager.saved[manager.current]=currentSnapshot; manager.saved[name]=copy(selected)
     local preference=copy(FS.db.patchLog); local setup=copy(FS.db.setup); local data=selected; data.profiles=manager; data.profiles.current=name; data.patchLog=preference; data.setup=setup
     data.compatibility=copy(FS.db.compatibility)
     -- Only a local settings click may opt the player into party messages.
-    if type(data.quests)=="table" then data.quests.partyProgress=FS.db.quests.partyProgress==true end
+    if type(data.quests)~="table" then data.quests={} end
+    data.quests.partyProgress=FS.db.quests.partyProgress==true
     -- Personal lists are not part of any profile: keep the ones the player has now.
-    data.extras=data.extras or {}
+    if type(data.extras)~="table" then data.extras={} end
     for key in pairs(FS.PersonalKeys) do data.extras[key]=FS.db.extras[key] end
     local oldLayout=FS.db.layout.frames
     ForeverSuiteDB=data; FS:InitializeDatabase()

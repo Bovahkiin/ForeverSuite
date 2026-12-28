@@ -116,6 +116,7 @@ local changed=C.SettingsChanged
 function C:SettingsChanged()
     changed(self)
     self:SyncHistory()
+    FS.DeathRecap:Sync()
     if not InCombatLockdown() and not FS:IsModuleEnabled(self.name) and self.originalMeter then T:Call(SetCVar,"damageMeterEnabled",self.originalMeter) end
     if self.UpdateSwingTimer then self:UpdateSwingTimer() end
 end

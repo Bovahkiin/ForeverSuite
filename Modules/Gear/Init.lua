@@ -53,13 +53,17 @@ function G:Initialize()
     self:NormalizeSettings()
     local frame = CreateFrame("Frame"); self.events = frame
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "UPDATE_INVENTORY_DURABILITY", "UPDATE_INVENTORY_ALERTS", "GET_ITEM_INFO_RECEIVED", "MERCHANT_SHOW", "MERCHANT_CLOSED", "MERCHANT_UPDATE", "PLAYER_REGEN_ENABLED" }) do FS:RegisterClientEvent(frame,event) end
-    frame:SetScript("OnEvent", function() self:Refresh() end)
+    frame:SetScript("OnEvent", function(_,event,slot)
+        if event=="PLAYER_EQUIPMENT_CHANGED" then FS.InventoryReview:Equipped(slot)
+        elseif event=="PLAYER_ENTERING_WORLD" then FS.InventoryReview:Resume() end
+        self:Refresh()
+    end)
     self:CreateIndicator(); self:Refresh()
 end
 function G:Refresh()
     if not FS.db then return end
     local enabled = FS:IsModuleEnabled("Gear")
-    if self.indicator then self.indicator:SetShown(enabled and FS.db.gear.showButton) end
+    if self.indicator then FS.Visibility:SetShown("GearButton",self.indicator,enabled and FS.db.gear.showButton) end
     if not enabled then if self.window then self.window:Hide() end; return end
     self.data = self:Snapshot()
     local lowest = self.data.lowest

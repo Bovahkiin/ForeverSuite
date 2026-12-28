@@ -43,7 +43,7 @@ function V:RequestItemData(id)
     end
 end
 
-function V:ReadItem(bag, slot)
+function V:ReadItem(bag, slot, review)
     local info = C_Container.GetContainerItemInfo(bag, slot)
     if not info then return nil end
     for _, key in ipairs({ "itemID", "stackCount", "isLocked", "hasLoot", "hasNoValue", "hyperlink", "quality", "iconFileID" }) do
@@ -56,6 +56,10 @@ function V:ReadItem(bag, slot)
         link = info.hyperlink, icon = info.iconFileID, locked = info.isLocked,
         lootable = info.hasLoot, noValue = info.hasNoValue,
     }
+    if review then
+        item.bagLink = type(info.hyperlink)=="string" and info.hyperlink or nil
+        if not self:IsSecret(info.isBound) and type(info.isBound)=="boolean" then item.bound=info.isBound end
+    end
     if self:IsSecret(name) or self:IsSecret(price) or self:IsSecret(quality) or self:IsSecret(classID)
         or self:IsSecret(maxStack) or self:IsSecret(icon) or self:IsSecret(link) or not name or not price or quality == nil then
         item.name = FS.L.M_VENDOR_ITEM .. item.id
@@ -94,11 +98,11 @@ function V:ReadItem(bag, slot)
     return item
 end
 
-function V:Snapshot()
+function V:Snapshot(review)
     local items, totals, unknown = {}, {}, 0
     for bag = 0, self:BagLimit() do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            local item, unreadable = self:ReadItem(bag, slot)
+            local item, unreadable = self:ReadItem(bag, slot, review)
             if unreadable then unknown = unknown + 1 end
             if item then
                 items[#items + 1] = item

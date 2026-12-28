@@ -56,6 +56,34 @@ function FS:SetModuleEnabled(name, enabled)
     self.Plugins:Emit("module",name,self:IsModuleEnabled(name))
 end
 
+-- Read the local manager snapshot once. No network traffic or peer messages.
+function FS.ReleaseVersion(value)
+    if type(value)~="string" or #value>64 then return end
+    local text=value:lower()
+    local clean=text:match("^foreversuite%-(%d+%.%d+%.%d+)%-forever%.zip$") or
+        text:gsub("^foreversuite%s+",""):gsub("^v","")
+    local a,b,c=clean:match("^(%d+)%.(%d+)%.(%d+)$")
+    if a and #a<=6 and #b<=6 and #c<=6 then return tonumber(a),tonumber(b),tonumber(c) end
+end
+function FS:AvailableVersion(data)
+    local major,minor,patch=self.ReleaseVersion(self.version)
+    local list=type(data)=="table" and data.updateAddonsList
+    if not major or type(list)~="table" then return end
+    local found
+    for name,pair in pairs(list) do
+        if type(name)=="string" and type(pair)=="table" then
+            local key=name:lower()
+            if key=="foreversuite" or key=="foreversuite by deluxiz" then
+                local a,b,c=self.ReleaseVersion(pair[2])
+                if a and (a>major or a==major and (b>minor or b==minor and c>patch)) then
+                    major,minor,patch=a,b,c
+                    found=("%d.%d.%d"):format(a,b,c)
+                end
+            end
+        end
+    end
+    return found
+end
 function FS:Initialize()
     if self.initialized then return end
     local started=self.Performance:Now()
@@ -87,7 +115,10 @@ function FS:Initialize()
     if self.Compatibility then self.Compatibility:Initialize() end
     self.initialized = true
     self.Statistics:Checkpoint()
-    if self.db.welcome then self:Print(string.format(self.L.LOADED, self.version)) end
+    if self.db.welcome then
+        local update=self:AvailableVersion(_G.WOWUP_DATA)
+        self:Print(update and self:Tr("LOADED_UPDATE",self.version,update) or self:Tr("LOADED",self.version))
+    end
     self.Performance:FinishStartup(started)
     self.Plugins:Emit("ready")
 end

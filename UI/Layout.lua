@@ -23,7 +23,9 @@ function L:Register(id,frame,title)
     if self:IsExternallyManaged(id) then return end
     if FS.modules.ActionBars and FS.modules.ActionBars:IsNativeBar(id) then return end
     if not frame or (self.targets[id] and self.targets[id].frame==frame) then return end
+    if self.targets[id] then FS.Visibility:Detach(id) end
     self.targets[id]={frame=frame,title=title or id,points=FS.HUD:SavePoints(frame),scale=frame:GetScale()}
+    FS.Visibility:Attach(id)
     if self:IsFitted(id) then self.fit=nil; self:QueueFit() end
     self.hookedFrames=self.hookedFrames or setmetatable({},{__mode="k"})
     if not self.hookedFrames[frame] then
@@ -158,18 +160,19 @@ function L:UpdateGrid()
     local f=self.overlay; if not f then return end
     f.gridLines=f.gridLines or {}
     local count=0
+    local grid=self.draftGrid or FS.db.layout.grid or 32
     for _,axis in ipairs({"vertical","horizontal"}) do
         local half=(axis=="vertical" and UIParent:GetWidth() or UIParent:GetHeight())/2
-        for step=-math.floor(half/32),math.floor(half/32) do
+        for step=-math.floor(half/grid),math.floor(half/grid) do
             if step~=0 then
                 count=count+1
                 local line=f.gridLines[count]
                 if not line then line=f:CreateTexture(nil,"BACKGROUND"); f.gridLines[count]=line; line:SetColorTexture(.12,.72,.86,.16) end
                 line:ClearAllPoints(); line:SetSize(1,1)
                 if axis=="vertical" then
-                    line:SetPoint("TOP",f,"TOP",step*32,0); line:SetPoint("BOTTOM",f,"BOTTOM",step*32,0)
+                    line:SetPoint("TOP",f,"TOP",step*grid,0); line:SetPoint("BOTTOM",f,"BOTTOM",step*grid,0)
                 else
-                    line:SetPoint("LEFT",f,"LEFT",0,step*32); line:SetPoint("RIGHT",f,"RIGHT",0,step*32)
+                    line:SetPoint("LEFT",f,"LEFT",0,step*grid); line:SetPoint("RIGHT",f,"RIGHT",0,step*grid)
                 end
                 line:Show()
             end
@@ -197,7 +200,7 @@ function L:CreateGrid()
     f.toolbarHint=H:Label(toolbar,"MOVE FRAMES  |  Drag handles to move. Drag the corner arrow to resize.",12,-9,736)
     f.save=H:Button(toolbar,"Save",12,-30,132,function() self:SaveChanges(false) end)
     f.done=H:Button(toolbar,"Save & close",154,-30,132,function() self:SaveChanges(true) end)
-    f.snap=H:Button(toolbar,"",296,-30,142,function() self.draftSnap=not self.draftSnap; self:UpdateToolbar() end)
+    f.snap=H:Button(toolbar,"",296,-30,142,function() self.draftSnap=not self.draftSnap; self:RecordEdit() end)
     f.reset=H:Button(toolbar,"Reset positions",448,-30,142,function() self:Reset() end)
     f.close=H:Button(toolbar,"Cancel",600,-30,148,function()
         self:Stop(); FS:ShowConfig()
@@ -215,6 +218,7 @@ function L:CreateGrid()
     f.mirror=H:Button(toolbar,"Mirror player / target",512,-150,234,function() self:AlignSelected("mirror") end)
     self:CreateStudioControls()
     self:CreatePairControls(f)
+    self:CreateEditControls(f)
     f:Hide(); UISpecialFrames[#UISpecialFrames+1]="ForeverSuiteMoveFrames"
     f:SetScript("OnHide",function() if self.active then self:Stop() end end)
 end
@@ -257,7 +261,7 @@ function L:UpdateToolbar()
         b:SetEnabled(b==f.mirror and canMirror or (not not canAlign))
         height=math.max(height,FS.HUD:FitButton(b,2))
     end
-    f.toolbar:SetHeight(self:PairControls(y+height+8,canAlign))
+    f.toolbar:SetHeight(self:EditControls(self:PairControls(y+height+8,canAlign)))
     f.toolbar:SetScale(math.min(1,(UIParent:GetWidth()-24)/760,(UIParent:GetHeight()-40)/f.toolbar:GetHeight()))
     self:UpdateStudio()
 end
@@ -272,7 +276,7 @@ function L:Select(id,asReference)
     local reference=self.reference and self.targets[self.reference].title or "Right-click another frame"
     self.overlay.selection:SetText("Selected: "..selected.."   |   Reference: "..reference)
     for key,handle in pairs(self.handles) do
-        if key==self.selected then handle:SetBackdropBorderColor(.95,.68,.24,1)
+        if key==self.selected or (self.multi and self.multi[key]) then handle:SetBackdropBorderColor(.95,.68,.24,1)
         elseif key==self.reference then handle:SetBackdropBorderColor(.63,.88,.35,1)
         else handle:SetBackdropBorderColor(.12,.72,.86,1) end
     end
@@ -323,7 +327,7 @@ function L:AlignSelected(action)
             otherHandle.caption:SetText(other.title.."  "..math.floor(other.frame:GetScale()*100+.5).."%")
         end
         FS:Print("Mirrored "..other.title.." to match "..target.title..".")
-        self:UpdateStudio()
+        self:RecordEdit()
         return true
     end
     if action=="restore" then
@@ -363,7 +367,7 @@ function L:AlignSelected(action)
     local handle=self.handles[id]
     handle:ClearAllPoints(); handle:SetPoint("CENTER",f,"CENTER")
     handle.caption:SetText(target.title.."  "..math.floor(f:GetScale()*100+.5).."%")
-    self:UpdateStudio()
+    self:RecordEdit()
     return true
 end
 function L:Checkpoint()
@@ -374,6 +378,7 @@ function L:Checkpoint()
     end
     self.draftLinks=self:CopyLinks(FS.db.layout.links,self.draft)
     self.draftSnap=FS.db.layout.snap
+    self:BeginHistory()
     self.beforeVisual={}
 end
 function L:RememberPreview(id)
@@ -421,7 +426,9 @@ function L:SaveChanges(close)
     FS.db.layout.frames=saved
     self.fit=nil
     FS.db.layout.snap=self.draftSnap
+    FS.db.layout.grid,FS.db.layout.magnet=self.draftGrid,self.draftMagnet
     FS.modules.Profiles:PersistCurrent(); self:Checkpoint()
+    if self.selected then self:Select(self.selected) end
     FS:Print("Layout saved to profile "..FS.db.profiles.current..".")
     self.overlay.toolbarHint:SetText("Saved to profile: "..FS.db.profiles.current..". Cancel reverts changes made after this save.")
     self:UpdateToolbar()
@@ -435,10 +442,18 @@ function L:Save(id,handle,scale,dragging)
     if not x or not y or not ux then return end
     x,y=x*ratio-ux,y*ratio
     local snap=FS.db.layout.snap
-    if self.active then snap=self.draftSnap end
-    if snap and not dragging then
+    if self.active then
+        if not dragging then x,y=self:SnapPoint(id,x,y,scale or f:GetScale()) end
+        if self.multi[id] and not scale and not handle.resizeStart and (handle.dragging or not dragging) then
+            if self:MoveSelection(id,x,y,dragging) then
+                if not dragging then handle:ClearAllPoints(); handle:SetPoint("CENTER",f,"CENTER") end
+                return
+            end
+        end
+    elseif snap and not dragging then
         local centerY=UIParent:GetHeight()/2
-        x=math.floor(x/32+0.5)*32; y=centerY+math.floor((y-centerY)/32+0.5)*32
+        local grid=FS.db.layout.grid or 32
+        x=math.floor(x/grid+0.5)*grid; y=centerY+math.floor((y-centerY)/grid+0.5)*grid
     end
     local positions=self:Placements()
     scale=scale or f:GetScale()
@@ -461,7 +476,7 @@ function L:Save(id,handle,scale,dragging)
     -- Directly dragged windows already have their UIParent anchor from Apply.
     -- Only a separate Layout Studio handle should follow the target frame.
     if not dragging and handle~=f then handle:ClearAllPoints(); handle:SetPoint("CENTER",f,"CENTER") end
-    self:UpdateStudio(dragging)
+    if self.active and not dragging then self:RecordEdit() else self:UpdateStudio(dragging) end
 end
 function L:Resize(id,handle)
     local start=handle.resizeStart
@@ -487,10 +502,11 @@ function L:Start()
     self:CreateGrid(); self:Collect()
     self:Checkpoint()
     self.selected=nil; self.reference=nil
-    self.overlay.selection:SetText("Left-click a frame to select it. Right-click another frame as a reference.")
+    self.overlay.selection:SetText("Shift-click to move frames together. Right-click a reference. X from center, Y from bottom.")
     FS:CloseSettingsScreens()
     if FS.window then FS.window:Hide() end
     self.active=true; self.overlay.toolbarHint:SetText(FS:Tr("STUDIO_HINT")); self.overlay:Show(); self:UpdateToolbar()
+    FS.Visibility:Refresh()
     FS.modules.Combat:SetSwingPreview(true)
     for id,target in pairs(self.targets) do
         if not self:IsExternallyManaged(id) then
@@ -513,9 +529,10 @@ function L:Start()
                     h.resize:SetScript("OnUpdate",resizeUpdate)
                 end
                 local function finish()
+                    if not h.resizeStart then return end
                     self:Resize(id,h); h.resizeStart=nil
                     h.resize:SetScript("OnUpdate",nil)
-                    self:UpdateStudio()
+                    self:RecordEdit()
                 end
                 h.resize:SetScript("OnMouseDown",function(_,button) if button=="LeftButton" then begin() end end)
                 h.resize:SetScript("OnDragStart",begin)
@@ -532,7 +549,7 @@ function L:Start()
                         frame:SetScript("OnUpdate",dragUpdate)
                     end
                 end)
-                h:SetScript("OnMouseDown",function(_,button) self:Select(id,button=="RightButton") end)
+                h:SetScript("OnMouseDown",function(_,button) self:Pick(id,button=="RightButton",FS.Tools:Call(IsShiftKeyDown)) end)
                 h:SetScript("OnDragStop",function(frame)
                     if not frame.dragging then return end
                     frame.dragging=false; frame:SetScript("OnUpdate",nil); frame:StopMovingOrSizing(); self:Save(id,frame)
@@ -562,8 +579,10 @@ function L:Stop()
     if not self.active then return end
     self.active=false
     FS.modules.Combat:SetSwingPreview(false)
+    FS.Visibility:Refresh()
     self:ClearStudio()
     self.draft=nil; self.draftLinks=nil
+    self.edits,self.editIndex,self.multi,self.draftGrid=nil,nil,nil,nil
     for _,h in pairs(self.handles) do
         h.dragging=false; h.resizeStart=nil; stopHandleUpdates(h); h:StopMovingOrSizing(); h:Hide()
     end
@@ -617,11 +636,13 @@ function L:Reset()
             handle.caption:SetText(target.title.."  "..math.floor(target.frame:GetScale()*100+.5).."%")
         end
     end
-    self:UpdateStudio()
+    self:RecordEdit()
 end
 function L:Normalize()
     local V=FS.modules.Vendor
     self.fit,self.fitSource=nil,nil
+    local grid=FS.db.layout.grid
+    if grid~=8 and grid~=16 and grid~=32 and grid~=64 then FS.db.layout.grid=32 end
     FS.db.layout.viewport=self:SourceViewport(FS.db.layout)
     for id,p in pairs(FS.db.layout.frames) do
         if type(p)~="table" or not V:ValidNumber(p.x,-10000,10000) or not V:ValidNumber(p.y,0,10000) then FS.db.layout.frames[id]=nil

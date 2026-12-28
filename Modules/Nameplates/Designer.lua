@@ -25,18 +25,19 @@ end
 function N:UpdatePreview()
     local editor=self.editor; if not editor or not editor:IsShown() then return end
     local f,db=editor.preview,FS.db.nameplates; self:StyleCanvas(f,db)
-    f.name:SetText(FS.L.M_NAMEPLATES_FOREVERSUITE_TRAINING_TARGET); f.level:SetText("60"); f.value:SetText(self:HealthText(7200,10000,db))
+    f.name:SetText(FS.L.M_NAMEPLATES_FOREVERSUITE_TRAINING_TARGET); f.level:SetText("60")
     local disposition=editor.previewDisposition or 1
     f.quest:SetShown(db.showQuest and disposition~=3)
     f.threat:SetText(db.showThreat and disposition==1 and FS.L.M_NAMEPLATES_YOU_HAVE_AGGRO or ""); f.threat:SetTextColor(1,.3,.2)
     local colorKey=disposition==2 and db.neutralColor or disposition==3 and db.friendlyColor or db.enemyColor
-    f.health:SetMinMaxValues(0,10000); f.health:SetValue(7200); f.health:SetStatusBarColor(unpack(self.colors[colorKey]))
+    f.health:SetMinMaxValues(0,10000); f.health:SetStatusBarColor(unpack(self.colors[colorKey]))
     if editor.reactionPreview then editor.reactionPreview:SetText(FS.L.M_NAMEPLATES_PREVIEW..({"Hostile","Neutral","Friendly"})[disposition]) end
     local border=self.colors[db.targetHighlight and db.targetColor or db.borderColor]
     f:SetBackdropBorderColor(border[1],border[2],border[3],db.borderColor=="None" and not db.targetHighlight and 0 or 1)
     f:SetScale(math.min(db.scale*db.targetScale,(editor.stage:GetWidth()-60)/(db.width+50),(editor.stage:GetHeight()-50)/(db.height+90)))
     f.cast:SetMinMaxValues(0,2); f.cast:SetValue(1.2); f.cast.label:SetText(FS.L.M_NAMEPLATES_FROSTBOLT); f.cast:SetStatusBarColor(unpack(self.colors[db.castColor])); f.cast:SetShown(db.showCast)
     f.cast.icon:SetTexture(135846); f.cast.icon:SetShown(db.castIcon); f.cast.time:SetText(db.castTime and "1.2s" or "")
+    self:PreviewSmart(f,db,disposition==1)
     self:AuraPreview(editor,db)
     f:Show()
     local regions={name=f.name,healthText=f.value,level=f.level,threat=f.threat,cast=f.cast,auras=f.auraAnchor}
@@ -60,6 +61,8 @@ end
 function N:EditorGroup(index)
     if not self.editor then return end
     self.editorGroup=index; local f=self.editor
+    f.important:SetShown(index==5)
+    f.smartHint:SetShown(index==5)
     for _,cell in ipairs(f.optionCells or {}) do cell:Hide() end
     f.optionCells={}
     f.groupCells=f.groupCells or {}
@@ -144,7 +147,11 @@ function N:CreateDesigner()
         input:SetScript("OnEnterPressed",submit); input:SetScript("OnEditFocusLost",function(b) if b:GetText()~=tostring(FS.db.nameplates.positions[self.selectedPart][axis]) then submit(b) end end)
         input:SetScript("OnEscapePressed",function(b) b:SetText(tostring(FS.db.nameplates.positions[self.selectedPart][axis])); b:ClearFocus() end)
     end
-    f.groupButtons={}; for i,group in ipairs(self.designGroups) do f.groupButtons[i]=H:Button(f,group.name,16+(i-1)*158,-352,148,function() self:EditorGroup(i) end) end
+    f.important=H:Button(f,"Edit important spell IDs",488,-466,452,function()
+        if not InCombatLockdown() then FS.modules.Workbench:Choose("Important casts") end
+    end)
+    f.smartHint=H:Label(f,"Hostile previews show aggro, execute range and an interruptible cast. Switch to Neutral to preview fading.",16,-514,914)
+    f.groupButtons={}; for i,group in ipairs(self.designGroups) do f.groupButtons[i]=H:Button(f,group.name,16+(i-1)*129,-352,121,function() self:EditorGroup(i) end) end
     H:Button(f,FS.L.M_NAMEPLATES_RESET_SELECTED_POSITION,662,-352,278,function() local p=self.designDefaults.positions[self.selectedPart]; self:MovePart(self.selectedPart,p.x,p.y) end)
     f.message=H:Label(f,FS.L.M_NAMEPLATES_SAVED_AUTOMATICALLY_VISIBILITY_AND_V_STAY,16,-582,920)
     local presets={"Normal","Compact","Large","Minimal"}

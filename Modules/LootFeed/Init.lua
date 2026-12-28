@@ -75,7 +75,7 @@ function F:Event(event,...)
         local entry=self:Parse(event,message)
         if entry then
             if entry.kind=="item" and not entry.crafted then FS.Statistics:Record("items",entry.quantity)
-            elseif entry.kind=="money" then FS.Statistics:Record("money",entry.quantity) end
+            elseif entry.kind=="money" then FS.Statistics:Record("money",entry.quantity); FS.Farming:Money(entry.quantity) end
             if self.run then self:RecordDrop(entry) end
             if self:Ready() then self:Receive(entry) end
         end

@@ -85,7 +85,7 @@ function N:CastAppearance(frame,unit,db)
         local key=tostring(unit)..":"..tostring(id)..":"..tostring(T:Number(startMS) and startMS or "")
         if frame.fsImportantCastKey~=key then
             frame.fsImportantCastKey=key
-            E:Alert("Important cast")
+            E:Alert("Important cast",false,text~="" and text:gsub("^! ","") or ("Spell #"..id))
         end
     else
         frame.fsImportantCastKey=nil
@@ -263,12 +263,16 @@ local function instanceContext()
     return name,kind=='raid' and 'Raid' or 'Dungeon',map
 end
 E.recentEncounters={}
-function E:RememberEncounter(id,boss)
+function E:RememberEncounter(id,boss,fallback)
     local instance,kind,map=instanceContext()
     boss=T:Text(boss)
     if not instance or not T:Number(id) or id<1 or id%1~=0 or boss=='' then return end
-    self.recentEncounters[id]={instance=instance,kind=kind,map=map,boss=boss,time=GetTime(),profile=FS.db.profiles.current}
+    local previous=self.recentEncounters[id]
+    if fallback and previous and previous.instance==instance and previous.map==map and previous.kind==kind
+        and previous.profile==FS.db.profiles.current and GetTime()-previous.time<10 then return previous end
+    self.recentEncounters[id]={id=id,instance=instance,kind=kind,map=map,boss=boss,time=GetTime(),profile=FS.db.profiles.current}
     self:Trim(self.recentEncounters,30)
+    return self.recentEncounters[id]
 end
 local function isPlayerRecipient(recipient)
     recipient=T:Text(recipient):lower()
@@ -331,6 +335,7 @@ function E:ObserveEncounterLoot(encounterID,itemID,recipient)
     self:Trim(record.items,100)
     self:Trim(records,100)
     local acquired=self:CompleteWishlistDrop(context,itemID,recipient)
+    if acquired or new then FS.DungeonProgress:Changed() end
     local workbench=self.workbench
     if workbench and workbench.window and workbench.window:IsShown() then
         local view=workbench:Data().view
@@ -678,15 +683,20 @@ function E:Initialize()
     self:Normalize(); self:ResetXP(); self:Refresh()
     FS.modules.Profiles:StartSwitching()
     if self.events then return end; self.events=CreateFrame('Frame')
-    for _,event in ipairs({'GROUP_ROSTER_UPDATE','PLAYER_XP_UPDATE','PLAYER_LEVEL_UP','PLAYER_ENTERING_WORLD','PLAYER_REGEN_DISABLED','PLAYER_REGEN_ENABLED','PLAYER_TARGET_CHANGED','ENCOUNTER_START','ENCOUNTER_END','ENCOUNTER_LOOT_RECEIVED'}) do FS:RegisterClientEvent(self.events,event) end
+    for _,event in ipairs({'GROUP_ROSTER_UPDATE','PLAYER_XP_UPDATE','PLAYER_LEVEL_UP','PLAYER_ENTERING_WORLD','PLAYER_REGEN_DISABLED','PLAYER_REGEN_ENABLED','PLAYER_TARGET_CHANGED','ENCOUNTER_START','ENCOUNTER_END','BOSS_KILL','ENCOUNTER_LOOT_RECEIVED'}) do FS:RegisterClientEvent(self.events,event) end
     self.events:SetScript('OnEvent',function(_,event,unit,encounterName,_,_,resultOrRecipient)
         if event=='GROUP_ROSTER_UPDATE' then self:GroupChanged()
         elseif event=='PLAYER_XP_UPDATE' and (not unit or unit=='player') and FS:IsModuleEnabled('QoL') then self:ObserveXP()
         elseif event=='PLAYER_LEVEL_UP' then if FS:IsModuleEnabled('QoL') then self:Alert('Level up') end
         elseif event=='ENCOUNTER_START' then self:RememberEncounter(unit,encounterName); self:EncounterRunNote(encounterName)
         elseif event=='ENCOUNTER_END' then
-            self:RememberEncounter(unit,encounterName)
-            if T:Number(resultOrRecipient) and resultOrRecipient==1 then FS.Statistics:Record("bosses",1) end
+            local context=self:RememberEncounter(unit,encounterName)
+            if T:Number(resultOrRecipient) and resultOrRecipient==1 then
+                FS.Statistics:Record("bosses",1)
+                FS.DungeonProgress:Killed(context)
+            end
+        elseif event=='BOSS_KILL' then
+            FS.DungeonProgress:Killed(self:RememberEncounter(unit,encounterName,true))
         elseif event=='ENCOUNTER_LOOT_RECEIVED' then self:ObserveEncounterLoot(unit,encounterName,resultOrRecipient)
         elseif event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED' then self:UpdateFilters()
         end

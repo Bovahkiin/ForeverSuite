@@ -102,14 +102,14 @@ function L:PairAction(action,direction)
     if not id then return false end
     local link=self.draftLinks[id]
     if action=="link" and link then
-        self.draftLinks[id]=nil; self:UpdateToolbar(); return true
+        self.draftLinks[id]=nil; self:RecordEdit(); return true
     end
     if action=="gap" then
         local gap=link and link.gap or self.linkGap or 8
         local i=1
         for j,value in ipairs(gaps) do if value==gap then i=j end end
         self.linkGap=gaps[(i-1+(direction or 1))%#gaps+1]
-        if not link then self:UpdateToolbar(); return true end
+        if not link then self:RecordEdit(); return true end
         ref=link.anchor
     end
     if not ref or ref==id or not self.targets[ref] or not self.targets[id] then return false end
@@ -139,7 +139,7 @@ function L:PairAction(action,direction)
         handle.caption:SetText(target.title.."  "..math.floor(target.frame:GetScale()*100+.5).."%")
         if id=="SwingTimer" then handle:SetSize(240*target.frame:GetScale(),66*target.frame:GetScale()) end
     end
-    self:UpdateToolbar()
+    self:RecordEdit()
     return true
 end
 function L:CreatePairControls(o)

@@ -25,9 +25,13 @@ local function finish(run,stat,start,kb,ok,...)
         stat.calls=stat.calls+1
         stat.total=stat.total+ms
         stat.max=math.max(stat.max,ms)
-        if after then
-            stat.delta=(stat.delta or 0)+after-kb
-        end
+    end
+    if after then
+        local change=after-kb
+        stat.heapCalls=(stat.heapCalls or 0)+1
+        stat.delta=(stat.delta or 0)+change
+        stat.largest=math.max(stat.largest or change,change)
+        if change<0 then stat.drops=(stat.drops or 0)+1 end
     end
     if not ok then error((...),0) end
     return ...
@@ -49,7 +53,9 @@ end
 
 local function refreshPanel()
     local w=FS.modules.Workbench
-    if w.window and w.window:IsShown() and w:Data().view=="Performance" and not InCombatLockdown() then w:Refresh() end
+    if not w.window or not w.window:IsShown() or InCombatLockdown() then return end
+    local view=w:Data().view
+    if view=="Performance" or view==FS.MemoryInspector.view then w:Refresh() end
 end
 
 function P:StopRun()
@@ -67,13 +73,13 @@ function P:StopRun()
     refreshPanel()
 end
 
-function P:StartRun()
+function P:StartRun(inspectMemory)
     if self.run or InCombatLockdown() then return end
     local run={first=self:Snapshot("Start"),stats={},hooks={},heap=heap()~=nil,clock=self:Now()~=nil,
         started=GetTime(),frames=0,sum=0}
     self.run=run
     self.modulesView=true
-    if run.clock then
+    if run.clock or (inspectMemory and run.heap) then
         for name,module in FS:EachModule() do
             if name~="Workbench" then
                 local stat={name=name,calls=0,total=0,max=0}

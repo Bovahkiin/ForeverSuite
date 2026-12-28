@@ -245,6 +245,9 @@ C.actions[6]={label=FS.L.M_COMBAT_CLEAR_HISTORY,run=function(self)
     end
 end}
 
+C.actions[7]={label="Death Recap",run=function()
+    if not InCombatLockdown() then FS.modules.Workbench:Choose(FS.DeathRecap.view) end
+end}
 function C:UpdateActionLabels()
     local buttons=self.window.actionButtons
     for i=1,3 do buttons[i]:SetShown(not self.historyView) end
@@ -252,5 +255,6 @@ function C:UpdateActionLabels()
     buttons[5]:SetShown(not not self.historyView)
     buttons[5]:SetText(self.bossesOnly and FS.L.M_COMBAT_ALL_FIGHTS or FS.L.M_COMBAT_BOSSES_ONLY)
     buttons[6]:SetShown(not not self.historyView)
+    buttons[7]:SetShown(not not self.historyView)
     buttons[6]:SetText(self.clearUntil and GetTime()<self.clearUntil and FS.L.M_COMBAT_CONFIRM_CLEAR or FS.L.M_COMBAT_CLEAR_HISTORY)
 end
