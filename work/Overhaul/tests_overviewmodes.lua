@@ -105,7 +105,7 @@ assert(#TEST.frames==frames and FS.db.window.pinnedTools==pins)
 print("PASS: Overview modes, 4 switches, 6 switches, no hidden FPS reads, 0 to 16 pins, four viewports and frame reuse")
 
 local function quick()
-    SlashCmdList.FOREVERSUITEBETA("quick")
+    SlashCmdList.FOREVERSUITE("quick")
     check(true,16)
     assert(f.quickSettingsView and not FS.db.setup.advancedModules and f.scrollMaximum==f.scrollOffset)
 end

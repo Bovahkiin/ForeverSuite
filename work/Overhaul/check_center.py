@@ -1,17 +1,17 @@
-"""Control Center regression checks for the packaged beta in the Lua 5.1 simulator."""
-from check_beta import load_beta
+"""Control Center regression checks for the packaged stable in the Lua 5.1 simulator."""
+from check_package import load_package
 
-lua = load_beta()
+lua = load_package()
 lua.execute(r"""
-local FS=ForeverSuiteBeta
+local FS=ForeverSuite
 FS.events:GetScript("OnEvent")(FS.events,"PLAYER_LOGIN")
 Drain()
 local f=assert(FS.window,"no first run window")
-assert(f:IsShown() and f.home:IsShown() and FS.db.setup.betaIntroduced)
+assert(f:IsShown() and f.home:IsShown() and FS.db.setup.controlCenterIntroduced)
 assert(f.section=="tools" and f.scrollMaximum==0)
-assert(FS.version=="2.0.0-beta.1" and FS.name=="ForeverSuiteBeta")
+assert(FS.version=="2.0.0" and FS.name=="ForeverSuite")
 assert(f.home.greeting:GetFont()==FS.displayFont)
-assert(FS.font:find("ForeverSuiteBeta",1,true))
+assert(FS.font:find("ForeverSuite",1,true))
 assert(FS.Themes:DisplayName(FS.db.appearance.theme)=="Eclipse")
 local function page(key)
     f.tabs[key]:Click()
@@ -140,7 +140,7 @@ f.home.details:Click()
 assert(f.section=="widgets" and f.title:GetText()=="Dashboard")
 f.basicMode:Click()
 page("library")
-SlashCmdList.FOREVERSUITEBETA("dashboard")
+SlashCmdList.FOREVERSUITE("dashboard")
 assert(f.section=="widgets" and FS.db.window.widgets==before)
 page("widgets")
 local d=FS.Workspace.dashboard
@@ -172,11 +172,11 @@ assert(not f:IsShown())
 FS.startupHandled=nil
 FS:QueueStartup()
 Drain()
-assert(not f:IsShown(),"do not reopen the beta overview every login")
-SlashCmdList.FOREVERSUITEBETA("")
+assert(not f:IsShown(),"do not reopen the stable overview every login")
+SlashCmdList.FOREVERSUITE("")
 assert(f:IsShown())
 assert(#(FS.runtimeErrors or {})==0,table.concat(FS.runtimeErrors or {}, " | "))
-print("PASS: quick settings, themes, widget editing, tour, combat guard, quick links, second login and /fsbeta")
+print("PASS: quick settings, themes, widget editing, tour, combat guard, quick links, second login and /fs")
 
 local options=0
 local function libraryCard(i,tool)

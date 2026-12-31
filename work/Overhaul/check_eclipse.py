@@ -1,11 +1,11 @@
-"""Exercise beta window controls, settings, and the menu / minimap in Lua 5.1."""
-from check_beta import load_beta
+"""Exercise stable window controls, settings, and the menu / minimap in Lua 5.1."""
+from check_package import load_package
 import build
 import struct
 import json
 import re
 
-base = build.STAGE / "ForeverSuiteBeta"
+base = build.STAGE / "ForeverSuite"
 icons = base / "Assets/Eclipse/Icons"
 models = json.loads((build.HERE / "Relics/relics.json").read_text(encoding="utf-8"))["names"]
 assert len(set(models)) == 72
@@ -178,5 +178,5 @@ assert(#(FS.runtimeErrors or {})==0,table.concat(FS.runtimeErrors or {}, " | "))
 print("PASS: settings navigation, checkboxes, diagnostics, addon choices, popups and AFK")
 
 """):
-    lua = load_beta()
-    lua.execute("ResetTest(); local FS=ForeverSuiteBeta; FS:ShowConfig()\n"+test)
+    lua = load_package()
+    lua.execute("ResetTest(); local FS=ForeverSuite; FS:ShowConfig()\n"+test)

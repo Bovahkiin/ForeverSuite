@@ -1,9 +1,9 @@
-local FS=ForeverSuiteBeta
-local saved={setup={completed=true,betaIntroduced=true}}
+local FS=ForeverSuite
+local saved={setup={completed=true,controlCenterIntroduced=true}}
 for name,m in FS:EachModule() do
     if name~="Workbench" and m.key then saved[m.key]={enabled=false} end
 end
-ForeverSuiteBetaDB=saved
+ForeverSuiteDB=saved
 local external={Auctionator=true,CraftJournal=true,["DBM-Core"]=true,ForeverFishing=true,ForeverDungeonJournal=true,
     GSE=true,GSE_Actionbar=true,OpenMap=true,Platynator=true,Ronin=true,RXPGuides=true}
 C_AddOns.DoesAddOnExist=function(name) return external[name]==true end
@@ -25,8 +25,8 @@ button:SetSize(28,28); button:SetPoint("TOPLEFT",Minimap,"TOPLEFT",15,15)
 local function fire(f,ev,...)
     f:GetScript("OnEvent")(f,ev,...)
 end
-fire(FS.Style.events,"ADDON_LOADED","ForeverSuiteBeta")
-fire(FS.events,"ADDON_LOADED","ForeverSuiteBeta")
+fire(FS.Style.events,"ADDON_LOADED","ForeverSuite")
+fire(FS.events,"ADDON_LOADED","ForeverSuite")
 Drain()
 fire(FS.Style.events,"PLAYER_ENTERING_WORLD"); fire(FS.WindowManager.events,"PLAYER_ENTERING_WORLD")
 fire(FS.Compatibility.events,"PLAYER_ENTERING_WORLD")

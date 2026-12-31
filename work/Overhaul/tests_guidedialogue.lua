@@ -1,4 +1,4 @@
-local FS=ForeverSuiteBeta
+local FS=ForeverSuite
 local G,C,Q=FS.Guide,FS.Compatibility,FS.modules.Quests
 local enabled={}
 C.Loaded=function(_,name) return enabled[name]==true end

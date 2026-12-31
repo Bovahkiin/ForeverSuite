@@ -42,7 +42,7 @@ print("PASS: vendor consent, keep rules, direct and interactive import and merch
 local lists=FS.db.extras.checklists
 for i=1,20 do lists[string.format("Z%02d",i)]={[123]=i} end
 FS.db.profiles.personalBackup={lists={Old={checklists={A={[123]=9}},guildNotes={Friend="note"}}}}
-SlashCmdList.FOREVERSUITEBETA("restore lists")
+SlashCmdList.FOREVERSUITE("restore lists")
 assert(not lists.A and not FS.db.extras.guildNotes.Friend)
 assert(P:Save("Other")); assert(P:Load("Default")); Drain()
 assert(FS.db.extras.checklists.Z20 and not FS.db.extras.checklists.A)
@@ -53,9 +53,9 @@ FS:ShowWorkspacePage("modules")
 local was=FS:IsModuleEnabled("Bags")
 FS.window.cards.Bags.toggle:Click(); Drain()
 assert(FS:IsModuleEnabled("Bags")~=was)
-SlashCmdList.FOREVERSUITEBETA("restore lists")
+SlashCmdList.FOREVERSUITE("restore lists")
 assert(FS.db.extras.checklists.A)
-SlashCmdList.FOREVERSUITEBETA("undo")
+SlashCmdList.FOREVERSUITE("undo")
 assert(FS:IsModuleEnabled("Bags")==was and FS.db.extras.checklists.A and FS.db.extras.guildNotes.Friend)
 print("PASS: undo restores the module and keeps newly recovered personal data")
 

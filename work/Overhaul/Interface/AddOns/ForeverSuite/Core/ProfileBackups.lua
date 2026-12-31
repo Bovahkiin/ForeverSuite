@@ -54,6 +54,10 @@ end
 function P:RestoreBackup(index)
     local item=FS.db.profiles.backups[index]
     if not usable(item) or not self:Allowed() then return false end
+    local backup=FS.db.profiles.personalBackup
+    if (tonumber(item.migrationFrom or item.data.schemaVersion) or 4)<4 and type(backup)=="table" and backup.deferred then
+        return false,"Free space and run /fs restore lists before restoring these settings."
+    end
     -- Load migrates a copy before making any change to the saved profiles.
     return self:Load(item.name,nil,item.data,"Before restore")
 end
@@ -120,7 +124,8 @@ function B:Action(w,action,row)
             local index=findItem(item)
             if not index or not unchanged() then return false,changed end
             if restore then
-                if not P:RestoreBackup(index) then return false,"Cannot restore these settings. Check the backup and addon version." end
+                local restored,reason=P:RestoreBackup(index)
+                if not restored then return false,reason or "Cannot restore these settings. Check the backup and addon version." end
             else table.remove(manager.backups,index) end
             return true
         end,restore and "Restore profile" or "Delete backup",reopen)

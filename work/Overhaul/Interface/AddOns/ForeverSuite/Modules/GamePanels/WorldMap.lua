@@ -210,12 +210,16 @@ local function drawRoute(c)
     -- A pair constrains both pins equally. Reuse scratch space across redraws.
     local sizes=c.pinSizes
     for i=1,#r.stops do sizes[i]=i==1 and 21 or c.fullZone and 9 or 18 end
-    if not c.fullZone then
-        for i,p in ipairs(r.stops) do
-            for j=i+1,#r.stops do
-                local other=r.stops[j]
-                local dx,dy=math.abs(p[1]-other[1])*c.width,math.abs(p[2]-other[2])*c.height
-                local limit=math.max(12,math.floor(math.max(dx,dy))-1)
+    for i,p in ipairs(r.stops) do
+        for j=i+1,#r.stops do
+            local other=r.stops[j]
+            local dx,dy=math.abs(p[1]-other[1])*c.width,math.abs(p[2]-other[2])*c.height
+            local gap=math.max(dx,dy)
+            -- Never displace a stop or shrink the numbered start in full-zone view.
+            if c.fullZone and i==1 then
+                sizes[j]=math.min(sizes[j],math.max(6,math.floor(2*gap-21)))
+            else
+                local limit=math.max(c.fullZone and 6 or 12,math.floor(gap)-1)
                 sizes[i],sizes[j]=math.min(sizes[i],limit),math.min(sizes[j],limit)
             end
         end

@@ -1,4 +1,4 @@
-# ForeverSuite 2.0 Beta • Gidsen
+# ForeverSuite 2.0 • Gidsen
 
 Open **Leveling Guide**, **Daily Guide**, **Weekly Guide** of **Reputation Guide** via **Tool library → World** of de zoekfunctie. De gids onthoudt per personage het tabblad, de route, je gekozen stap en wat je voor later hebt bewaard. Sluit je het venster met het kruisje of Escape, dan stopt de gids. Laat hem open om bij de volgende login verder te gaan.
 
@@ -6,14 +6,14 @@ Open **Leveling Guide**, **Daily Guide**, **Weekly Guide** of **Reputation Guide
 
 | Opdracht | Functie |
 |---|---|
-| `/fsbeta guide` | Opent de planner met de levelingroute |
-| `/fsbeta step` | Toont de actieve stap op een verplaatsbare kaart |
-| `/fsbeta daily` | Opent de daglijst |
-| `/fsbeta weekly` of `/fsbeta weeklies` | Opent de weeklijst met ophaalplekken |
-| `/fsbeta rep` | Toont facties, voorraden en inleverpunten |
-| `/fsbeta automation` of `/fsbeta guide auto` | Opent de twaalf instellingen voor deze speler |
-| `/fsbeta guide pause` en `/fsbeta guide resume` | Pauzeert of hervat de automatisering van de gids |
-| `/fsbeta guide off` | Sluit de gids en stopt navigatie, tracking en groepsupdates van de gids |
+| `/fs guide` | Opent de planner met de levelingroute |
+| `/fs step` | Toont de actieve stap op een verplaatsbare kaart |
+| `/fs daily` | Opent de daglijst |
+| `/fs weekly` of `/fs weeklies` | Opent de weeklijst met ophaalplekken |
+| `/fs rep` | Toont facties, voorraden en inleverpunten |
+| `/fs automation` of `/fs guide auto` | Opent de twaalf instellingen voor deze speler |
+| `/fs guide pause` en `/fs guide resume` | Pauzeert of hervat de automatisering van de gids |
+| `/fs guide off` | Sluit de gids en stopt navigatie, tracking en groepsupdates van de gids |
 
 **Back** gaat terug in de geschiedenis. Met **Later** stel je een stap uit zonder een quest op te geven. **Review later** haalt één stap terug. **Resume route** haalt alle uitgestelde stappen van het huidige hoofdstuk terug. Bij een handmatige aanname of voltooiing beoordeelt de gids de stap opnieuw. Alleen de spelvlag of een daadwerkelijke inlevering sluit een quest af. **Done** is bedoeld voor routeaanwijzingen die WoW niet automatisch bevestigt.
 
@@ -43,7 +43,7 @@ De losse **Guide Data**-addon laadt bij het openen van de gids. Hij bevat 3.842 
 
 ## Activiteiten
 
-Open de Daily Guide met `/fsbeta daily` en kies **Daily quests**. **Pickups only** toont de nog niet aangenomen dagopdrachten die WoW voor je personage meldt. **Refresh offers** controleert de kaarten opnieuw. De gids begint in je eigen gebied en verdeelt de overige gebieden over meerdere updates. Het zoeken pauzeert tijdens combat en stopt zodra je de gids sluit of van tabblad wisselt.
+Open de Daily Guide met `/fs daily` en kies **Daily quests**. **Pickups only** toont de nog niet aangenomen dagopdrachten die WoW voor je personage meldt. **Refresh offers** controleert de kaarten opnieuw. De gids begint in je eigen gebied en verdeelt de overige gebieden over meerdere updates. Het zoeken pauzeert tijdens combat en stopt zodra je de gids sluit of van tabblad wisselt.
 
 Bij een opdracht staat waar je deze kunt ophalen. **Pin** zet de bestemming in de FS2-navigatie als een locatie bekend is. Een tilde (~) geeft een benadering aan, bijvoorbeeld je positie tijdens het gesprek. Het voorbeeld gebruikt fictieve opdrachten in de simulator.
 
@@ -53,7 +53,7 @@ De gids combineert de [dagelijkse kaartmarkeringen](https://github.com/Gethe/wow
 
 ### Weekquests ophalen
 
-Gebruik `/fsbeta weekly` of kies **Daily & Weekly → Weekly activities**. **Pickups only** toont uitsluitend bevestigde aanbiedingen die je nog kunt ophalen. Selecteer een regel en kies **Pin** om de ophaalplek te markeren. **Refresh offers** controleert de kaart opnieuw. De actuele rotatie kan verschillen.
+Gebruik `/fs weekly` of kies **Daily & Weekly → Weekly activities**. **Pickups only** toont uitsluitend bevestigde aanbiedingen die je nog kunt ophalen. Selecteer een regel en kies **Pin** om de ophaalplek te markeren. **Refresh offers** controleert de kaart opnieuw. De actuele rotatie kan verschillen.
 
 - **Pick up** betekent dat WoW een startpunt of een aanbieding bij een NPC heeft gemeld. De [kaartgegevens](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSharedDocumentation.lua#L27-L44) vermelden de wekelijkse frequentie niet altijd. FS2 herkent bekende opdrachten en leert nieuwe weekquests uit gesprekken en het questlog.
 - **Check** geeft een plek aan waar je het aanbod kunt navragen. Een opdracht die alleen bij de NPC verschijnt, kan vóór het eerste gesprek ontbreken. **Known weeklies** verschijnt voor eerder gevonden ophaalplekken zonder actuele bevestiging. Deze tellen niet mee bij het aantal beschikbare opdrachten en worden nooit automatisch aangenomen.

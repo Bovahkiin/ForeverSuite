@@ -91,7 +91,7 @@ assert(native:GetAlpha()==.4)
 -- After an actual unload FS2 can acquire the same pooled frame safely.
 loaded.Platynator=false; C:Scan(); active(true)
 assert(not C.plateReload)
-SlashCmdList.FOREVERSUITEBETA("nameplates")
+SlashCmdList.FOREVERSUITE("nameplates")
 pick("WoW (default)")
 assert(not C.window.apply:GetText():find("reload"))
 C.window.apply:Click(); active(false)

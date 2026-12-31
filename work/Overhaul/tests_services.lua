@@ -148,7 +148,7 @@ assert(game:IsShown() and P.clientOnce[game] and not menu:IsShown() and not P.ac
 button:Click();Drain()
 assert(game:IsShown() and logout==0 and quit==0)
 game:Hide();assert(not P.clientOnce[game])
-SlashCmdList.FOREVERSUITEBETA("gamemenu");menu.clientButton:Click();Drain()
+SlashCmdList.FOREVERSUITE("gamemenu");menu.clientButton:Click();Drain()
 assert(game:IsShown() and not P.active);game:Hide();game:Show();Drain();assert(menu:IsShown())
 menu.buttons[1]:Click();assert(not P.active)
 assert(logout==0 and quit==0)

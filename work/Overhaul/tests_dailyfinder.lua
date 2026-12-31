@@ -1,5 +1,5 @@
 local G=FS.Guide
-local slash=SlashCmdList.FOREVERSUITEBETA
+local slash=SlashCmdList.FOREVERSUITE
 local function dispatch(f,...) f:GetScript("OnEvent")(f,...) end
 local function event(...) dispatch(G.events,...) end
 local function lookup(id,chapter)
@@ -69,7 +69,7 @@ UnitName=function(unit) if unit=="npc" then return "Camp scout" end; return "Tes
 C_GossipInfo={GetAvailableQuests=function() return {{questID=npc,title="Camp offer",frequency=1}} end}
 assert(not G.active and not G.catalog)
 dispatch(G.offerEvents,"GOSSIP_SHOW")
-assert(not G.active and not G.catalog and ForeverSuiteBetaGuideDB.dailyPickups[805].approx)
+assert(not G.active and not G.catalog and ForeverSuiteGuideDB.dailyPickups[805].approx)
 local f=slash("daily")
 assert(G.dailyScan and tries==1 and not G.dailyScan.finished)
 assert(lookup(601).map==1413 and lookup(601).x==.4)

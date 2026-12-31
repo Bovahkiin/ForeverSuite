@@ -1,4 +1,4 @@
-local FS=ForeverSuiteBeta
+local FS=ForeverSuite
 local G=assert(FS.Guide)
 local starts={
     {"Alliance","Human","WARRIOR",1429,783,1436},

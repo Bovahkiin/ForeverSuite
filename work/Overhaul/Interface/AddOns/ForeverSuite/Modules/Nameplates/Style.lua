@@ -36,7 +36,7 @@ function N:CopyDesign(value)
 end
 function N:NormalizeDesign()
     local db=FS.db.nameplates; FS:ApplyDefaults(db,self.designDefaults)
-    -- Adopt theme colors once for the previous beta's unmodified color set.
+    -- Adopt theme colors once for the previous build's unmodified color set.
     -- Never replace a custom combination or a later explicit switch back to it.
     if not db.eclipseColors then
         if db.borderColor=="Gray" and db.targetColor=="Gold" and db.castColor=="Purple" then

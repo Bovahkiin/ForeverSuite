@@ -68,4 +68,4 @@ Save `data/index.json` from the pinned Efficient Games commit as
 `trainer-index.json`. Save each listed `wowf` trainer export with a build
 prefix such as `1.60.1.71619-trainers.json`. Use a copy of the profession
 generator with the snapshot revision above. Generate into a separate directory
-and compare recipe and trainer IDs before updating the beta pack.
+and compare recipe and trainer IDs before updating the addon pack.

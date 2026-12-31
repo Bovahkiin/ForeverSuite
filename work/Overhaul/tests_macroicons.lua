@@ -18,7 +18,7 @@ EditMacro=function(id,name,icon,newBody)
 end
 GetFileIDFromPath=function(path) if path=="Interface\\Icons\\Spell_Arcane_Blink" then return 135988 end end
 assert(g:MacroTexture("Interface/Icons/Spell_Arcane_Blink")==135988)
-assert(not g:MacroTexture("Interface\\AddOns\\ForeverSuiteBeta\\Assets\\Eclipse\\Icons\\Moon.png"))
+assert(not g:MacroTexture("Interface\\AddOns\\ForeverSuite\\Assets\\Eclipse\\Icons\\Moon.png"))
 assert(not g:MacroTexture("Interface\\Icons\\..\\a"))
 assert(g:MacroTexture("INV_Misc_QuestionMark")==question)
 IconDataProviderMixin={}
@@ -32,7 +32,7 @@ CreateAndInitFromMixin=function(mixin,kind)
             if i==2 then return "Interface\\Icons\\Spell_Arcane_Blink" end
             if i==3 then return "Interface\\Icons\\INV_Sword_04" end
             if i==4 then return "135988" end
-            if i==5 then return "Interface\\AddOns\\ForeverSuiteBeta\\Assets\\Eclipse\\Icons\\Moon.png" end
+            if i==5 then return "Interface\\AddOns\\ForeverSuite\\Assets\\Eclipse\\Icons\\Moon.png" end
             return 500000+i
         end,
         Release=function() releases=releases+1 end,

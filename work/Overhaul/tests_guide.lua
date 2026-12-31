@@ -1,8 +1,8 @@
-local G,slash=FS.Guide,SlashCmdList.FOREVERSUITEBETA
-assert(not G.active and not G.events and not G.catalog and not ForeverSuiteBetaGuideCatalog and not ForeverSuiteBetaGuideDB)
+local G,slash=FS.Guide,SlashCmdList.FOREVERSUITE
+assert(not G.active and not G.events and not G.catalog and not ForeverSuiteGuideCatalog and not ForeverSuiteGuideDB)
 local loads,ticks,stopped=0,0,false
 C_AddOns.LoadAddOn=function(name)
-    if name=="ForeverSuiteBeta_GuideData" then loads=loads+1; LoadGuidePack(); return true end
+    if name=="ForeverSuite_GuideData" then loads=loads+1; LoadGuidePack(); return true end
 end
 local tick
 C_Timer.NewTicker=function(seconds,callback)
@@ -150,7 +150,7 @@ log={{questID=869,title="Raptor Thieves",isComplete=true}}
 cap=1; slash("guide")
 assert(G.ctx.full and G.ctx.step.row and G.ctx.step.row.complete)
 G:Close()
-_G.ForeverSuiteBetaGuideCatalog=nil; G.catalog=nil; C_AddOns.LoadAddOn=nil
+_G.ForeverSuiteGuideCatalog=nil; G.catalog=nil; C_AddOns.LoadAddOn=nil
 level=1; log={}
 slash("guide"); assert(not G.catalog and G.ctx.step and G.ctx.chapter.id=="mulgore")
 G:Close()

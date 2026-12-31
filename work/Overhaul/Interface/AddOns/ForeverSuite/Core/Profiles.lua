@@ -16,6 +16,37 @@ FS.PersonalKeys = {
 FS.PersonalLimits={routes=30,wishlist=100,checklists=20,preparation=20,
     waypointQueue=50,gatheringRuns=20,runNotes=100,encounterLoot=100,
     guildNotes=200,guildFavorites=200,recentGroups=100}
+FS.checklistItemLimit=100
+function FS:ListCapacity(key,list)
+    local function fits(entries,limit)
+        local n=0
+        for _ in pairs(entries) do
+            n=n+1
+            if n>limit then return false end
+        end
+        return true
+    end
+    local limit=self.PersonalLimits[key]
+    if limit and not fits(list,limit) then
+        return false,("Too many entries in %s (limit %d)."):format(key,limit)
+    end
+    if key=="checklists" then
+        for _,items in pairs(list) do
+            if type(items)~="table" or not fits(items,self.checklistItemLimit) then
+                return false,"Invalid checklist or more than 100 items."
+            end
+        end
+    end
+    if key=="waypointQueue" then
+        for index in pairs(list) do
+            if type(index)~="number" or index%1~=0 or index<1 or index>#list or index>limit then
+                return false,"Invalid waypoint order."
+            end
+        end
+    end
+    return true
+end
+
 local ARRAY_RULE = { waypointQueue = "keep", gatheringRuns = "append" }
 -- Combines one personal list (key) with a copy from another profile.
 local function mergePersonal(key, current, other)
@@ -63,7 +94,7 @@ FS:RegisterMigration(4, "Personal lists moved out of profiles", function(data)
     end
     local extras = type(data.extras) == "table" and data.extras or {}
     data.extras = extras
-    local removed, names = {}, {}
+    local removed, names, deferred = {}, {}, false
     for name in pairs(data.profiles.saved or {}) do names[#names + 1] = name end
     table.sort(names)
     for _, name in ipairs(names) do
@@ -73,13 +104,17 @@ FS:RegisterMigration(4, "Personal lists moved out of profiles", function(data)
             for key in pairs(FS.PersonalKeys) do
                 if snapshot.extras[key] ~= nil then
                     removed[name][key] = snapshot.extras[key]
-                    extras[key] = mergePersonal(key, extras[key], snapshot.extras[key])
+                    -- Keep overflow in personalBackup until the player frees space.
+                    local merged=mergePersonal(key,copy(extras[key]),snapshot.extras[key])
+                    if type(merged)=="table" and FS:ListCapacity(key,merged) then
+                        extras[key]=merged
+                    else deferred=true end
                     snapshot.extras[key] = nil
                 end
             end
         end
     end
-    data.profiles.personalBackup = { time = time and time() or 0, lists = removed }
+    data.profiles.personalBackup = { time = time and time() or 0, lists = removed, deferred = deferred }
 end)
 
 -- Adds back every list kept in the upgrade backup. Only adds: nothing the player
@@ -101,23 +136,20 @@ function P:RestorePersonalLists()
         end
     end
     for key,list in pairs(staged) do
-        local limit=FS.PersonalLimits[key]
-        if limit then
-            local count=0
-            for _ in pairs(list) do count=count+1 end
-            if count>limit then
-                return false,("Nothing restored. %s needs %d slots (limit %d). Free space and retry."):format(key,count,limit)
-            end
-        end
+        local fits,reason=FS:ListCapacity(key,list)
+        if not fits then return false,"Nothing restored. "..reason.." Free space and retry." end
     end
+    local changed=false
     for key,list in pairs(staged) do
         -- Preserve live references, especially the active waypoint queue.
         local current=FS.db.extras[key]
         for id,value in pairs(list) do
-            if not sameValue(current[id],value) then current[id]=value end
+            if not sameValue(current[id],value) then current[id]=value; changed=true end
         end
     end
-    return next(staged)~=nil
+    if not changed then return false,"No missing personal entries to restore." end
+    backup.deferred=false
+    return true
 end
 
 function P:Allowed()

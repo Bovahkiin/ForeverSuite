@@ -1,10 +1,10 @@
 ## Interface: 16001
 ## Title: ForeverSuite
-## Notes: Test build with separate profiles. Disable the original ForeverSuite before playing. Open with /fsbeta.
+## Notes: Modular UI, profiles and tools for WoW Forever. Open with /fs.
 ## IconTexture: Interface\AddOns\ForeverSuite\Assets\Icon-FS.png
 ## Author: DeluxiZ
 ## X-License: MIT
-## Version: 2.0.0-beta.1
+## Version: 2.0.0
 ## SavedVariables: ForeverSuiteDB, ForeverSuiteStock, ForeverSuiteHub
 ## SavedVariablesPerCharacter: ForeverSuiteGuideDB
 ## OptionalDeps: OpenMap, Auctionator, TradeSkillMaster, Masque, ElvUI, wowup_data_addon

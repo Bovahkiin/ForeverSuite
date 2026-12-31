@@ -18,8 +18,8 @@ import build
 
 def metadata():
     version = build.VERSION
-    if not re.fullmatch(r"2\.\d+\.\d+-beta\.[1-9]\d*", version):
-        raise ValueError("This builder supports isolated FS2 betas only")
+    if not re.fullmatch(r"2\.\d+\.\d+", version):
+        raise ValueError("This builder supports stable FS2 releases only")
     if set(build.PACKS) != {"", "_GearData", "_ProfessionData", "_GuideData"}:
         raise ValueError("Expected the four FS2 packs")
     for suffix in build.PACKS:
@@ -41,16 +41,18 @@ def metadata():
 
 def package(shard=None):
     version, notes = metadata()
-    checks = ("check_beta", "check_center", "check_eclipse", "check_hud")
+    checks = ("check_package", "check_center", "check_eclipse", "check_hud")
     if shard:
         checks = checks[:3] if shard == "A" else checks[3:]
     for script in ("build", *checks):
         subprocess.run([sys.executable, "-B", "-u", str(HERE / (script + ".py"))], cwd=HERE, check=True)
+    if shard in (None, "A"):
+        subprocess.run([sys.executable, "-B", str(WORK / "check_settings_transfer.py")], check=True)
     if shard:
         return  # Only a complete run may produce a release artifact.
     with zipfile.ZipFile(build.ARCHIVE) as z:
         names = z.namelist()
-        packs = {"ForeverSuiteBeta" + suffix for suffix in build.PACKS}
+        packs = {"ForeverSuite" + suffix for suffix in build.PACKS}
         if z.testzip() or len(set(names)) != len(names) or {s.split("/")[0] for s in names} != packs:
             raise ValueError("Corrupt ZIP or incorrect FS2 pack roots")
         allowed = set()
@@ -83,7 +85,7 @@ def package(shard=None):
     checksum.write_text(f"{digest}  {archive.name}\n", encoding="utf-8")
     body = out / f"ForeverSuite-{version}-release-notes.md"
     body.write_text(notes, encoding="utf-8")
-    info = dict(version=version, tag="v"+version, prerelease="true")
+    info = dict(version=version, tag="v"+version, prerelease="false")
     for key, path in dict(zip=archive, checksum=checksum, notes=body).items():
         info[key] = path.relative_to(ROOT).as_posix()
     (out / "release-info.json").write_text(json.dumps(info, indent=2)+"\n", encoding="utf-8")

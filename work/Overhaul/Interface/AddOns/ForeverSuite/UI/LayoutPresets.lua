@@ -106,7 +106,7 @@ function P:BuildNative(name,plan)
     if not info.layouts[1] or info.layouts[1].layoutType~=presetType then
         local combined=copy(presets); for _,v in ipairs(info.layouts) do combined[#combined+1]=v end; info.layouts=combined
     end
-    local previous=copy(info); local label="FS Beta "..name; local index; local count=0
+    local previous=copy(info); local label="FS 2.0 "..name; local index; local count=0
     for i,v in ipairs(info.layouts) do
         if v.layoutType==characterType then count=count+1; if v.layoutName==label then index=i end end
     end

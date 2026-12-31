@@ -9,7 +9,7 @@ local function changed() writes=writes+1 end
 C_AddOns.DisableAddOn=changed; C_AddOns.EnableAddOn=changed; FS.RequestReload=changed
 TomTom={db={profile={arrow={enable=true}}},ShowHideCrazyArrow=changed}
 local setup=FS.db.setup
-setup.completed=false; setup.dismissed=false; setup.betaIntroduced=false
+setup.completed=false; setup.dismissed=false; setup.controlCenterIntroduced=false
 FS.window:Hide()
 c:Scan()
 assert(c.waiting and not c.conflictWindow)
@@ -21,7 +21,7 @@ local function idle()
 end
 idle()
 -- Closing the first overview is enough. Never require a manual wizard run.
-FS:ShowConfig(); setup.betaIntroduced=true
+FS:ShowConfig(); setup.controlCenterIntroduced=true
 idle()
 FS.window:Hide()
 local previous=FS.settingsScreen

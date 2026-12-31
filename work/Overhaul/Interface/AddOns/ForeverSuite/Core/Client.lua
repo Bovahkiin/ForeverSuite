@@ -76,13 +76,13 @@ function FS:AddonNotes(lines)
     local function add(s) lines[#lines+1]=s end
     for _,r in ipairs(c.conflicts or {}) do
         if r.group.exclusive and (r.pending or r.blocked or r.reload) then
-            add(r.group.title.." | "..(c:ModuleConflictStatus(r.group.modules[1]) or "Review with /fsbeta conflicts."))
+            add(r.group.title.." | "..(c:ModuleConflictStatus(r.group.modules[1]) or "Review with /fs conflicts."))
         elseif r.key=="fishing" and r.pending then
-            add("Forever Fishing handles catches. Choose a provider with /fsbeta conflicts.")
+            add("Forever Fishing handles catches. Choose a provider with /fs conflicts.")
         elseif r.group.feature and (r.pending or r.paused) then
-            add(r.group.title.." | "..r.names..(r.paused and " (FS2 paused)" or " | Review with /fsbeta conflicts."))
+            add(r.group.title.." | "..r.names..(r.paused and " (FS2 paused)" or " | Review with /fs conflicts."))
         elseif r.group.option and r.pending and (#r.loaded>1 or r.loaded[1]~=r.group.addons[1]) then
-            add(r.group.title.." | "..r.other.." is available via /fsbeta conflicts.")
+            add(r.group.title.." | "..r.other.." is available via /fs conflicts.")
         end
     end
     if c.loadedPlates or c.plateReload then add("Nameplates | "..c:NameplateStatus()) end
@@ -94,12 +94,12 @@ function FS:AddonNotes(lines)
     end
     if self:IsModuleEnabled("Map") then
         if self.Layout:IsExternallyManaged("WorldMapFrame") and c:Enabled("OpenMap") then
-            add(c.fsWorldMap and "FS2 opens the map shortcut. OpenMap manages the WoW map." or "OpenMap manages the world map. Change the shortcut with /fsbeta conflicts.")
+            add(c.fsWorldMap and "FS2 opens the map shortcut. OpenMap manages the WoW map." or "OpenMap manages the world map. Change the shortcut with /fs conflicts.")
         end
         for _,entry in ipairs(c:Candidates("waypoints")) do
             local p=entry.provider
             if self.db.map.navigation and p and entry.active and c:Ready(p) and self.Tools:Call(p.enabled) then
-                add(p.label.." and FS2 navigation are both on. Choose one arrow with /fsbeta waypoints.")
+                add(p.label.." and FS2 navigation are both on. Choose one arrow with /fs waypoints.")
             end
         end
     end

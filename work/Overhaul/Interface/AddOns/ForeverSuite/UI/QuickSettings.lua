@@ -6,7 +6,7 @@ local settings={
     {owner="Map",key="navigation",label="Waypoints",help="Enable waypoint navigation.",basic="Follow the arrow to your next destination."},
     {owner="GearAdvisor",key="tooltips",label="Gear scores",help="Show Gear Advisor scores in item tooltips."},
     {owner="LootFeed",key="showInCombat",label="Loot in combat",help="Show the loot feed during combat."},
-    {key="mode",label="Performance mode",help="Use /fsbeta dynamic to change the mode or FPS threshold.",basic="Reduce background updates in combat."},
+    {key="mode",label="Performance mode",help="Use /fs dynamic to change the mode or FPS threshold.",basic="Reduce background updates in combat."},
 }
 local function reference(s)
     if s.owner then return FS.modules[s.owner]:Data() end

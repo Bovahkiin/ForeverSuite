@@ -1,4 +1,4 @@
-local G=ForeverSuiteBeta.Guide
+local G=ForeverSuite.Guide
 local session=G.db
 local previous,previousWeekly=G.RememberDaily,G.RememberWeekly
 local calls,weeklies,positions,actions={},{},0,0

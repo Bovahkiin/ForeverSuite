@@ -1,4 +1,4 @@
-local G,slash=FS.Guide,SlashCmdList.FOREVERSUITEBETA
+local G,slash=FS.Guide,SlashCmdList.FOREVERSUITE
 local function dispatch(f,...) f:GetScript("OnEvent")(f,...) end
 local function event(...) dispatch(G.events,...); Drain() end
 local function step(id,chapter)
@@ -44,7 +44,7 @@ C_QuestLine={GetAvailableQuestLines=function(map) return lines[map] end}
 local offers={{questID=71001,title="Daily",frequency=1},{questID=71002,title="Weekly",frequency=2}}
 C_GossipInfo={GetAvailableQuests=function() return offers end}
 dispatch(G.offerEvents,"GOSSIP_SHOW")
-assert(not G.active and not G.catalog and ForeverSuiteBetaGuideDB.dailyPickups[71002].weekly)
+assert(not G.active and not G.catalog and ForeverSuiteGuideDB.dailyPickups[71002].weekly)
 local f=slash("weekly"); Drain()
 assert(G.ctx.chapter.id=="weekly" and not next(G.ctx.log))
 assert(G.ctx.weeklyCount==1 and G.ctx.pickupCount==1)

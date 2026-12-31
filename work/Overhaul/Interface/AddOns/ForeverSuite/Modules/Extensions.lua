@@ -227,10 +227,19 @@ function G:Build()
 end
 function E:Checklist(name,id,count)
     if not self:Allowed() then return false end
-    name=T:Text(name):match('^%s*(.-)%s*$'); if #name<1 or #name>32 or not T:Number(id) or id<1 or id>100000000 or id~=math.floor(id) or not T:Number(count) or count<1 or count>100000 or count~=math.floor(count) then return false end
+    name=T:Text(name):match('^%s*(.-)%s*$'); if #name<1 or #name>32 or name:find('[|%c]') or not T:Number(id) or id<1 or id>100000000 or id~=math.floor(id) or not T:Number(count) or count<1 or count>100000 or count~=math.floor(count) then return false end
     local lists=self:Data().checklists
-    if not lists[name] then local n=0; for _ in pairs(lists) do n=n+1 end; if n>=20 then return false end; lists[name]={} end
-    lists[name][math.floor(id)]=math.floor(count); self:Trim(lists[name],100); return true
+    if not lists[name] then local n=0; for _ in pairs(lists) do n=n+1 end; if n>=FS.PersonalLimits.checklists then return false,"You can save up to 20 checklists." end; lists[name]={} end
+    local list=lists[name]
+    if list[id]==nil then
+        local n=0
+        for _ in pairs(list) do
+            n=n+1
+            if n>=FS.checklistItemLimit then return false,"A checklist holds up to 100 items." end
+        end
+    end
+    list[id]=count
+    return true
 end
 function E:ChecklistRows()
     local rows={}; local totals=select(2,FS.modules.Vendor:Snapshot())

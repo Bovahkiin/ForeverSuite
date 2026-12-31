@@ -24,9 +24,9 @@ function FS:QueueStartup()
         if installer.window and installer.window:IsShown() or self.installerReturn then
             self.startupPending=false; self.startupHandled=true; return
         end
-        if not self.db.setup.betaIntroduced then
+        if not self.db.setup.controlCenterIntroduced then
             self:ShowConfig()
-            self.db.setup.betaIntroduced=true
+            self.db.setup.controlCenterIntroduced=true
             self.db.setup.welcomePending=false
             self.db.patchLog.lastSeenVersion=self.version
         elseif self.db.patchLog.lastSeenVersion~=self.version then

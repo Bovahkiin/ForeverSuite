@@ -44,7 +44,12 @@ local function verify()
                 end
             end
         end
-        assert(pin:GetWidth()==size and pin:GetHeight()==size)
+        if c.fullZone and i>1 then
+            assert(pin:GetWidth()>=6 and pin:GetWidth()<=9 and pin:GetHeight()==pin:GetWidth())
+            assert(not pin.number:IsShown())
+        else
+            assert(pin:GetWidth()==size and pin:GetHeight()==size and pin.number:IsShown())
+        end
         assert(pin:IsShown() and pin.number:GetText()==tostring(i))
         local x,y=pin.point[4],-pin.point[5]
         assert(math.abs(x-(pt[1]*c.width+c.dx))<.01 and math.abs(y-(pt[2]*c.height+c.dy))<.01)
@@ -58,16 +63,28 @@ local function verify()
     for i=#r.stops+1,#c.pins do assert(not c.pins[i]:IsShown()) end
     for i=#r.stops,#c.segments do assert(not c.segments[i][2]:IsShown()) end
 end
-local seen=0
+local seen,baselinePairs,overlap=0,0,0
 for page=1,math.ceil(#W.rows/6) do
     if page>1 then f.next:Click() end
     assert(not W.selected and not c.route and not f.actionButtons[2]:IsEnabled() and not f.actionButtons[3]:IsEnabled())
     for i=1,f.visibleRows do
         f.cells[i]:Click(); verify()
         seen=seen+1
+        c.toggle:Click(); verify()
+        for k=2,#c.route.stops do
+            local pin=c.pins[k]
+            for j=1,k-1 do
+                local other=c.pins[j]
+                local gap=math.max(math.abs(pin.point[4]-other.point[4]),math.abs(pin.point[5]-other.point[5]))
+                if gap<(j==1 and 15 or 9) then baselinePairs=baselinePairs+1 end
+                if gap<(pin:GetWidth()+other:GetWidth())/2 then overlap=overlap+1 end
+            end
+        end
+        c.toggle:Click(); verify()
     end
 end
-assert(seen==#W.rows)
+assert(seen==#W.rows and overlap<baselinePairs)
+print("Full-zone pin overlap pairs: "..baselinePairs.." -> "..overlap)
 search("Deviate Fish")
 f.cells[1]:Click()
 local n,zoomed=reads,c.width

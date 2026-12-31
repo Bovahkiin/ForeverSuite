@@ -1,4 +1,4 @@
-# ForeverSuite 2.0 Beta
+# ForeverSuite 2.0
 
 ## Background activity
 

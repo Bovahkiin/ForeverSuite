@@ -136,7 +136,7 @@ end
 
 function V:MerchantItem(index)
     if C_MerchantFrame and C_MerchantFrame.GetItemInfo then return C_MerchantFrame.GetItemInfo(index) end
-    -- Compatibility fallback for beta builds before the table-returning API.
+    -- Compatibility fallback for builds before the table-returning API.
     if GetMerchantItemInfo then
         local name, texture, price, count, available, usable, extended = GetMerchantItemInfo(index)
         if name then return { name = name, texture = texture, price = price, stackCount = count,

@@ -1,8 +1,10 @@
-"""Run after build.py. Test only the isolated, packaged beta in the Lua 5.1 simulator."""
+"""Run after build.py. Test only the isolated, packaged stable in the Lua 5.1 simulator."""
 import build
-from check_beta import load_beta, load_before_login, load_pack
+from check_package import load_package, load_before_login, load_pack
 
 load_before_login().execute((build.HERE / "tests_modulestartup.lua").read_text(encoding="utf-8"))
+
+load_before_login().execute((build.HERE / "tests_upgrade.lua").read_text(encoding="utf-8"))
 
 for module in ("spellicons", "units", "bars", "perfux", "micromenu", "plates", "platecycle", "plateinstaller", "plateproviders",
                "groups", "map", "gatherroutes", "routepreview", "chat", "auras", "meter", "hudfix", "privacyfix", "guideescape",
@@ -19,10 +21,10 @@ for module in ("spellicons", "units", "bars", "perfux", "micromenu", "plates", "
                "characterpages", "characterdata", "charactersets", "records", "standing", "tooltips",
                "paneltalents", "panelprofessions", "panelguild", "panelwardrobe", "panelspells", "panelcollections", "panelroutes",
                "workspace", "settingsindex", "startplaying", "overviewmodes", "quicklinks", "advancedforms", "modulemodes", "toolmodes", "dashboardmodes", "profilemodes",
-               "profiles", "profiledata", "audit", "tradingpanels", "explorepanels", "socialpanels",
+               "profiles", "profiledata", "audit", "capacity", "tradingpanels", "explorepanels", "socialpanels",
                "plannerpanels", "macroicons", "finderpanels", "auctionpanel", "services", "windowlinks",
                "clockpanel", "sockets", "stablepanel", "addonlist", "channelpanel", "charter"):
-    lua = load_beta()
+    lua = load_package()
     if module in {"guidecatalog","guideauto"}:
         load_pack(lua,"_GuideData")
     elif module in {"gatherroutes", "routepreview"}:
@@ -32,8 +34,8 @@ for module in ("spellicons", "units", "bars", "perfux", "micromenu", "plates", "
     source = (build.HERE / ("tests_" + module + ".lua")).read_text(encoding="utf-8")
     run = lua.eval("function(code,name) return assert(loadstring(code,name))() end")
     setup = "" if module=="libraryroutes" else "FS:ShowConfig()"
-    run("ResetTest(); local FS=ForeverSuiteBeta; " + setup + "\n" + source, "@tests_" + module + ".lua")
+    run("ResetTest(); local FS=ForeverSuite; " + setup + "\n" + source, "@tests_" + module + ".lua")
     lua.execute("""
-        local FS=ForeverSuiteBeta
+        local FS=ForeverSuite
         assert(#(FS.runtimeErrors or {})==0,table.concat(FS.runtimeErrors or {},' | '))
     """)

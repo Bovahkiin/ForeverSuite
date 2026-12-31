@@ -512,7 +512,7 @@ function FS:ShowThemePicker()
     local H=self.HUD
     local p=self.themePicker
     local entries={
-        {name="Celestial Titan",index=1,desc="Amethyst light on midnight ink. The signature palette of the beta."},
+        {name="Celestial Titan",index=1,desc="Amethyst light on midnight ink. The signature palette of ForeverSuite."},
         {name="Void Forge",index=2,desc="Burnished gold highlights and warm charcoal."},
         {name="Emerald Dream",index=3,desc="Cool sea glass accents on deep green slate."},
         {name="Die-Hard Minimalist",index=4,desc="Glacier blue highlights on inky navy."},

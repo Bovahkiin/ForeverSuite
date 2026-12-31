@@ -1,8 +1,8 @@
 local _,FS=...
 FS.patchNotes={
-    {version="2.0.0-beta.1",lines={
-        "Welcome to ForeverSuite 2.0 Beta. Your profiles and settings are stored separately from 1.0.30.",
-        "Open /fsbeta to explore the new Control Center. Pin tools from the Tool library, configure Modules and choose widgets on the Dashboard.",
+    {version="2.0.0",lines={
+        "Welcome to ForeverSuite 2.0. Your existing settings remain available. Use Profiles to review your layout.",
+        "Open /fs to explore the new Control Center. Pin tools from the Tool library, configure Modules and choose widgets on the Dashboard.",
         "Find new sculpted icons in the Control Center, main menu, minimap, chat, bag categories and weapon timers.",
         "Use Layout Studio to position your HUD. Choose a palette in Themes or make one in the Theme Editor.",
         "Open the new Character window with your usual key. Search titles, skills, factions, PvP, currency and statistics.",

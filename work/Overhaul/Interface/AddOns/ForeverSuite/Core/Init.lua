@@ -91,7 +91,7 @@ function FS.ReleaseVersion(value)
     local a,b,c=clean:match("^(%d+)%.(%d+)%.(%d+)$")
     if a and #a<=6 and #b<=6 and #c<=6 then return tonumber(a),tonumber(b),tonumber(c) end
 end
--- Local builds include a numbered beta. Keep update feeds limited to public releases.
+-- Read older version formats for upgrade backups. Keep update feeds limited to public releases.
 function FS.BuildVersion(value)
     if type(value)~="string" or #value>64 then return end
     local base,build=value:match("^(%d+%.%d+%.%d+)%-beta%.(%d+)$")
@@ -124,6 +124,10 @@ function FS:Initialize()
     self:RefreshClient()
     if self.Hub then self.Hub:Initialize() end
     self:InitializeDatabase()
+    local recovery=self.db.profiles.personalBackup
+    if type(recovery)=="table" and recovery.deferred then
+        self:Print("Personal lists exceeded capacity. Local lists kept. Free space and use /fs restore lists.")
+    end
     if self.Compatibility then self.Compatibility:SyncNameplates(true) end
     self.Compatibility:SyncConflicts(true)
     if self.Extensions then self.Extensions:Normalize() end
@@ -158,7 +162,7 @@ function FS:Initialize()
     self.Statistics:Checkpoint()
     if self.db.welcome then
         local update=self:AvailableVersion(_G.WOWUP_DATA)
-        self:Print(update and self:Tr("LOADED_UPDATE",self.version,update) or "Loaded. Open with /fsbeta.")
+        self:Print(update and self:Tr("LOADED_UPDATE",self.version,update) or "Loaded. Open with /fs.")
     end
     self.Performance:FinishStartup(started)
     self.Plugins:Emit("ready")

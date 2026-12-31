@@ -53,7 +53,7 @@ for i,tool in ipairs(W.tools) do
 end
 assert(count>=5)
 FS:ShowWorkspacePage("tools")
-SlashCmdList.FOREVERSUITEBETA("spellbook")
+SlashCmdList.FOREVERSUITE("spellbook")
 checkSettings()
 FS:ShowWorkspacePage("modules")
 local found
@@ -78,11 +78,11 @@ for _,name in ipairs({"Guild","Professions","Workbench"}) do
 end
 FS.modules.Guild:Data().styleWindow=false
 FS:ShowWorkspacePage("tools")
-SlashCmdList.FOREVERSUITEBETA("roster")
+SlashCmdList.FOREVERSUITE("roster")
 assert(f.embeddedPage==FS.Beginner.moduleWindow and f.embeddedPage.owner=="Guild")
 FS.modules.Guild:Data().styleWindow=true
-TEST.combat=true; SlashCmdList.FOREVERSUITEBETA("roster");assert(not P.active)
-TEST.combat=false; SlashCmdList.FOREVERSUITEBETA("roster");assert(P.active==P.views.Guild)
+TEST.combat=true; SlashCmdList.FOREVERSUITE("roster");assert(not P.active)
+TEST.combat=false; SlashCmdList.FOREVERSUITE("roster");assert(P.active==P.views.Guild)
 P.active:Close()
 print("PASS: disabled windows, modules, search, undo, combat and alternate shortcut paths")
 
@@ -104,7 +104,7 @@ local function pass()
         "recap","inventory","assistant","plates","bis","farm","visibility","dynamic","monitor","perf","lootfeed runs","lootfeed history",
         "lootfeed settings","lootfeed","talents","help","tour","addons","errors","setup","spellbook","talenttree","professions","collections","roster",
         "worldmap","questlog","contacts","friends","achievements","journal","calendar","macros","groups","pvp","gamemenu","channels","clock","addonlist","dashboard","widgets"}) do
-        SlashCmdList.FOREVERSUITEBETA(cmd); Drain()
+        SlashCmdList.FOREVERSUITE(cmd); Drain()
     end
 end
 pass(); pass()

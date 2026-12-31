@@ -401,8 +401,8 @@ function C:DeferCurrentChoices()
     self:SyncWaiter()
 end
 function C:BlockedByUI()
-    -- The beta opens Overview on first login. The setup wizard is optional.
-    return not FS.db.setup.betaIntroduced and FS.Installer:NeedsSetup()
+    -- ForeverSuite opens Overview on first login. The setup wizard is optional.
+    return not FS.db.setup.controlCenterIntroduced and FS.Installer:NeedsSetup()
         or FS.Installer.window and FS.Installer.window:IsShown()
         or FS.window and FS.window:IsShown() or FS.aboutWindow and FS.aboutWindow:IsShown()
         or FS.settingsScreen and FS.settingsScreen:IsShown()

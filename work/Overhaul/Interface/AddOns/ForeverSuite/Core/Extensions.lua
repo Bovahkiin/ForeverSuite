@@ -319,7 +319,7 @@ function E:Normalize()
     end
     for name,list in pairs(d.checklists) do
         if type(name)~="string" or #name==0 or #name>32 or name:find("[|%c]") or type(list)~="table" then d.checklists[name]=nil
-        else self:Trim(list,100); for id,count in pairs(list) do if not FS.Tools:Number(id) or id<1 or id%1~=0 or not FS.Tools:Number(count) or count<1 or count>100000 then list[id]=nil else list[id]=math.floor(count) end end end
+        else self:Trim(list,FS.checklistItemLimit); for id,count in pairs(list) do if not FS.Tools:Number(id) or id<1 or id%1~=0 or not FS.Tools:Number(count) or count<1 or count>100000 then list[id]=nil else list[id]=math.floor(count) end end end
     end; self:Trim(d.checklists,listLimits.checklists)
     for name,target in pairs(d.preparation) do
         if type(name)~='string' or #name==0 or #name>32 or name:find('[|%c]') or type(target)~='table' then d.preparation[name]=nil end
@@ -462,6 +462,12 @@ local function validateSettingsTable(parsed)
         count=count+1
     end
     if count==0 then return nil,"Empty profile" end
+    for key,list in pairs(parsed.settings.extras or {}) do
+        if sharedLists[key] and type(list)=="table" then
+            local fits,message=FS:ListCapacity(key,list)
+            if not fits then return nil,message end
+        end
+    end
     local canonical=pcall(E.Encode,E,parsed)
     if not canonical then return nil,'Profile exceeds the supported data limits.' end
     preserveLocal(parsed.settings,false)
@@ -501,6 +507,10 @@ end
 local function checkListCapacity(incoming)
     for key,limit in pairs(listLimits) do
         local additions,existing=incoming[key],FS.db.extras[key]
+        if sharedLists[key] and type(additions)=="table" then
+            local ok,message=FS:ListCapacity(key,additions)
+            if not ok then return false,message end
+        end
         if sharedLists[key] and key~="waypointQueue" and type(additions)=="table" and next(additions) then
             local count=0
             for _ in pairs(existing) do count=count+1 end
@@ -1042,12 +1052,23 @@ function E:RememberChange(before)
     if not before or self.undoing or not self:Allowed() then return end
     local after=self:SettingsSnapshot()
     if not sameValue(before,after) then
-        -- Retain only personal lists actually touched by this action. A later
-        -- restore or edit must not be overwritten by an unrelated undo.
+        -- Store per-record inverses, never an entire personal list.
+        local changes={}
         for key in pairs(FS.PersonalKeys) do
-            if sameValue(before.extras[key],after.extras[key]) then before.extras[key]=nil end
+            local old,new=before.extras[key],after.extras[key]
+            if old and new then
+                for id,value in pairs(old) do
+                    if not sameValue(value,new[id]) then
+                        changes[#changes+1]={key=key,id=id,old=value,expected=new[id]}
+                    end
+                end
+                for id,value in pairs(new) do
+                    if old[id]==nil then changes[#changes+1]={key=key,id=id,expected=value} end
+                end
+                before.extras[key]=nil
+            end
         end
-        table.insert(self.undo,1,before)
+        table.insert(self.undo,1,{settings=before,changes=changes})
         if #self.undo>10 then table.remove(self.undo) end
     end
 end
@@ -1072,7 +1093,25 @@ end
 function E:Undo()
     if not self:Allowed() then FS:Print(FS.Text.leaveCombat); return false end
     if not self.undo[1] then FS:Print('No settings change to undo.'); return false end
-    local snapshot=table.remove(self.undo,1); self.undoing=true
+    local action=self.undo[1]
+    local snapshot=action.settings
+    local staged={}
+    for _,change in ipairs(action.changes) do
+        local key,id=change.key,change.id
+        local list=staged[key] or copy(FS.db.extras[key])
+        if not sameValue(list[id],change.expected) then
+            FS:Print("Personal data changed since this action. Undo cancelled.")
+            return false
+        end
+        list[id]=change.old
+        staged[key]=list
+    end
+    for key,list in pairs(staged) do
+        local fits,message=FS:ListCapacity(key,list)
+        if not fits then FS:Print(message); return false end
+    end
+    table.remove(self.undo,1); self.undoing=true
+    for _,change in ipairs(action.changes) do FS.db.extras[change.key][change.id]=change.old end
     local previousFrames=FS.db.layout.frames
     for key,value in pairs(snapshot) do
         if key=="appearance" then FS.db.appearance=copy(value)

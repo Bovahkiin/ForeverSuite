@@ -60,6 +60,7 @@ local function backupIntoProfiles(data, before, from, target)
     table.insert(profiles.backups, 1, {
         name = type(profiles.current) == "string" and profiles.current or "Default",
         data = snapshot,
+        migrationFrom = from,
         reason = "Before settings upgrade (version " .. from .. " to " .. target .. ")",
         time = time and time() or 0,
     })

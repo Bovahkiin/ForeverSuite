@@ -1,16 +1,16 @@
-local slash=SlashCmdList.FOREVERSUITEBETA
+local slash=SlashCmdList.FOREVERSUITE
 local q=FS.modules.Quests
 local oldFocus,oldNav=q.focusID,FS.modules.Map.manualTarget
 local n=#UISpecialFrames
-assert(not ForeverSuiteBetaGuidePreviewStep and not ForeverSuiteBetaGuidePreviewRoute)
+assert(not ForeverSuiteGuidePreviewStep and not ForeverSuiteGuidePreviewRoute)
 TEST.combat=true; slash("guide a")
-assert(not ForeverSuiteBetaGuidePreviewStep)
+assert(not ForeverSuiteGuidePreviewStep)
 TEST.combat=false
 local a=slash("guide a")
 assert(a:IsShown() and a.step==2 and #UISpecialFrames==n+2)
 a.forward:Click(); assert(a.step==3)
 a.planner:Click()
-local b=ForeverSuiteBetaGuidePreviewRoute
+local b=ForeverSuiteGuidePreviewRoute
 assert(b:IsShown() and not a:IsShown() and b.step==3)
 b.stops[5]:Click(); b.compact:Click()
 assert(a:IsShown() and a.step==5 and not a.forward:IsEnabled())

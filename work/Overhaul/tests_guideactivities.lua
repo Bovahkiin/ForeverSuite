@@ -1,4 +1,4 @@
-local FS=ForeverSuiteBeta
+local FS=ForeverSuite
 local G=assert(FS.Guide)
 local api={C_DateAndTime,C_QuestLog,C_Reputation,C_Item,GetServerTime,GetQuestResetTime}
 local catalog,cache=G.catalog,G.cache

@@ -9,7 +9,7 @@ end
 
 function FS:Print(message)
     if DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage("|cffaa91ffForeverSuite 2.0 Beta|r   " .. tostring(message))
+        DEFAULT_CHAT_FRAME:AddMessage("|cffaa91ffForeverSuite 2.0|r   " .. tostring(message))
     end
 end
 

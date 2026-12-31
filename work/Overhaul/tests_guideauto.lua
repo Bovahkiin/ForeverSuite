@@ -1,4 +1,4 @@
-local G,slash=FS.Guide,SlashCmdList.FOREVERSUITEBETA
+local G,slash=FS.Guide,SlashCmdList.FOREVERSUITE
 local kind,level="none",14
 IsInInstance=function() return kind~="none",kind end
 UnitLevel=function() return level end

@@ -1,6 +1,6 @@
 local G=FS.Guide
 G:LoadCatalog()
-local data=assert(G.catalog,"Load ForeverSuiteBeta_GuideData before the catalog checks")
+local data=assert(G.catalog,"Load ForeverSuite_GuideData before the catalog checks")
 local oldDB,oldFaction,oldCache=G.db,G.faction,G.cache
 local oldRace,oldClass,oldFactionGroup,oldLog,oldRead=UnitRace,UnitClass,UnitFactionGroup,C_QuestLog,FS.modules.Quests.ReadLog
 local raceID,raceName,classID,className,faction

@@ -1,14 +1,12 @@
-# 2.0.0-beta.1 - 2026-12-31
+# 2.0.0 - 2026-12-31
 
-ForeverSuite 2.0 Beta for WoW Forever. Install all four ForeverSuiteBeta folders together. Disable the original ForeverSuite before testing and open the Control Center with /fsbeta. Beta settings are separate.
+ForeverSuite 2.0 for WoW Forever. Install ForeverSuite, ForeverSuite_GearData, ForeverSuite_ProfessionData and ForeverSuite_GuideData together. Open the Control Center with /fs. Back up your settings before upgrading. Version 1.0.30 and 2.0 use the same account storage.
 
-- Explore 75 tools and preview 158 gathering routes in the Tool Library.
-- Imported vendor automation requires separate permission. Existing item protections and stock reserves survive imports.
-- Restoring full personal lists stops before overwriting data. Undo keeps lists unrelated to the last change.
-- Disable All now includes modules paused by conflicts. Shared updates and route drawing do less duplicate work.
-- A failing protection provider blocks the sale.
-
-Prerelease for live testing. Verify combat UI, secure actions and performance in game before stable distribution.
+- Browse 75 tools, preview 158 gathering routes and configure modules in the Control Center.
+- Imported merchant automation needs explicit approval. Local item safeguards and reserves are preserved.
+- Full checklists and oversized imports are rejected before changes. Personal lists that cannot fit during an upgrade are kept for recovery with /fs restore lists.
+- Undo preserves unrelated recovered records. Disable All includes modules paused by conflicts.
+- Shared module updates and route drawing avoid duplicate work.
 
 # 1.0.30 - 2026-12-25
 

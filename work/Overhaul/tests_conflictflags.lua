@@ -1,6 +1,6 @@
 local C,who=FS.Compatibility,UnitName("player")
-local names={"Blizzard_Core","ForeverSuiteBeta","Locked","Core","Panel","Other","MissingDep"}
-local on={Blizzard_Core=true,ForeverSuiteBeta=true,Locked=true,Core=true,Panel=true,Other=false,MissingDep=false}
+local names={"Blizzard_Core","ForeverSuite","Locked","Core","Panel","Other","MissingDep"}
+local on={Blizzard_Core=true,ForeverSuite=true,Locked=true,Core=true,Panel=true,Other=false,MissingDep=false}
 local log,fail={},nil
 local function write(name,player,v)
     assert(player==who and player and not TEST.combat and on[name]~=v)
@@ -36,7 +36,7 @@ local get=api.GetAddOnDependencies
 api.GetAddOnDependencies=nil; denied({Panel=false})
 api.GetAddOnDependencies=function() error("Unavailable") end; denied({Panel=false})
 api.GetAddOnDependencies=get
-denied({Blizzard_Core=false}); denied({ForeverSuiteBeta=false}); denied({Locked=false})
+denied({Blizzard_Core=false}); denied({ForeverSuite=false}); denied({Locked=false})
 denied({Gone=true}); denied({Other=1}); denied({MissingDep=true})
 api.GetAddOnDependencies=function(name)
     if name=="Other" then return "Panel" end

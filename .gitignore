@@ -41,6 +41,8 @@ Thumbs.db
 !/work/prepare_talent_sources.py
 !/work/build_talent_catalog.py
 !/work/talent_ids.json
+!/work/migrate_settings.py
+!/work/check_settings_transfer.py
 
 # Local worktrees, game data, editor backups and test output
 WTF/

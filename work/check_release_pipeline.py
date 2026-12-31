@@ -47,7 +47,8 @@ for key, secret in [("discord","DISCORD_RELEASE_WEBHOOK"), ("curseforge","CURSEF
     assert "inputs.publish" in job["if"] and "prerelease == 'false'" in job["if"]
     assert secret in job["secrets"] and secret in flows[key+"-release"]["on"]["workflow_call"]["secrets"]
 release_script = jobs["release"]["steps"][-1]["run"]
-for guard in ("--prerelease", "--latest=false", "--draft", "matching-refs/tags", "gh release view"):
+assert "--prerelease" not in release_script and '--latest=false' not in release_script
+for guard in ('"$PRERELEASE" != "false"', '"$TAG" != "v$VERSION"', "--draft", "matching-refs/tags", "gh release view"):
     assert guard in release_script
 assert "1807261/upload-file" in flows["curseforge-release"]["jobs"]["publish"]["steps"][0]["run"]
 assert 'release.get("prerelease", True)' in flows["discord-release"]["jobs"]["discord-release"]["steps"][0]["run"]
@@ -60,13 +61,13 @@ assert pr["add-paths"].splitlines() == [str(ADVISOR.relative_to(root).as_posix()
 print("PASS: five FS2 workflows, triggers, paths, draft and prerelease guards")
 
 release.metadata()
-for bad in ("1.0.30", "2.0.0"):
+for bad in ("1.0.30", "2.0.0-beta.1"):
     with mock.patch.object(release.build, "VERSION", bad):
         try:
             release.metadata()
         except ValueError:
             continue
-        raise AssertionError("Invalid beta release allowed: " + bad)
+        raise AssertionError("Invalid stable release allowed: " + bad)
 
 ids, version, nodes = inventory(ADVISOR/"Data")
 baseline = json.loads((WORK / "talent_ids.json").read_text())

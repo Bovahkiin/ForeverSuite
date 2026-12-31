@@ -1587,7 +1587,8 @@ function W:Perform(action,text)
                 id,count=tonumber(id),tonumber(count)
                 local list=d.checklists[activity]
                 if count==0 and id and list and list[id] then list[id]=nil; return true end
-                return E:Checklist(activity,id,count),FS.L.M_WORKBENCH_ENTER_A_VALID_ITEM_ID_AND
+                local ok,reason=E:Checklist(activity,id,count)
+                return ok,reason or FS.L.M_WORKBENCH_ENTER_A_VALID_ITEM_ID_AND
             end)
         elseif activity and action==4 then
             self.prepActivity=nil; self.selected=nil; self.page=1

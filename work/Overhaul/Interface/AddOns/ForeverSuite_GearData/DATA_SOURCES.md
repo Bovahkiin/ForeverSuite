@@ -33,4 +33,4 @@ and other requirements in the item tooltip. [Snapshot](https://github.com/JIVESC
    filename with the build and a hyphen, as in `1.60.1.71619-loot.json`.
 3. Use a copy of the gear generator with the snapshot revision above and
    the matching build list. Generate the catalog in a separate directory
-   and compare the item and source IDs before updating the beta pack.
+   and compare the item and source IDs before updating the addon pack.

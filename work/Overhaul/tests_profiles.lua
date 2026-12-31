@@ -28,8 +28,8 @@ print("PASS: beta upgrade backups, version display, stable update check and relo
 local records=FS.db.extras
 records.wishlist={a={time=3},b={time="9"},c={time=15}}
 FS.db.profiles.personalBackup={lists={broken=true,old={guildNotes=false,wishlist={a={time="20"},b={time="10"},c={time="8"}}}}}
-TEST.combat=true; SlashCmdList.FOREVERSUITEBETA("restore lists"); assert(records.wishlist.a.time==3)
-TEST.combat=false; SlashCmdList.FOREVERSUITEBETA("restore lists")
+TEST.combat=true; SlashCmdList.FOREVERSUITE("restore lists"); assert(records.wishlist.a.time==3)
+TEST.combat=false; SlashCmdList.FOREVERSUITE("restore lists")
 assert(records.wishlist.a.time=="20" and records.wishlist.b.time=="10" and records.wishlist.c.time==15)
 assert(records.wishlist.a~=FS.db.profiles.personalBackup.lists.old.wishlist.a)
 FS.db.profiles.personalBackup={lists={broken=true,old={guildNotes=false}}}

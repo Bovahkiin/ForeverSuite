@@ -448,13 +448,13 @@ function BuybackItem(i)
     end)
 end
 function ResetTest()
-    if ForeverSuiteBeta.Context then ForeverSuiteBeta.Context:Clear() end
-    if ForeverSuiteBeta.window then ForeverSuiteBeta.window:Hide() end
-    ForeverSuiteBeta.modules.Vendor:CloseMerchant()
-    if ForeverSuiteBeta.modules.Vendor.window then ForeverSuiteBeta.modules.Vendor.window:Hide() end
-    if ForeverSuiteBeta.modules.Vendor.glowWindow then ForeverSuiteBeta.modules.Vendor.glowWindow:Hide() end
+    if ForeverSuite.Context then ForeverSuite.Context:Clear() end
+    if ForeverSuite.window then ForeverSuite.window:Hide() end
+    ForeverSuite.modules.Vendor:CloseMerchant()
+    if ForeverSuite.modules.Vendor.window then ForeverSuite.modules.Vendor.window:Hide() end
+    if ForeverSuite.modules.Vendor.glowWindow then ForeverSuite.modules.Vendor.glowWindow:Hide() end
     Drain()
-    local B=ForeverSuiteBeta.modules.Bags
+    local B=ForeverSuite.modules.Bags
     if B.window then B.window:Hide(); if B.window.settings then B.window.settings:Hide() end end
     B.search=''; B.selected=nil; B.page=1; B.status=nil; B.collapsed=nil; B.itemOptions=false
     B.newItems=nil; B.recentItems=nil; B.previousTotals=nil; B.sidebarOffset=0; TEST.newItems={}; TEST.cooldowns={}; TEST.equipment={}; TEST.bags={[0]={}}; TEST.data={}; TEST.merchant={}; TEST.buyback={}; TEST.actions={}
@@ -462,18 +462,18 @@ function ResetTest()
     TEST.combat=false; TEST.targeting=false; TEST.cursor=nil; TEST.repairMode=false
     TEST.failSale=false; TEST.failRepair=false; TEST.failBuy=false; TEST.failSplit=false; TEST.failPlace=false
     TEST.inGuild=false; TEST.canRepair=true; TEST.canSell=true; TEST.delay=0.25
-    ForeverSuiteBetaDB={}
-    ForeverSuiteBeta:InitializeDatabase()
-    ForeverSuiteBeta:SelectLocale()
-    local A=ForeverSuiteBeta.modules.AuctionHouse
+    ForeverSuiteDB={}
+    ForeverSuite:InitializeDatabase()
+    ForeverSuite:SelectLocale()
+    local A=ForeverSuite.modules.AuctionHouse
     A.fullScan=nil; A.open=false; A.enchanter=nil
-    if ForeverSuiteBeta.Hub:Writable() then
-        ForeverSuiteBeta.Hub:Data().auctionPrices={}; ForeverSuiteBeta.Hub:Data().auctionScanTimes={}; ForeverSuiteBeta.Hub:Data().auctionScanRequests={}
+    if ForeverSuite.Hub:Writable() then
+        ForeverSuite.Hub:Data().auctionPrices={}; ForeverSuite.Hub:Data().auctionScanTimes={}; ForeverSuite.Hub:Data().auctionScanRequests={}
     end
-    ForeverSuiteBeta.modules.Vendor.status=nil
+    ForeverSuite.modules.Vendor.status=nil
     MerchantFrame:Show()
 end
-function Open() ForeverSuiteBeta.modules.Vendor:OpenMerchant(); Drain() end
+function Open() ForeverSuite.modules.Vendor:OpenMerchant(); Drain() end
 function Click(frame) assert(frame:GetScript('OnClick'),'Missing click'); frame:GetScript('OnClick')(frame) end
 function FindButton(parent,text)
     local list=TEST.childrenByParent[parent]

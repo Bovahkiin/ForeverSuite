@@ -412,7 +412,7 @@ local function startPlaying(f)
     if FS.Installer:NeedsSetup() and not FS.databaseReadOnly then
         FS.Compatibility:DeferCurrentChoices()
         local setup=FS.db.setup
-        setup.dismissed,setup.welcomePending,setup.betaIntroduced=true,false,true
+        setup.dismissed,setup.welcomePending,setup.controlCenterIntroduced=true,false,true
         FS.db.patchLog.lastSeenVersion=FS.version
     end
     f:Hide()
@@ -435,7 +435,7 @@ function E:BuildHome(f)
     h.greeting=text(hero,"",25,48,414,46,30,paper,FS.displayFont)
     h.location=text(hero,"",27,99,376,25,14,paper)
     h.play=button(hero,26,148,140,38,"Check","Play now",function() startPlaying(f) end,
-        "Keep your current settings and play. Review addon choices later in Settings. Type /fsbeta to return.")
+        "Keep your current settings and play. Review addon choices later in Settings. Type /fs to return.")
     h.play.primary=true
     h.edit=button(hero,26,148,140,38,"Layout","Edit layout",editLayout)
     f.move=h.edit
@@ -565,7 +565,7 @@ function E:Home(f,advanced)
     local location=(T:Number(level) and "Level "..level.." " or "")..class
     h.location:SetText(location..(zone~="" and "   /   "..zone or ""))
     local starting=FS.Installer:NeedsSetup()
-    h.eyebrow:SetText(starting and "READY TO PLAY    /    TYPE /fsbeta TO RETURN" or "FOREVERSUITE   /   2.0 BETA")
+    h.eyebrow:SetText(starting and "READY TO PLAY    /    TYPE /fs TO RETURN" or "FOREVERSUITE   /   2.0")
     h.play:SetShown(starting); h.edit:SetShown(not starting)
     local _,guideName=guideChoice()
     h.guide.label:SetText(guideName)

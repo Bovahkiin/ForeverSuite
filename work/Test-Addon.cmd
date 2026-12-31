@@ -12,11 +12,12 @@ if not defined FS_RUN (
     popd
     exit /b 1
 )
-echo Building and testing ForeverSuite 2.0 Beta without starting World of Warcraft...
-for %%T in (build check_beta check_center check_eclipse check_hud) do (
+echo Building and testing ForeverSuite 2.0 without starting World of Warcraft...
+for %%T in (build check_package check_center check_eclipse check_hud) do (
     %FS_RUN% -B -u "work\Overhaul\%%T.py"
     if errorlevel 1 goto :failed
 )
+%FS_RUN% -B -u "work\check_settings_transfer.py"
 :failed
 set "FS_TEST_RESULT=%ERRORLEVEL%"
 echo.
