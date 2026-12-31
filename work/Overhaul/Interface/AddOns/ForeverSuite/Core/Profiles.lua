@@ -83,8 +83,8 @@ FS.MergePersonal = mergePersonal
 -- the one account-wide copy, then remove them from the profiles. Copies removed
 -- from profiles are kept in profiles.personalBackup so nothing is lost; the
 -- settings backup (profile backup slot) keeps the pre-upgrade data as well.
-FS:RegisterMigration(4, "Personal lists moved out of profiles", function(data)
-    if type(data.profiles) ~= "table" then
+FS:RegisterMigration(4, "Personal lists moved out of profiles", function(data, scope)
+    if scope ~= "account" then
         -- A single profile or an import: it never carries personal lists.
         -- Do not create Extras in a partial import that omitted that section.
         if type(data.extras)=="table" then
@@ -95,7 +95,21 @@ FS:RegisterMigration(4, "Personal lists moved out of profiles", function(data)
     local extras = type(data.extras) == "table" and data.extras or {}
     data.extras = extras
     local removed, names, deferred = {}, {}, false
-    for name in pairs(data.profiles.saved or {}) do names[#names + 1] = name end
+    -- Prepare the manager inside the migration so rollback still has the untouched input.
+    if type(data.profiles)~="table" then data.profiles={} end
+    local manager=data.profiles
+    if type(manager.saved)~="table" then manager.saved={} end
+    if type(manager.current)~="string" or manager.current=="" then manager.current="Default" end
+    if not next(manager.saved) then
+        -- The settings restore intentionally skips personal data. Keep a separate
+        -- recovery copy for /fs restore lists, outside all shareable snapshots.
+        local account={}
+        for key in pairs(FS.PersonalKeys) do
+            if type(extras[key])=="table" then account[key]=copy(extras[key]) end
+        end
+        if next(account) then removed.Account=account end
+    end
+    for name in pairs(manager.saved) do names[#names + 1] = name end
     table.sort(names)
     for _, name in ipairs(names) do
         local snapshot = data.profiles.saved[name]

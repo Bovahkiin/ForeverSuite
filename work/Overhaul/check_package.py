@@ -200,6 +200,17 @@ def check_archive():
 if __name__ == "__main__":
     check_archive()
     check_upgrade()
+    account_test = (build.HERE / "tests_accountupgrade.lua").read_text(encoding="utf-8")
+    for case, setup in (
+        ("legacy account without profiles", "version=3"),
+        ("unversioned account", "version=nil"),
+        ("malformed profile manager", "version=3;manager=false"),
+        ("malformed saved collection", "version=3;manager={saved=7,current=false}"),
+        ("existing profile manager", "version=3;normal=true;manager={current='Main',saved={Main={}}}"),
+        ("current account without profiles", "version=4"),
+    ):
+        load_before_login().execute(setup + "\n" + account_test)
+        print("PASS: account login/logout, recovery and profile privacy -", case)
     runtime = load_package()
     print("PASS: Lua 5.1 stable startup, saved settings and /fs registration.")
     check_exchange(runtime)

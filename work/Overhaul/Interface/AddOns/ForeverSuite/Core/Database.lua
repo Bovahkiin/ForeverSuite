@@ -74,7 +74,7 @@ FS.migrations = FS:RegisterMigrationStore("db", FS, "schemaVersion", 3, "Setting
 -- the list of versions that ran, "newer" plus the stored version when the data
 -- comes from a newer build (left untouched), or false plus a failure description
 -- after restoring the data.
-function FS:MigrateData(data, target, storeName)
+function FS:MigrateData(data, target, storeName, scope)
     local store = storeFor(self, storeName)
     target = target or store.owner[store.field]
     local stored = tonumber(data.schemaVersion)
@@ -89,7 +89,7 @@ function FS:MigrateData(data, target, storeName)
         local before = deepCopy(data)
         for _, version in ipairs(pending) do
             local migration = store.migrations[version]
-            local ok, err = pcall(migration.run, data)
+            local ok, err = pcall(migration.run, data, scope)
             if not ok then
                 for key in pairs(data) do data[key] = nil end
                 for key, value in pairs(before) do data[key] = value end
@@ -150,7 +150,8 @@ function FS:InitializeDatabase()
     self.databaseReadOnly=nil; self.newerData=nil
     local migrated
     if not fresh then
-        local result, info = self:MigrateData(data)
+        -- A legacy account may predate the profile manager. Only this entry point owns the account.
+        local result, info = self:MigrateData(data, nil, "db", "account")
         migrated=result==true and #info>0
         if result == false then
             self:ReportMigrationFailure(info)
