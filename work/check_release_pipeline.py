@@ -1,55 +1,94 @@
-"""Release preflight cases: no network, git changes or publishing."""
-import importlib.util
+"""Local release-contract tests. Never contact GitHub, CurseForge or Discord."""
+import json
+import os
 from pathlib import Path
-import tempfile
-import unittest
+import runpy
+import shutil
+import subprocess
+from unittest import mock
+import urllib.error
+import yaml
 
-script = Path(__file__).with_name('build_github_release.py')
-spec = importlib.util.spec_from_file_location('release_builder', script)
-builder = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(builder)
+import build_github_release as release
+from update_data import inventory, ADVISOR, WORK, refresh
 
+root = WORK.parent
+paths = root / ".github/workflows"
+flows = {}
+for name in ("ci", "release", "update-data", "discord-release", "curseforge-release"):
+    text = (paths / (name+".yml")).read_text(encoding="utf-8")
+    flow = yaml.load(text, Loader=yaml.BaseLoader)
+    flows[name] = flow
+    assert "workflow_dispatch" in flow["on"]
+    assert "work/check_vendor.py" not in text
+    for job in flow["jobs"].values():
+        for step in job.get("steps", []):
+            if "run" not in step:
+                continue
+            script = step["run"]
+            bash = shutil.which("bash") if os.name != "nt" else r"C:\Program Files\Git\bin\bash.exe"
+            if bash and Path(bash).exists():
+                subprocess.run([bash, "-n"], input=script.encode(), check=True)
+            if "python3 - <<'PY'" in script:
+                compile(script.partition("<<'PY'\n")[2].rsplit("\nPY",1)[0], name, "exec")
+    if name in ("ci", "release", "update-data"):
+        assert "python -B work/build_github_release.py" in text
+    else:
+        assert flow["on"]["release"]["types"] == ["published"]
+        assert "!github.event.release.prerelease" in text
+        assert "workflow_call" in flow["on"]
 
-class ReleaseChecks(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        (self.root / 'Core').mkdir()
-        self.write('ForeverSuite.toc', '## Version: 0.8.10\nCore/Init.lua\n')
-        self.write('Core/Init.lua', 'FS.version = "0.8.10"\n')
-        self.write('CHANGELOG.md', '# 0.8.10 - 2026-11-08\n\n- Current fix.\n\n# 0.8.9 - 2026-11-08\n\n- Earlier fix.\n')
+assert flows["ci"]["jobs"]["tests"]["strategy"]["matrix"]["shard"] == ["A", "B"]
+jobs = flows["release"]["jobs"]
+assert "default_branch" in jobs["release"]["if"]
+assert flows["release"]["on"]["workflow_dispatch"]["inputs"]["publish"]["default"] == "false"
+for key, secret in [("discord","DISCORD_RELEASE_WEBHOOK"), ("curseforge","CURSEFORGE_API_TOKEN")]:
+    job = jobs[key]
+    assert "inputs.publish" in job["if"] and "prerelease == 'false'" in job["if"]
+    assert secret in job["secrets"] and secret in flows[key+"-release"]["on"]["workflow_call"]["secrets"]
+release_script = jobs["release"]["steps"][-1]["run"]
+for guard in ("--prerelease", "--latest=false", "--draft", "matching-refs/tags", "gh release view"):
+    assert guard in release_script
+assert "1807261/upload-file" in flows["curseforge-release"]["jobs"]["publish"]["steps"][0]["run"]
+assert 'release.get("prerelease", True)' in flows["discord-release"]["jobs"]["discord-release"]["steps"][0]["run"]
+update = flows["update-data"]
+assert update["on"]["schedule"][0]["cron"] == "0 6 1 * *"
+assert "default_branch" in update["jobs"]["update"]["if"]
+pr = update["jobs"]["update"]["steps"][-1]["with"]
+assert pr["branch"] == "update/talent-data"
+assert pr["add-paths"].splitlines() == [str(ADVISOR.relative_to(root).as_posix()) + "/" + x for x in ("Data","DATA_SOURCES.md")]
+print("PASS: five FS2 workflows, triggers, paths, draft and prerelease guards")
 
-    def write(self, name, value):
-        (self.root / name).write_text(value, encoding='utf-8')
+release.metadata()
+for bad in ("1.0.30", "2.0.0"):
+    with mock.patch.object(release.build, "VERSION", bad):
+        try:
+            release.metadata()
+        except ValueError:
+            continue
+        raise AssertionError("Invalid beta release allowed: " + bad)
 
-    def test_current_notes_only(self):
-        version, notes = builder.metadata(self.root)
-        self.assertEqual(version, '0.8.10')
-        self.assertIn('Current fix', notes)
-        self.assertNotIn('Earlier fix', notes)
+ids, version, nodes = inventory(ADVISOR/"Data")
+baseline = json.loads((WORK / "talent_ids.json").read_text())
+assert len(baseline) == 76 and baseline.items() <= ids.items()
+print("PASS: all 76 v1.0.30 guide IDs still match their allocations", version, nodes)
 
-    def test_version_comes_from_toc_only(self):
-        self.write('Core/Init.lua', 'FS.version = "0.8.9"')
-        version, _ = builder.metadata(self.root)
-        self.assertEqual(version, '0.8.10')
+# Exercise the real orchestrator and fetcher. A failed request must abort before
+# the generator or any source writes, even if a previous local cache exists.
+seen = []
+def simulate(command, env, check):
+    seen.append(Path(command[-1]).name)
+    assert seen == ["prepare_talent_sources.py"]
+    with mock.patch.dict(os.environ, env):
+        runpy.run_path(command[-1], run_name="__main__")
 
-    def test_missing_current_notes_stops_release(self):
-        self.write('CHANGELOG.md', '# 0.8.9 - 2026-11-08\n\n- Earlier.\n')
-        with self.assertRaises(ValueError): builder.metadata(self.root)
-
-    def test_empty_notes_stops_release(self):
-        self.write('CHANGELOG.md', '# 0.8.10 - 2026-11-08\n\n# 0.8.9 - 2026-11-08\n\n- Earlier.\n')
-        with self.assertRaises(ValueError): builder.metadata(self.root)
-
-    def test_unsafe_source_path_stops_release(self):
-        self.write('ForeverSuite.toc', '## Version: 0.8.10\n../private.lua\n')
-        with self.assertRaises(ValueError): builder.metadata(self.root)
-
-    def test_missing_source_stops_release(self):
-        (self.root / 'Core/Init.lua').unlink()
-        with self.assertRaises(ValueError): builder.metadata(self.root)
-
-
-if __name__ == '__main__':
-    unittest.main()
+error = urllib.error.HTTPError("https://example.invalid",503,"Unavailable",{},None)
+with mock.patch("urllib.request.urlopen", side_effect=error), mock.patch("subprocess.run", simulate):
+    try:
+        refresh()
+    except urllib.error.HTTPError as exc:
+        assert exc.code == 503
+    else:
+        raise AssertionError("503 must stop the update")
+assert seen == ["prepare_talent_sources.py"]
+print("PASS: HTTP 503 aborts before generation or publication")

@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: ForeverSuite Gear Data
+## Notes: On-demand equipment source catalog for WoW Forever.
+## Author: DeluxiZ
+## X-License: MIT
+## Version: 2.0.0-beta.1
+## Dependencies: ForeverSuite
+## LoadOnDemand: 1
+
+Catalog.lua

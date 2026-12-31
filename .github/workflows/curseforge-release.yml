@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Stable GitHub release tag to upload (for example v1.0.5)
+        description: Stable GitHub release tag to upload (for example v2.0.0)
         required: true
         type: string
   workflow_call:
@@ -45,8 +45,8 @@ jobs:
             exit 0
           fi
 
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Expected a stable release tag such as v1.0.5."
+          if [[ ! "$TAG" =~ ^v2\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a stable release tag such as v2.0.0."
             exit 1
           fi
           version="${TAG#v}"

@@ -4,11 +4,19 @@ No guide prose, calculator code or third-party addon code is bundled. Names,
 node/spell IDs, ranks, prerequisites and build allocations are game facts.
 Run prepare_talent_sources.py to refresh the public source cache first.
 """
-import collections,datetime,html,json,re
+import collections,datetime,html,json,re,os,hashlib
 from html.parser import HTMLParser
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]; CACHE=ROOT/'work/talent-research'
-OUT=ROOT/'Modules/TalentAdvisor/Data';OUT.mkdir(parents=True,exist_ok=True)
+ROOT=Path(__file__).resolve().parents[1]; CACHE=Path(os.environ['FS2_SOURCE_CACHE'])
+OUT=Path(os.environ["FS2_CATALOG"])
+known={digest:key for key,digest in json.loads((ROOT/"work/talent_ids.json").read_text()).items()}
+
+def guide_id(build):
+    # Existing selections are keyed by ID. Source order is not an identity.
+    key=json.dumps([build[k] for k in ("class","spec","goal","source","order")],separators=(",",":"))
+    digest=hashlib.sha256(key.encode()).hexdigest()
+    return known.get(digest,"guide-"+build["class"].lower()+"-"+digest[:20])
+
 VERSION=json.loads((CACHE/'icy-index.json').read_text())['latest']
 CHECKED=datetime.date.today().isoformat()
 def lua(v):
@@ -106,7 +114,7 @@ for cls in ('warrior','paladin','hunter','rogue','priest','shaman','mage','warlo
         for heading,attrs in page.builds:
             code=attrs['data-talentcalculator-pointsurl']; old_version=code.split('~',1)[1] if '~' in code else VERSION
             src=CACHE/f'data-{cls}-{old_version}.json'
-            old_nodes=nodes(json.loads(src.read_text(encoding='utf-8'))) if src.exists() else all_nodes
+            old_nodes=nodes(json.loads(src.read_text(encoding='utf-8'))) if old_version!=VERSION else all_nodes
             by_code={n['code']:nid for nid,n in old_nodes.items()}
             encoded=code.split('~',1)[0].removeprefix('#tc-')
             if not encoded or any(c not in by_code or by_code[c] not in all_nodes for c in encoded):skipped.append((slug,'missing node'));continue
@@ -125,14 +133,15 @@ for cls in ('warrior','paladin','hunter','rogue','priest','shaman','mage','warlo
             variant=sum(b['spec']==spec and b['goal']==goal for b in builds)+1
             name=f'{spec} {goal}'+(f' {variant}' if variant>1 else '')
             statfile=CACHE/('guide-'+slug.replace('-spec-builds-talents','-stat-priority')+'.html')
-            if goal=='Leveling':statfile=next(CACHE.glob('guide-'+slug.removesuffix('-leveling')+'-*-stat-priority.html'),statfile)
+            if goal=='Leveling':statfile=next(iter(sorted(CACHE.glob('guide-'+slug.removesuffix('-leveling')+'-*-stat-priority.html'))),statfile)
             stats=priorities(statfile,scale=='Tank')
             article=' '.join(plain(text).split())
             optional={nid:True for nid in set(safe) if re.search(re.escape(all_nodes[nid]['name'])+r'\s+is\s+(?:always\s+|entirely\s+)?optional\b',article,re.I)}
-            builds.append({'id':f'guide-{cls}-{len(builds)+1}','name':name,'class':cls.upper(),'spec':spec,'goal':goal,'scale':scale,
+            builds.append({'name':name,'class':cls.upper(),'spec':spec,'goal':goal,'scale':scale,
                 'version':VERSION,'order':safe,'optional':optional,'origin':'guide','author':page.author,'source':'https://www.icy-veins.com/wow-forever/'+slug,
                 'checked':CHECKED,'updated':page.modified,'priority':stats,'orderKind':'Legal point order from guide allocation'})
     assert builds,cls
+    for build in builds: build['id']=guide_id(build)
     data={'version':VERSION,'checked':CHECKED,'class':cls.upper(),'classID':raw['classId'],
         'groups':[g['name'] for g in raw['talentGroups']],'nodes':all_nodes,'builds':builds}
     (OUT/f'{cls.upper()}.lua').write_text('local _,FS=...\nFS.TalentCatalogLoaders.'+cls.upper()+'=function() return '+lua(data)+' end\n',encoding='utf-8',newline='\n')

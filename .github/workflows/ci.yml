@@ -62,7 +62,7 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install -r work/requirements-ci.txt
       - name: Run addon tests
-        run: python -u work/check_vendor.py --shard ${{ matrix.shard }}
+        run: python -B work/build_github_release.py --shard ${{ matrix.shard }}
 
   lint:
     name: Luacheck
@@ -76,4 +76,4 @@ jobs:
       - name: Install luacheck
         run: sudo apt-get update -q && sudo apt-get install -y -q lua-check
       - name: Run luacheck
-        run: luacheck .
+        run: luacheck work/Overhaul/Interface/AddOns

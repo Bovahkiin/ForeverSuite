@@ -9,7 +9,7 @@ local function bad(class, what) problems[#problems+1] = class .. ": " .. what en
 print(string.format("%-8s %6s %6s  %s", "class", "nodes", "builds", "points per build (min-max)"))
 for _, class in ipairs(classes) do
   local FS = { TalentCatalogLoaders = {} }
-  assert(loadfile("Modules/TalentAdvisor/Data/" .. class .. ".lua"))("ForeverSuite", FS)
+  assert(loadfile((os.getenv("FS2_CATALOG") or "work/Overhaul/Interface/AddOns/ForeverSuite/Modules/TalentAdvisor/Data") .. "/" .. class .. ".lua"))("ForeverSuite", FS)
   local c = FS.TalentCatalogLoaders[class](); versions[c.version] = true
   if c.class ~= class then bad(class, "catalog.class is " .. tostring(c.class)) end
   local n, codes, nodeCount = c.nodes, {}, 0

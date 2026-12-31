@@ -1,3 +1,15 @@
+# 2.0.0-beta.1 - 2026-12-31
+
+ForeverSuite 2.0 Beta for WoW Forever. Install all four ForeverSuiteBeta folders together. Disable the original ForeverSuite before testing and open the Control Center with /fsbeta. Beta settings are separate.
+
+- Explore 75 tools and preview 158 gathering routes in the Tool Library.
+- Imported vendor automation requires separate permission. Existing item protections and stock reserves survive imports.
+- Restoring full personal lists stops before overwriting data. Undo keeps lists unrelated to the last change.
+- Disable All now includes modules paused by conflicts. Shared updates and route drawing do less duplicate work.
+- A failing protection provider blocks the sale.
+
+Prerelease for live testing. Verify combat UI, secure actions and performance in game before stable distribution.
+
 # 1.0.30 - 2026-12-25
 
 ## Layouts, themes and profiles

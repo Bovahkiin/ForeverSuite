@@ -4,7 +4,7 @@ std = "lua51"
 max_line_length = false
 -- Unused and shadowed names: existing style, not checked for now.
 ignore = { "21.", "311", "411", "42.", "43.", "542", "582" }
-exclude_files = { "work/**", "dist/**" }
+exclude_files = { "Legacy/**", "dist/**", "work/Overhaul/Live/**", "work/Overhaul/Backup/**", "work/Overhaul/Preview/**", "work/Overhaul/tests_*.lua", "work/Overhaul/simulator.lua", "work/Overhaul/QuestSource/**", "work/python-packages/**" }
 
 globals = {
     "ForeverSuite", "ClassTrainerFrame", "ZygorGuidesViewer",

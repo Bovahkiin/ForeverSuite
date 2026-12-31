@@ -94,6 +94,13 @@ jobs:
           else:
               release = event["release"]
 
+          if release.get("draft", True) or release.get("prerelease", True):
+              raise SystemExit("Only published stable releases can be announced")
+          if not re.fullmatch(r"v2\.\d+\.\d+", release.get("tag_name", "")):
+              raise SystemExit("Expected a stable FS2 release")
+          if release_tag and release_tag != release["tag_name"]:
+              raise SystemExit("Unexpected tag")
+
           # Release information
           version = release["tag_name"]
           name = release.get("name") or version

@@ -1,0 +1,209 @@
+"""Offline beta checks. Run build.py first. These checks never load a game installation."""
+
+import re
+import sys
+import zipfile
+
+import build
+
+sys.path.insert(0, str(build.HERE.parent / "python-packages"))
+from lupa.lua51 import LuaRuntime
+
+
+def load_pack(lua, suffix=""):
+    name = "ForeverSuiteBeta" + suffix
+    folder = build.STAGE / name
+    toc = (folder / (name + ".toc")).read_text(encoding="utf-8")
+    assert "## Version: " + build.VERSION + "\n" in toc
+    assert "## Title: " + build.TITLE + build.PACKS[suffix] + "\n" in toc
+    if suffix:
+        assert "## Dependencies: ForeverSuiteBeta\n" in toc and "## LoadOnDemand: 1" in toc
+    else:
+        assert "## OptionalDeps: ForeverSuite," in toc
+        assert "## SavedVariables: ForeverSuiteBetaDB, ForeverSuiteBetaStock, ForeverSuiteBetaHub\n" in toc
+        assert r"Interface\AddOns\ForeverSuiteBeta\Assets" in toc
+    load = lua.eval("function(s,n) local f,e=loadstring(s,n); assert(f,e); return f end")
+    namespace = lua.table()
+    for entry in toc.splitlines():
+        if not entry or entry.startswith("#"):
+            continue
+        chunk = (folder / entry).read_text(encoding="utf-8")
+        assert not re.search(r"AddOns[\\/]+ForeverSuite[\\/]|ForeverSuite(?:DB|Stock|Hub|_GearData|_ProfessionData)\b", chunk), entry
+        load(chunk, "@" + entry)(name, namespace)
+    return namespace
+
+
+def load_before_login(extra=""):
+    """Load FS2 with optional preview instrumentation, before ADDON_LOADED."""
+    stub = (build.HERE / "simulator.lua").read_text(encoding="utf-8")
+    lua = LuaRuntime(unpack_returned_tuples=True)
+    lua.globals().betaVersion = build.VERSION
+    lua.execute('C_AddOns = {GetAddOnMetadata = function(name, key) if key == "Version" then return betaVersion end end}')
+    lua.execute(stub + "\n" + extra)
+    load_pack(lua)
+    return lua
+
+
+def load_beta():
+    """Initialize the packaged addon in the existing WoW API simulator."""
+    lua = load_before_login()
+    lua.execute("""
+        local FS = assert(ForeverSuiteBeta)
+        FS.Style.events:GetScript("OnEvent")(FS.Style.events, "ADDON_LOADED", "ForeverSuiteBeta")
+        FS.events:GetScript("OnEvent")(FS.events, "ADDON_LOADED", "ForeverSuiteBeta")
+        Drain()
+        assert(FS.initialized and FS.version==betaVersion and not ForeverSuite)
+        assert(#(FS.runtimeErrors or {})==0, table.concat(FS.runtimeErrors or {}, " | "))
+        assert(ForeverSuiteBetaDB and ForeverSuiteBetaHub and not ForeverSuiteDB and not ForeverSuiteHub and not ForeverSuiteStock)
+        assert(SLASH_FOREVERSUITEBETA1=="/fs" and SLASH_FOREVERSUITEBETA2=="/fsbeta")
+        assert(type(SlashCmdList.FOREVERSUITEBETA)=="function" and not SlashCmdList.FOREVERSUITE)
+    """)
+    return lua
+
+
+def check_disabled():
+    # Deliberately omit Frame APIs. A stray beta initialization fails loudly here.
+    lua = LuaRuntime(unpack_returned_tuples=True)
+    lua.execute("""
+        ForeverSuite={old=true}
+        ForeverSuiteDB={old=true}
+        ForeverSuiteStock={old=true}
+        ForeverSuiteHub={old=true}
+        SLASH_FOREVERSUITE1="/fs"
+        SlashCmdList={FOREVERSUITE=function() return "unchanged" end}
+        DEFAULT_CHAT_FRAME={AddMessage=function(self,v) self.message=v end}
+    """)
+    for suffix in build.PACKS:
+        assert not list(load_pack(lua, suffix))
+    lua.execute("""
+        assert(ForeverSuite.old and not ForeverSuiteBeta)
+        assert(ForeverSuiteDB.old and ForeverSuiteStock.old and ForeverSuiteHub.old)
+        assert(not ForeverSuiteBetaDB and not ForeverSuiteBetaHub and not ForeverSuiteBetaStock)
+        assert(SLASH_FOREVERSUITE1=="/fs" and SlashCmdList.FOREVERSUITE()=="unchanged")
+        assert(SLASH_FOREVERSUITEBETA1=="/fsbeta" and not SLASH_FOREVERSUITEBETA2)
+        SlashCmdList.FOREVERSUITEBETA()
+        assert(DEFAULT_CHAT_FRAME.message:match("inactive"))
+    """)
+    print("PASS: Stable takes priority. No beta startup or writes, only the /fsbeta notice.")
+
+
+def check_exchange(lua):
+    lua.execute("local FS=ForeverSuiteBeta; assert(not FS.GearCatalog and not FS.ProfessionCatalog and not FS.GatheringCatalog)")
+    for suffix in ("_GearData", "_ProfessionData"):
+        load_pack(lua, suffix)
+    lua.execute("""
+        local FS=ForeverSuiteBeta
+        assert(FS.GearCatalog and FS.ProfessionCatalog and FS.GatheringCatalog)
+        local gear,prof=FS.GearCatalog,FS.ProfessionCatalog
+        assert(gear.build==prof.build)
+        local items,links,recipes,trainers=0,0,0,0
+        for id,row in pairs(gear.items) do
+            assert(id>0 and row[1]>=0 and type(row[2])=="number" and #row[3]>0)
+            items=items+1
+            for _,index in ipairs(row[3]) do
+                assert(gear.sources[index],id)
+                links=links+1
+            end
+        end
+        for _ in pairs(prof.trainers) do trainers=trainers+1 end
+        for _,skill in pairs(prof.professions) do
+            for _,step in pairs(skill.ranks) do
+                for _,id in ipairs(step[4]) do assert(prof.trainers[id],id) end
+            end
+            for _,recipe in ipairs(skill.recipes) do
+                recipes=recipes+1
+                for _,id in ipairs(recipe[9]) do assert(prof.trainers[id],id) end
+            end
+        end
+        assert(items>=3569 and links>=6115 and recipes>=2433 and trainers>=174)
+        local route=FS.modules.Professions:BuildProfessionRoute(393,225,300)
+        local steps={}
+        for _,r in ipairs(route.rows) do steps[r.text:match("^%d+") or "train"]=r.text end
+        assert(steps["225"]:find("Feralas") and steps["250"]:find("255") and steps["280"]:find("Un'Goro"))
+        print("PASS: optional catalogs load on demand, source and trainer references resolve, Skinning route transitions match")
+        local p=FS.modules.Profiles
+        local code=assert(p:PreparePublicPreset("Eclipse",FS.version))
+        assert(code:match("^FS1:") and p:ValidPublicPreset(FS.Extensions:Decode(code)))
+        local post=assert(FS.Community:ThemePost(FS.Community.catalog[1]))
+        assert(post:find("^ForeverSuiteTheme ") and FS.Community:ReadTheme(post))
+    """)
+    print("PASS: Companion data, Discord theme and FS1 preset exchange.")
+
+
+def check_hud(lua):
+    lua.execute("""
+        ResetTest()
+        local FS=ForeverSuiteBeta
+        local H=FS.HUD
+        local U=FS.modules.UnitFrames
+        local p=assert(U.frames.player)
+        assert(p.fsEclipseUnit and p.health:GetHeight()==23 and p.power:GetHeight()==13)
+        assert(p.health.barTexture==H.eclipseArt.."Status.png" and H.eclipseArt:find("ForeverSuiteBeta",1,true))
+        assert(p:GetAttribute("type1")=="target" and p:GetAttribute("type2")=="togglemenu")
+        local health,maximum,secret=UnitHealth,UnitHealthMax,issecretvalue
+        UnitHealth=function()return 7500 end; UnitHealthMax=function() return 10000 end
+        U:RefreshUnit("player")
+        assert(p.percent:GetText()=="75%",p.percent:GetText())
+        FS.db.unitFrames.healthText="Missing"; U:RefreshUnit("player","UNIT_HEALTH")
+        assert(p.percent:GetText()=="" and p.value:GetText():sub(1,1)=="-")
+        local marker={}
+        issecretvalue=function(v) return v==marker end
+        UnitHealth=function() return marker end
+        UnitHealthMax=function() return marker end
+        FS.db.unitFrames.healthText="Default"
+        TEST.combat=true
+        U:RefreshUnit("player","UNIT_HEALTH")
+        assert(p.health.value==marker and p.value:GetText()=="")
+        TEST.combat=false
+        UnitHealth,UnitHealthMax,issecretvalue=health,maximum,secret
+        local n=FS.modules.Nameplates
+        local d=FS.db.nameplates
+        local f=n:CreateCanvas(UIParent)
+        n:StyleCanvas(f,d); n:Paint(f,"target",true,0,d,true)
+        assert(f.targetMark:IsShown())
+        n:Paint(f,"target",false,0,d,true)
+        assert(not f.targetMark:IsShown())
+        local preview=FS.LayoutPresets:CreatePreview(UIParent)
+        assert(preview.parts["Unit:player"].height==66)
+        FS.LayoutPresets:Preview(preview,"Layout 1",1)
+        assert(FS.Style.mapRim.fsAsset==H.eclipseArt.."Orbit.png")
+        Minimap.SetMaskTexture=function(self,v) self.mask=v end
+        FS.db.map.minimapStyle="Dark Fantasy"
+        FS.Style:ApplyMinimapFrame(true)
+        assert(FS.Style.mapRim.fsAsset==H.eclipseArt.."Square.png")
+        FS.Style:ApplyMinimapFrame(false); assert(not FS.Style.mapRim:IsShown())
+        local B=FS.modules.Bags
+        TEST.data[1]={quality=0,price=10}; AddItem(1,1,3)
+        B:ShowWindow(); assert(B.window.storageHeader.title and B.window.cells[1])
+        local A=FS.modules.ActionBars
+        for _,style in ipairs(A.styles) do
+            FS.db.actionBars.style=style; A:ApplyAppearance()
+            local s=assert(A.buttons[ActionButton1])
+            assert(s.border.styleTexture.texture==H.eclipseArt.."Tile-"..A.art[style]..".png")
+            assert(ActionButton1:GetAttribute("action")==1)
+        end
+        assert(#(FS.runtimeErrors or {})==0,table.concat(FS.runtimeErrors or {},' | '))
+    """)
+    print("PASS: Unit bars, restricted health, target marker, layout preview, minimap modes, bags and action bindings.")
+
+
+def check_archive():
+    staged = {path.relative_to(build.STAGE).as_posix(): path for suffix in build.PACKS
+              for path in (build.STAGE / ("ForeverSuiteBeta" + suffix)).rglob("*") if path.is_file()}
+    for asset in ("Status", "Moon", "Seal", "Orbit", "Square", "Pointer", "Tile-Dock", "Tile-Floating",
+                  "Tile-Gold", "Tile-Minimal", "Tray-Dock", "Tray-Minimal"):
+        assert f"ForeverSuiteBeta/Assets/EclipseHUD/{asset}.png" in staged
+    with zipfile.ZipFile(build.ARCHIVE) as archive:
+        assert len(staged) == len(archive.namelist()) and set(staged) == set(archive.namelist())
+        for name, path in staged.items():
+            assert archive.read(name) == path.read_bytes(), name
+    print(f"PASS: ZIP and stage match across {len(staged)} files.")
+
+
+if __name__ == "__main__":
+    check_archive()
+    check_disabled()
+    runtime = load_beta()
+    print("PASS: Lua 5.1 beta startup, independent saved settings and slash aliases.")
+    check_exchange(runtime)
+    check_hud(runtime)

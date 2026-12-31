@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       tag: ${{ steps.package.outputs.tag }}
+      prerelease: ${{ steps.package.outputs.prerelease }}
     permissions:
       contents: write
     steps:
@@ -40,17 +41,15 @@ jobs:
         run: |
           python work/build_github_release.py --check
           python work/check_release_pipeline.py
-      - name: Run addon checks
-        run: python -u work/check_vendor.py
       - name: Check removed features are gone
         run: python3 work/check_removed_features.py --strict
       - name: Install Lua 5.1 for the talent data check
         run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
       - name: Check talent catalogs and guide builds
         run: lua5.1 work/validate_talents.lua
-      - name: Package the addon
+      - name: Build and test the exact FS2 package
         id: package
-        run: python work/build_github_release.py
+        run: python -B work/build_github_release.py
       - name: Create the release with the ZIP and patch notes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,13 +59,25 @@ jobs:
           ZIP: ${{ steps.package.outputs.zip }}
           CHECKSUM: ${{ steps.package.outputs.checksum }}
           NOTES: ${{ steps.package.outputs.notes }}
+          PRERELEASE: ${{ steps.package.outputs.prerelease }}
           PUBLISH: ${{ inputs.publish }}
         run: |
+          set -euo pipefail
+          remote_tags="$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '.[].ref')"
+          if grep -Fxq "refs/tags/$TAG" <<< "$remote_tags"; then
+            echo "::error::Tag already exists. Choose a new version."
+            exit 1
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "A release or draft already exists for $TAG. Open it under Releases or use a new version number."
             exit 1
           fi
           release_args=(--target "$GITHUB_SHA" --title "ForeverSuite $VERSION" --notes-file "$NOTES")
+          if [[ "$PRERELEASE" != "true" || ! "$TAG" =~ ^v2\.[0-9]+\.[0-9]+-beta\.[1-9][0-9]*$ ]]; then
+            echo "::error::Expected a validated FS2 prerelease."
+            exit 1
+          fi
+          release_args+=(--prerelease --latest=false)
           if [ "$PUBLISH" != "true" ]; then release_args+=(--draft); fi
           gh release create "$TAG" "$ZIP" "$CHECKSUM" "${release_args[@]}" > "$RUNNER_TEMP/release-url.txt"
           if [ "$PUBLISH" = "true" ]; then
@@ -82,7 +93,7 @@ jobs:
 
   curseforge:
     needs: release
-    if: inputs.publish
+    if: inputs.publish && needs.release.outputs.prerelease == 'false'
     uses: ./.github/workflows/curseforge-release.yml
     with:
       tag: ${{ needs.release.outputs.tag }}
@@ -91,7 +102,7 @@ jobs:
 
   discord:
     needs: [release, curseforge]
-    if: ${{ inputs.publish && needs.release.result == 'success' && !cancelled() }}
+    if: ${{ inputs.publish && needs.release.outputs.prerelease == 'false' && needs.release.result == 'success' && !cancelled() }}
     uses: ./.github/workflows/discord-release.yml
     with:
       tag: ${{ needs.release.outputs.tag }}

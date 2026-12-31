@@ -1,124 +1,105 @@
-"""Validate the source version and build a release without publishing anything."""
-import argparse
+"""FS2 release builder. The same isolated ZIP is tested and copied to dist."""
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import zipfile
 
+WORK = Path(__file__).resolve().parent
+ROOT = WORK.parent
+HERE = WORK / "Overhaul"
+sys.path.insert(0, str(HERE))
+import build
 
 
-COMPANION_FILES = {
-    'ForeverSuite_GearData/ForeverSuite_GearData.toc',
-    'ForeverSuite_GearData/Catalog.lua',
-    'ForeverSuite_GearData/DATA_SOURCES.md',
-    'ForeverSuite_ProfessionData/ForeverSuite_ProfessionData.toc',
-    'ForeverSuite_ProfessionData/Catalog.lua',
-    'ForeverSuite_ProfessionData/Gathering.lua',
-    'ForeverSuite_ProfessionData/DATA_SOURCES.md',
-}
-
-INTERNAL_FILES = {
-    'ForeverSuite/IN_GAME_TEST.md',
-    'ForeverSuite/ROADMAP.md',
-    'ForeverSuite/GITHUB_UPDATES.md',
-}
-
-
-
-def metadata(root):
-    toc = (root / 'ForeverSuite.toc').read_text(encoding='utf-8-sig')
-    matches = re.findall(r'^## Version:\s*(\S+)\s*$', toc, re.M)
-    if len(matches) != 1 or not re.fullmatch(r'\d+\.\d+\.\d+', matches[0]):
-        raise ValueError('ForeverSuite.toc needs one numeric version, for example 0.8.10.')
-    version = matches[0]
-    changelog = (root / 'CHANGELOG.md').read_text(encoding='utf-8-sig')
-    first = re.search(r'^# (\S+) - (\d{4}-\d{2}-\d{2})\s*$', changelog, re.M)
-    if not first or first.group(1) != version:
-        raise ValueError('The first CHANGELOG.md heading must describe this version.')
-    body = changelog[first.end():].split('\n# ', 1)[0].strip()
-    if not body:
-        raise ValueError('Add patch notes below the current CHANGELOG.md heading.')
-    sources = [s.strip() for s in toc.splitlines() if s.strip() and not s.startswith('#')]
-    for name in sources:
-        path = PurePosixPath(name.replace('\\', '/'))
-        if path.is_absolute() or '..' in path.parts or ':' in name:
-            raise ValueError('Invalid TOC path: ' + name)
-        if not (root / path).is_file():
-            raise ValueError('Missing source file: ' + name)
-    iface_match = re.search(r'^## Interface:\s*(\S+)\s*$', toc, re.M)
-    main_iface = iface_match.group(1) if iface_match else None
-    for companion_toc in ('ForeverSuite_GearData/ForeverSuite_GearData.toc', 'ForeverSuite_ProfessionData/ForeverSuite_ProfessionData.toc'):
-        comp_path = root / companion_toc
-        if comp_path.is_file():
-            ctext = comp_path.read_text(encoding='utf-8-sig')
-            cver = re.findall(r'^## Version:\s*(\S+)\s*$', ctext, re.M)
-            if len(cver) != 1 or cver[0] != version:
-                raise ValueError(f'{companion_toc} ## Version must match ForeverSuite.toc ({version}).')
-            if main_iface:
-                ciface = re.findall(r'^## Interface:\s*(\S+)\s*$', ctext, re.M)
-                if len(ciface) != 1 or ciface[0] != main_iface:
-                    raise ValueError(f'{companion_toc} ## Interface must match ForeverSuite.toc ({main_iface}).')
-    notes_path = root / 'UI/UpdateNotes.lua'
-    if notes_path.is_file():
-        ntext = notes_path.read_text(encoding='utf-8-sig')
-        nmatch = re.search(r'version\s*=\s*"([^"]+)"', ntext)
-        if not nmatch or nmatch.group(1) != version:
-            raise ValueError(f'UI/UpdateNotes.lua top version must match ForeverSuite.toc ({version}).')
-    return version, body
+def metadata():
+    version = build.VERSION
+    if not re.fullmatch(r"2\.\d+\.\d+-beta\.[1-9]\d*", version):
+        raise ValueError("This builder supports isolated FS2 betas only")
+    if set(build.PACKS) != {"", "_GearData", "_ProfessionData", "_GuideData"}:
+        raise ValueError("Expected the four FS2 packs")
+    for suffix in build.PACKS:
+        name = "ForeverSuite" + suffix
+        folder = build.SOURCE / name
+        toc = (folder / (name + ".toc")).read_text(encoding="utf-8-sig")
+        for field, expected in [("Version", version), ("Interface", "16001")]:
+            if re.findall(r"^## " + field + r": (.+)$", toc, re.M) != [expected]:
+                raise ValueError(f"Unexpected {field} in {name}")
+        files = {p.relative_to(folder).as_posix() for p in folder.rglob("*.lua")}
+        listed = [s.strip().replace("\\", "/") for s in toc.splitlines() if s.strip() and not s.startswith("#")]
+        if not set(listed) <= files or len(listed) != len(set(listed)):
+            raise ValueError(f"Invalid, missing or duplicated TOC path in {name}")
+    notes = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split("\n# ", 1)[0]
+    if not notes.startswith("# " + version + " - ") or not notes.partition("\n")[2].strip():
+        raise ValueError("Missing FS2 release notes")
+    return version, notes
 
 
-def build(root):
-    version, body = metadata(root)
-    subprocess.run([sys.executable, str(root / 'work/package_release.py')], cwd=root, check=True)
-    archive = root / 'dist' / f'ForeverSuite-{version}-forever.zip'
-    checksum = archive.with_suffix('.sha256')
-    with zipfile.ZipFile(archive) as z:
-        if z.testzip() is not None:
-            raise ValueError('The built ZIP failed its CRC check.')
-        names = set(z.namelist())
-        if not (COMPANION_FILES | {'ForeverSuite/ForeverSuite.toc'}) <= names:
-            raise ValueError('The ZIP must include ForeverSuite and both on-demand catalogs.')
+def package(shard=None):
+    version, notes = metadata()
+    checks = ("check_beta", "check_center", "check_eclipse", "check_hud")
+    if shard:
+        checks = checks[:3] if shard == "A" else checks[3:]
+    for script in ("build", *checks):
+        subprocess.run([sys.executable, "-B", "-u", str(HERE / (script + ".py"))], cwd=HERE, check=True)
+    if shard:
+        return  # Only a complete run may produce a release artifact.
+    with zipfile.ZipFile(build.ARCHIVE) as z:
+        names = z.namelist()
+        packs = {"ForeverSuiteBeta" + suffix for suffix in build.PACKS}
+        if z.testzip() or len(set(names)) != len(names) or {s.split("/")[0] for s in names} != packs:
+            raise ValueError("Corrupt ZIP or incorrect FS2 pack roots")
+        allowed = set()
+        for pack in packs:
+            name = f"{pack}/{pack}.toc"
+            toc = z.read(name).decode()
+            if re.findall(r"^## Version: (.+)$", toc, re.M) != [version]:
+                raise ValueError(name)
+            allowed.add(name)
+            allowed.update(pack + "/" + s.strip().replace("\\","/") for s in toc.splitlines()
+                           if s.strip() and not s.startswith("#"))
+        if allowed != {s for s in names if s.lower().endswith((".toc", ".lua"))}:
+            raise ValueError("Unexpected code in ZIP")
         for name in names:
-            if name in COMPANION_FILES:
-                continue
-            parts = PurePosixPath(name).parts
-            if name in INTERNAL_FILES:
-                raise ValueError('Internal file included in release: ' + name)
-            if parts[0] != 'ForeverSuite' or '..' in parts or any(p in {'work', '.git', '.github', 'dist', 'docs', '.previews'} for p in parts):
-                raise ValueError('Unexpected release file: ' + name)
+            parts = name.split("/")
+            if any(s in ("", ".", "..", "Legacy", "work", "Backup") for s in parts) or "\\" in name:
+                raise ValueError(name)
+            if name not in allowed and parts[1:] not in (["LICENSE"], ["COPYRIGHT.txt"], ["DATA_SOURCES.md"]):
+                if parts[1] not in ("Assets", "Fonts") or Path(name).suffix.lower() not in {".png", ".ttf", ".txt", ".tga", ".blp"}:
+                    raise ValueError(name)
+
+    out = ROOT / "dist" / ("fs2-" + version)
+    out.mkdir(parents=True, exist_ok=True)
+    archive = out / f"ForeverSuite-{version}-forever.zip"
+    shutil.copyfile(build.ARCHIVE, archive)
+    if archive.read_bytes() != build.ARCHIVE.read_bytes():
+        raise ValueError("Release ZIP differs from tested ZIP")
+    checksum = archive.with_suffix(".sha256")
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    if checksum.read_text(encoding='utf-8').split()[0] != digest:
-        raise ValueError('Release checksum mismatch.')
-    notes = archive.parent / f'ForeverSuite-{version}-release-notes.md'
-    notes.write_text(f'## ForeverSuite {version}\n\n{body}\n\nDownload: `{archive.name}`.\n', encoding='utf-8')
-    info = dict(version=version, tag='v'+version, zip=archive.relative_to(root).as_posix(),
-                checksum=checksum.relative_to(root).as_posix(), notes=notes.relative_to(root).as_posix())
-    (archive.parent / 'release-info.json').write_text(json.dumps(info, indent=2)+'\n', encoding='utf-8')
-    if os.environ.get('GITHUB_OUTPUT'):
-        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+    checksum.write_text(f"{digest}  {archive.name}\n", encoding="utf-8")
+    body = out / f"ForeverSuite-{version}-release-notes.md"
+    body.write_text(notes, encoding="utf-8")
+    info = dict(version=version, tag="v"+version, prerelease="true")
+    for key, path in dict(zip=archive, checksum=checksum, notes=body).items():
+        info[key] = path.relative_to(ROOT).as_posix()
+    (out / "release-info.json").write_text(json.dumps(info, indent=2)+"\n", encoding="utf-8")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
             for key, value in info.items():
-                output.write(f'{key}={value}\n')
-    print('Validated release:', version, '(not published)')
-    return info
+                stream.write(f"{key}={value}\n")
+    print("Verified", archive, len(names), digest)
 
 
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check', action='store_true', help='Only validate source metadata.')
-    args = parser.parse_args()
-    source = Path(__file__).resolve().parent.parent
-    if args.check:
-        print('Validated source version:', metadata(source)[0])
-        notes = (source / 'Modules/TalentAdvisor/DATA_SOURCES.md').read_text(encoding='utf-8')
-        match = re.search(r'Checked on \*\*(\d{4}-\d{2}-\d{2})\*\*', notes)
-        if match:
-            import datetime
-            age = (datetime.date.today() - datetime.date.fromisoformat(match.group(1))).days
-            if age > 60:
-                print(f'WARNING: talent data was last checked {age} days ago. Run work/update_data.py.')
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--check"]:
+        print("FS2 release metadata:", metadata()[0])
+    elif len(sys.argv) == 3 and sys.argv[1] == "--shard" and sys.argv[2] in ("A", "B"):
+        package(sys.argv[2])
+    elif not sys.argv[1:]:
+        package()
     else:
-        build(source)
+        raise SystemExit("Usage: build_github_release.py [--check | --shard A|B]")
