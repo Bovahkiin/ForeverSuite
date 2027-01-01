@@ -9,6 +9,7 @@ ForeverSuite 2.0.2 for WoW Forever makes it easier to plan upgrades and switch r
 - Profession plans show how many materials count from other characters on your realm and how old the records are. Check the tooltip before transferring items.
 - Alt Tracker shows confirmed daily and weekly quest turn-ins for the current reset. Missing records stay marked as unknown.
 - Use **Join Discord** at the bottom of the Control Center to copy the community invite.
+- The setup, beginner, About and away screens now use the current ForeverSuite logo.
 
 Update all four addon folders together. Open the Control Center with `/fs`. Your profiles and character progress continue to use the same saved data.
 

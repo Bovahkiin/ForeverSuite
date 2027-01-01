@@ -1,5 +1,7 @@
 # ForeverSuite 2.0
 
+![ForeverSuite with the Celestial Titan theme](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.github/social-preview.jpg)
+
 ForeverSuite 2.0 (FS2) brings profiles, interface layouts and gameplay tools together in WoW Forever. Open the Control Center with `/fs` or the minimap button.
 
 - [Latest GitHub release](https://github.com/Bovahkiin/ForeverSuite/releases/latest) · [CurseForge](https://www.curseforge.com/wow/addons/foreversuite-by-deluxiz) · [WowUp](https://wowup.io/addons/2797977)
@@ -7,6 +9,14 @@ ForeverSuite 2.0 (FS2) brings profiles, interface layouts and gameplay tools tog
 - [Player manual](work/Overhaul/README.md) · [Leveling, daily and weekly quests, and reputation](work/Overhaul/GUIDE.md) · [Game windows](work/Overhaul/GAME_WINDOWS.md)
 - [Addon source and all three data packs](work/Overhaul/Interface/AddOns)
 - [Version 1.0.30 archive](https://github.com/Bovahkiin/ForeverSuite/tree/v1.0.30)
+
+## In-game screenshots
+
+![Control Center in WoW Forever](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/01-control-center.png)
+
+[Character information](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/02-character.png) · [Talents and Talent Advisor](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/03-talents.png) · [Action bars](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/04-action-bars.png) · [Navigation](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/05-navigation.png) · [Inventory](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/06-inventory.png) · [Tool library](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/07-tool-library.png) · [Modules](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/08-modules.png) · [Themes](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/09-themes.png) · [Theme Editor](https://raw.githubusercontent.com/Bovahkiin/ForeverSuite/main/.previews/10-theme-editor.png)
+
+The navigation preview combines three crops of one screenshot. Names, chat and personal details are hidden.
 
 ## Build and test
 
