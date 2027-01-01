@@ -112,7 +112,11 @@ function A:Report(w)
     if not name then return {},labels,"Enter a raid or dungeon for an overview. On entry sends one line to your own chat." end
     local items,pending,more,reason=nil,{}
     if FS:IsModuleEnabled("GearAdvisor") then
-        items,pending,more,reason=G:InstanceUpgrades(name)
+        local requests
+        items,requests,more,reason=G:InstanceUpgrades(name)
+        -- The planner owns its pending set across scans. The instance
+        -- summary adds independent wishlist requests, including off-level IDs.
+        for id in pairs(requests) do pending[id]=true end
         if more and w.window and w.window:IsShown() then G:QueuePlannerRefresh(w) end
     end
     w.plannerPending=pending

@@ -1,7 +1,7 @@
 local _,FS=...
 local T=FS.Tools
 local G=T:Module('GearAdvisor','gearAdvisor',FS.L.M_GEARADVISOR_GEAR_ADVISOR,FS.L.M_GEARADVISOR_COMPARE_STAT_SCORES_AND_CHECK_YOUR,
-    {preset='Auto',role='Class default',view='Upgrades',tooltips=true,ratingChanges=false,minimum=1,showAll=false,weights={},talentBuild=false}, {'BAG_UPDATE_DELAYED','PLAYER_EQUIPMENT_CHANGED','GET_ITEM_INFO_RECEIVED','PLAYER_LEVEL_UP','ADDON_LOADED'})
+    {preset='Auto',role='Class default',view='Upgrades',tooltips=true,ratingChanges=false,minimum=1,showAll=false,weights={},talentBuild=false}, {'BAG_UPDATE_DELAYED','PLAYER_EQUIPMENT_CHANGED','GET_ITEM_INFO_RECEIVED','ITEM_DATA_LOAD_RESULT','PLAYER_LEVEL_UP','ADDON_LOADED'})
 G.options={{key='preset',label=FS.L.M_GEARADVISOR_STAT_SCALE,values={'Auto','Strength','Agility','Caster','Healer','Tank','Custom'}},
     {key='role',label=FS.L.M_GEARADVISOR_MY_BUILD,values={'Class default','Physical damage','Spell damage','Healer','Tank'}},
     {key='view',label=FS.L.M_GEARADVISOR_VIEW_2,values={'Upgrades','Class guide','Weights','Gear check'}},{key='tooltips',label=FS.L.M_GEARADVISOR_SHOW_SCORES_ON_ITEM_TOOLTIPS},
@@ -128,8 +128,34 @@ function G:SettingsChanged()
     local w=FS.modules.Workbench
     if w and w.window and w.window:IsShown() and FS:IsModuleEnabled(w.name) and planning(w) then w:Refresh() end
 end
+-- The window and background instance checks own separate item caches. Keep
+-- their cursors private and let closing the window release the entire index.
+local plannerStates=setmetatable({},{__mode='k'})
+local function sameInputs(a,b)
+    if not a or #a~=#b then return false end
+    for i=1,#a do if a[i]~=b[i] then return false end end
+    return true
+end
+local function plannerWeights(advisor,previous)
+    local current=advisor:Weights()
+    -- Custom weights may change in place. Compare values before reusing scores.
+    if previous then
+        local same=true
+        for _,stat in ipairs(advisor.stats) do
+            if previous[stat[1]]~=current[stat[1]] then same=false; break end
+        end
+        if same then return previous end
+    end
+    local copy={}
+    for _,stat in ipairs(advisor.stats) do copy[stat[1]]=current[stat[1]] end
+    return copy
+end
+
 function G:PlannerRows(targetLevel,query,instanceFilter,scan)
-    local candidates,pending,details={},{},{}
+    local cache=scan or self.plannerItemCache or {}
+    if not scan then self.plannerItemCache=cache end
+    local state=plannerStates[cache]
+    local candidates,details,inputs={},{},{}
     local equipped={}
     for slot=1,18 do
         local id=T:Call(GetInventoryItemID,'player',slot)
@@ -143,6 +169,9 @@ function G:PlannerRows(targetLevel,query,instanceFilter,scan)
         if instanceFilter and T:Text(instance):lower()~=instanceFilter then return end
         if not T:Number(id) or id<1 or id>100000000 or id%1~=0 or T:Text(instance)=='' then return end
         boss=T:Text(boss)
+        if not kind then
+            inputs[#inputs+1],inputs[#inputs+2],inputs[#inputs+3]=id,instance,boss
+        end
         local candidate=details[id]
         if not candidate then
             candidate={sources={},seen={}}
@@ -165,13 +194,28 @@ function G:PlannerRows(targetLevel,query,instanceFilter,scan)
     for _,goal in pairs(extras.wishlist) do
         if not instanceFilter or not goal.acquired then add(goal.item,goal.instance,goal.boss) end
     end
+    inputs[#inputs+1]=false
     for id in pairs(equipped) do
+        inputs[#inputs+1]=id
         if not instanceFilter then candidates[id]=true end
     end
     local catalog=self:LoadGearCatalog()
     local _,_,classID=T:Call(UnitClass,'player')
     local classBit=T:Number(classID) and classID>=1 and classID<=32 and 2^(classID-1)
-    if catalog then
+    local weights=plannerWeights(self,state and state.weights)
+    if state and state.catalog==catalog and state.level==targetLevel and state.classBit==classBit
+        and state.instance==instanceFilter and state.profile==FS.db and sameInputs(state.inputs,inputs)
+        and (not catalog or (state.items==catalog.items and state.sources==catalog.sources and state.build==catalog.build)) then
+        candidates,eligible=state.candidates,state.eligible
+    else
+        state={catalog=catalog,level=targetLevel,classBit=classBit,instance=instanceFilter,
+            profile=FS.db,inputs=inputs,candidates=candidates}
+        plannerStates[cache]=state
+        if catalog then
+            state.items,state.sources,state.build=catalog.items,catalog.sources,catalog.build
+        end
+    end
+    if catalog and not state.indexed then
         if instanceFilter then
             -- Many drops share a boss. Match each source just once per scan.
             eligible={}
@@ -195,6 +239,7 @@ function G:PlannerRows(targetLevel,query,instanceFilter,scan)
                 candidates[id]=nil
             end
         end
+        state.indexed,state.eligible=true,eligible
     end
     -- Keep catalog references intact during incremental loading. Expand source
     -- labels only for a source search or for the six visible rows per slot.
@@ -214,39 +259,21 @@ function G:PlannerRows(targetLevel,query,instanceFilter,scan)
         end
         return detail and detail.sources or {}
     end
-    local slots={}
-    local weights=self:Weights()
-    local remaining,more=FS.Performance.reduced and 12 or scan and 32 or 72,false
-    local cache=scan or self.plannerItemCache or {}
-    if not scan then
-        self.plannerItemCache=cache
-        self.plannerPass=(self.plannerPass or 0)+1
-    end
     query=(query or ''):lower()
-    for id,entry in pairs(candidates) do
-        local record
-        if entry~=true or scan then
-            record=cache[id]
-            if record and record.failedPass and not scan then
-                -- A late success should repaint only if this item still passes the current filters.
-                record.failedPass=self.plannerPass
-            elseif not record then
-                if remaining>0 then
-                    remaining=remaining-1
-                    local item,loading=self:Item(id)
-                    record={item=item,loading=loading}
-                    cache[id]=record
-                else
-                    more=true
-                end
-            end
-        else
-            local item,loading=self:Item(id)
-            record={item=item,loading=loading}
-        end
-        local item,loading=record and record.item,record and record.loading
+    local rerank=state.query~=query or state.weights~=weights
+    if rerank then
+        state.query,state.weights=query,weights
+        state.slots,state.pending,state.replies={},{},{}
+        state.queue,state.cursor,state.total,state.waiting={},1,0,0
+        if not scan then self.plannerPass=(self.plannerPass or 0)+1 end
+    end
+    local slots,pending=state.slots,state.pending
+    local function rankItem(id,record)
+        if record.failedPass and not scan then record.failedPass=self.plannerPass end
+        local item,loading=record.item,record.loading
         if loading then
             pending[id]=true
+            state.waiting=state.waiting+1
         elseif item and T:Number(item.required) and item.required>=0 and item.required<=targetLevel then
             if record.weights~=weights then
                 record.score=self:Score(item.link,weights)
@@ -281,11 +308,56 @@ function G:PlannerRows(targetLevel,query,instanceFilter,scan)
             end
         end
     end
+    local queue=state.queue
+    if rerank then
+        -- Search and scale changes reuse the filtered IDs and already loaded items.
+        local priority=0
+        for id in pairs(candidates) do
+            state.total=state.total+1
+            if cache[id] then
+                rankItem(id,cache[id])
+            else
+                queue[#queue+1]=id
+                -- Keep equipped items and local goals ahead of catalog-only drops.
+                if equipped[id] or details[id] then
+                    priority=priority+1
+                    queue[priority],queue[#queue]=id,queue[priority]
+                end
+            end
+        end
+    elseif scan then
+        -- Background entry jobs explicitly clear pending records before retrying.
+        for id in pairs(pending) do if not cache[id] then state.replies[id]=true end end
+    end
+    local remaining=FS.Performance.reduced and 12 or scan and 32 or 72
+    local function process(id)
+        if not cache[id] then
+            local item,loading=self:Item(id)
+            cache[id]={item=item,loading=loading}
+            remaining=remaining-1
+        end
+        rankItem(id,cache[id])
+    end
+    -- Only previously unranked requests can be retried. A late success never
+    -- inserts a duplicate, and shares the item-read budget with the main queue.
+    for id in pairs(state.replies) do
+        if remaining<=0 then break end
+        state.replies[id]=nil
+        if pending[id] then pending[id]=nil; state.waiting=state.waiting-1 end
+        process(id)
+    end
+    while remaining>0 and state.cursor<=#queue do
+        process(queue[state.cursor])
+        state.cursor=state.cursor+1
+    end
+    local more=state.cursor<=#queue or next(state.replies)~=nil
     local rows={}
     for slot=1,18 do
         local items=slots[slot]
         if items then
-            for rank,row in ipairs(items) do
+            for rank,best in ipairs(items) do
+                -- Instance views annotate rows; never expose the persistent top six.
+                local row={slot=slot,slotName=best.slotName,id=best.id,item=best.item,score=best.score}
                 row.sources=sourcesFor(row.id)
                 row.name,row.link,row.required=row.item.name,row.item.link,row.item.required
                 row.equipped=equipped[row.id]
@@ -301,7 +373,9 @@ function G:PlannerRows(targetLevel,query,instanceFilter,scan)
             end
         end
     end
-    return rows,pending,catalog and catalog.build,more
+    local progress={scanned=state.total-(#queue-state.cursor+1),total=state.total,waiting=state.waiting}
+    if state.cursor>#queue and #queue>0 then state.queue,state.cursor={},1 end
+    return rows,pending,catalog and catalog.build,more,progress
 end
 function G:Compare(link,withRatings)
     if type(GetInventoryItemLink)~='function' then return end
@@ -512,7 +586,9 @@ function G:WantsEvent(event,shown)
     if event=='ADDON_LOADED' then return self:Data().tooltips end
     if event=='BAG_UPDATE_DELAYED' then return shown end
     local w=FS.modules.Workbench
-    return shown or (w and w.window and w.window:IsShown())
+    local workbenchShown=w and w.window and w.window:IsShown()
+    if event=='ITEM_DATA_LOAD_RESULT' then return workbenchShown end
+    return shown or workbenchShown
 end
 function G:Event(event,id,success)
     if self:Data().view=='Gear check' and self.window and self.window:IsShown() then
@@ -531,21 +607,30 @@ function G:Event(event,id,success)
     if not w or not w.window or not w.window:IsShown() or not planning(w) then return end
     if event=='PLAYER_REGEN_ENABLED' or event=='PLAYER_LEVEL_UP' or event=='PLAYER_EQUIPMENT_CHANGED' then
         self:QueuePlannerRefresh(w)
-    elseif event=='GET_ITEM_INFO_RECEIVED' and T:Number(id) and FS.HUD:Safe(success) then
+    elseif (event=='GET_ITEM_INFO_RECEIVED' or event=='ITEM_DATA_LOAD_RESULT') and T:Number(id) and FS.HUD:Safe(success) then
         local cache=self.plannerItemCache
         local record=cache and cache[id]
         local visible=w.plannerPending and w.plannerPending[id]
         -- An earlier level or instance may have requested the item. Invalidate it
         -- even when it is no longer visible, but leave the next lookup to the planner.
         if success==true then
-            if record and (record.loading or record.failedPass) then
-                visible=visible or record.failedPass==self.plannerPass
-                cache[id]=nil
+            -- Smart Farming, BiS and instance wishlists can request a name
+            -- without ranking the item. Share the timer, never enqueue a rank.
+            if not record then
+                if visible then self:QueuePlannerRefresh(w) end
+                return
             end
-        elseif record and record.loading then
+            if not (record.loading or record.failedPass) then return end
+            visible=visible or record.failedPass==self.plannerPass
+            cache[id]=nil
+        elseif success==false and record and record.loading then
             cache[id]={failedPass=visible and self.plannerPass or 0}
         else return end
-        if visible then self:QueuePlannerRefresh(w) end
+        if visible then
+            local state=plannerStates[cache]
+            if state and state.candidates[id] then state.replies[id]=true end
+            self:QueuePlannerRefresh(w)
+        end
     end
 end
 function G:OnSelect(row)

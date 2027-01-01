@@ -1006,16 +1006,29 @@ function E:RecordCharacter()
     local partial=#recorded<5 and " Previous records were kept for unreadable sections." or ""
     return true,"Updated "..table.concat(recorded,", ").."."..partial
 end
-function E:ObservedStock(id,sameRealmOnly)
+-- Optional detail is supplied only by the planner. Plain aggregate queries
+-- require no temporary tables or clock reads.
+function E:ObservedStock(id,sameRealmOnly,detail)
     local total=0
     local current=self:CharacterKey()
     if not current then return total end
     local realm=current:match("^[^-]+%-(.+)$")
     for key,record in pairs(self:StockRecords()) do
-        if type(key)=="string" and key~=current and (not sameRealmOnly or (realm and key:match("^[^-]+%-(.+)$")==realm))
-            and type(record)=="table" and type(record.bags)=="table" and type(record.bags.counts)=="table" then
-            local count=record.bags.counts[id]
-            if FS.Tools:Number(count) and count>0 then total=total+count end
+        local bags=type(record)=="table" and record.bags
+        if type(key)=="string" and key~=current and type(bags)=="table" and type(bags.counts)=="table" then
+            local n=bags.counts[id]
+            if FS.Tools:Number(n) and n>0 and n%1==0 then
+                local same=realm and key:match("^[^-]+%-(.+)$")==realm
+                if same or not sameRealmOnly then total=total+n end
+                if detail then
+                    local group=same and "same" or "other"
+                    local date=same and "sameTime" or "otherTime"
+                    -- An undated record must never inherit the newest login time.
+                    local stamp=detail.now and FS.Tools:Number(bags.time) and bags.time>0 and bags.time<=detail.now and bags.time or 0
+                    detail[group]=detail[group]+n
+                    detail[date]=math.min(detail[date] or stamp,stamp)
+                end
+            end
         end
     end
     return total

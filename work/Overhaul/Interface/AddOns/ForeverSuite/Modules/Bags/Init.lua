@@ -61,13 +61,19 @@ function B:NormalizeSettings()
         if not FS.modules.Vendor:ValidNumber(db[key], -10000, 10000) then db[key] = 0 end
     end
 end
-function B:SyncCooldowns(shown)
+-- These events only expire the visible snapshot. The ordinary delayed bag
+-- update or Vendor refresh still coalesces the actual inventory scan.
+local displayChanges={BAG_UPDATE=true,ITEM_LOCK_CHANGED=true,GET_ITEM_INFO_RECEIVED=true,ITEM_DATA_LOAD_RESULT=true,
+    EQUIPMENT_SETS_CHANGED=true,QUEST_LOG_UPDATE=true}
+function B:SyncWindowEvents(shown)
     if not self.events then return end
     local watch=shown and self.active
+    for event in pairs(displayChanges) do FS:SetClientEventEnabled(self.events,event,watch) end
     FS:SetClientEventEnabled(self.events,"BAG_UPDATE_COOLDOWN",watch)
     FS:SetClientEventEnabled(self.events,"SPELL_UPDATE_COOLDOWN",watch)
 end
 function B:SettingsChanged()
+    if self.view then self.view.display=nil end
     if not self.events then return end
     local active=FS:IsModuleEnabled("Bags")
     if not active or not self.window or not self.window:IsShown() then self:NormalizeSettings() end
@@ -84,7 +90,7 @@ function B:SettingsChanged()
     if changed then
         self.active=active
         FS:SetClientEventEnabled(self.events,"BAG_UPDATE_DELAYED",active)
-        self:SyncCooldowns(self.window and self.window:IsShown())
+        self:SyncWindowEvents(self.window and self.window:IsShown())
     end
     FS:SetClientEventEnabled(self.events,"ADDON_LOADED",active and FS.db.bags.replaceNative)
     if not active then
@@ -100,7 +106,16 @@ end
 function B:Initialize()
     local frame = CreateFrame("Frame")
     self.events = frame
-    frame:SetScript("OnEvent", function(_, event)
+    frame:SetScript("OnEvent", function(_, event, id)
+        if displayChanges[event] then
+            local view=self.view
+            local itemReply=event=="GET_ITEM_INFO_RECEIVED" or event=="ITEM_DATA_LOAD_RESULT"
+            if view and view.display and (not itemReply
+                or (FS.modules.Vendor:ValidNumber(id,1,100000000) and view.plan.totals[id])) then
+                view.display=nil
+            end
+            return
+        end
         if event=="PLAYER_REGEN_ENABLED" and self.pendingSettings then self:SettingsChanged(); return end
         if not FS:IsModuleEnabled("Bags") then return end
         if event=="ADDON_LOADED" then self:InstallNativeHooks(); return end
@@ -110,6 +125,7 @@ function B:Initialize()
         end
         if event == "PLAYER_REGEN_ENABLED" then self:InstallNativeHooks() end
         if event == "BAG_UPDATE_DELAYED" then
+            if self.view then self.view.display=nil end
             FS.InventoryReview:Invalidate()
             self:ScanNewItems()
             if self.window and self.window:IsShown() then self:Refresh() end

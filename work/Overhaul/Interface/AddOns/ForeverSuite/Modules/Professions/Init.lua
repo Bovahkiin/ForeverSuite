@@ -101,6 +101,7 @@ function P:Build()
         self.rows[#self.rows+1]=row
     end
     if self.materials then
+        self:SyncPlanOptions()
         for _,row in ipairs(self.expanded and self.expanded.rows or self.materials) do
             local owned=T:Number(row.owned) and row.owned or 0
             if not db.missingOnly or owned<(row.required or 0) then
@@ -173,7 +174,46 @@ end
 local function ownedItem(id,bank)
     return T:Call(C_Item and C_Item.GetItemCount,id,bank) or T:Call(GetItemCount,id,bank)
 end
-function P:ExpandPlan(root,materials)
+-- One snapshot per distinct ingredient, shared by repeated slots and nested recipes.
+local function inventory(self)
+    local data=FS.modules.AuctionHouse:Data()
+    local now=T:Call(time)
+    return {bank=data.countBank,alts=self:Data().countAltStock,items={},now=T:Number(now) and now or nil}
+end
+local function ingredient(plan,id)
+    if not plan.items[id] then
+        local item={same=0,other=0,now=plan.now}
+        FS.Extensions:ObservedStock(id,false,item)
+        local n=ownedItem(id,plan.bank)
+        if T:Number(n) and n>=0 and n%1==0 then item.owned=n end
+        item.allowed=plan.alts and item.owned and item.same or 0
+        plan.items[id]=item
+    end
+    return plan.items[id]
+end
+local function age(stamp,now)
+    if not T:Number(now) or not stamp or stamp<=0 or now<stamp then return "age unknown" end
+    local seconds=now-stamp
+    if seconds<60 then return "just now" end
+    if seconds<3600 then return math.floor(seconds/60).."m ago" end
+    if seconds<86400 then return math.floor(seconds/3600).."h ago" end
+    return math.floor(seconds/86400).."d ago"
+end
+local function showStock(row,item,credit)
+    if not item or item.same+item.other==0 then return end
+    row.altCredit=credit
+    row.text=row.text.." | Alts: "..credit.." counted"
+    local lines={"Shopping credit from alt bags: "..credit}
+    if item.same>0 then
+        lines[#lines+1]="This realm: "..item.same.." (oldest record: "..age(item.sameTime,item.now)..")"
+    end
+    if item.other>0 then
+        lines[#lines+1]="Other realms: "..item.other.." (excluded, oldest record: "..age(item.otherTime,item.now)..")"
+    end
+    if credit>0 then lines[#lines+1]="Verify the recorded stock and transfer it before crafting." end
+    row.detailLine=table.concat(lines,"\n")
+end
+function P:ExpandPlan(root,materials,plan)
     local api=C_TradeSkillUI
     local enumerate=api and (api.GetAllRecipeIDs or api.GetFilteredRecipeIDs)
     if not root.modern or not enumerate or not api.GetRecipeSchematic then return end
@@ -200,21 +240,21 @@ function P:ExpandPlan(root,materials)
             end
         end
     end
-    local db=FS.modules.AuctionHouse:Data()
-    local result={rows={},goals={},missing={},skipped=false}
-    local stock,owned,active={},{},{}
+    plan=plan or inventory(self)
+    local result={rows={},goals={},missing={},credits={},skipped=false}
+    local stock,active={},{}
     local steps=0
     local function requireItem(id,count,depth)
         steps=steps+1
         if steps>500 or count>100000 or depth>16 then return false end
-        if stock[id]==nil then
-            local amount=ownedItem(id,db.countBank)
-            if not T:Number(amount) or amount<0 then return false end
-            owned[id]=amount
-            stock[id]=amount+(self:Data().countAltStock and FS.Extensions:ObservedStock(id,true) or 0)
-        end
+        local item=ingredient(plan,id)
+        if not item.owned then return false end
+        if stock[id]==nil then stock[id]=item.owned+item.allowed end
         local used=math.min(stock[id],count)
         stock[id]=stock[id]-used; count=count-used
+        -- Spend personal stock first. Crafted surplus never restores a spent alt credit.
+        local credit=item.allowed-stock[id]
+        if credit>(result.credits[id] or 0) then result.credits[id]=credit end
         if count==0 then return true end
         local recipe=recipes[id]
         if active[id] then return false end
@@ -240,16 +280,24 @@ function P:ExpandPlan(root,materials)
         elseif whole(row.required) and not requireItem(row.id,row.required,0) then return end
     end
     local ids={}
-    for id in pairs(result.missing) do ids[#ids+1]=id end
+    for id in pairs(stock) do
+        if result.missing[id] or result.credits[id] then ids[#ids+1]=id end
+    end
     table.sort(ids)
     for _,id in ipairs(ids) do
-        local count=result.missing[id]
-        local goal=owned[id]+count
-        if goal>100000 then return end
+        local count,credit=result.missing[id],result.credits[id] or 0
+        local item=plan.items[id]
+        if count then
+            local goal=item.owned+count
+            if goal>100000 then return end
+            result.goals[id]=goal
+        end
         local name,link=T:Call(C_Item and C_Item.GetItemInfo,id)
-        result.goals[id]=goal
-        result.rows[#result.rows+1]={material=true,link=link,required=count,owned=0,
-            text=FS.L.M_PROFESSIONS_STILL_NEED..count.." x "..(T:Text(name)~="" and name or (FS.L.M_PROFESSIONS_ITEM..id))}
+        local action=count and FS.L.M_PROFESSIONS_STILL_NEED or "Transfer from alts: "
+        local row={material=true,link=link,id=id,required=count or credit,owned=0,
+            text=action..(count or credit).." x "..(T:Text(name)~="" and name or (FS.L.M_PROFESSIONS_ITEM..id))}
+        showStock(row,item,credit)
+        result.rows[#result.rows+1]=row
     end
     if #result.rows==0 then
         result.rows[1]={material=true,required=1,owned=0,text=FS.L.M_PROFESSIONS_ALL_REQUIRED_MATERIALS_ARE_AVAILABLE}
@@ -269,14 +317,27 @@ function P:OnSelect(row,quantity,deferRefresh)
     end
     self.planRecipe=row
     self.quantity=quantity or 1
-    local rows={}
+    local rows,plan={},inventory(self)
     local function add(name,link,id,required,owned,choice,optional)
         local need=(T:Number(required) and required or 0)*self.quantity
-        local observed=id and FS.Extensions:ObservedStock(id) or 0
-        rows[#rows+1]={material=true,link=link,id=id,required=need,owned=owned,choice=choice,optional=optional,
+        local item=whole(id) and ingredient(plan,id)
+        local credit=0
+        if item and item.owned then
+            owned=item.owned
+            if not choice and not optional then
+                -- Allocate each bag unit to just one required slot.
+                local before=item.required or 0
+                item.required=before+need
+                credit=math.min(item.allowed,math.max(0,item.required-owned))
+                    -math.min(item.allowed,math.max(0,before-owned))
+                owned=math.max(0,owned-before)
+            end
+        end
+        local material={material=true,link=link,id=id,required=need,owned=owned,choice=choice,optional=optional,
             text=(optional and FS.L.M_PROFESSIONS_OPTIONAL or choice and FS.L.M_PROFESSIONS_CHOOSE_ONE or "")..name..FS.L.M_PROFESSIONS_NEED..need..
-                (T:Number(owned) and FS.L.M_PROFESSIONS_HAVE..owned or FS.L.M_PROFESSIONS_STOCK_UNKNOWN)..
-                (observed>0 and FS.L.M_PROFESSIONS_ALTS_LAST_SEEN..observed or "")}
+                (T:Number(owned) and FS.L.M_PROFESSIONS_HAVE..owned or FS.L.M_PROFESSIONS_STOCK_UNKNOWN)}
+        showStock(material,item,credit)
+        rows[#rows+1]=material
     end
     if row.modern then
         local schema=T:Call(C_TradeSkillUI and C_TradeSkillUI.GetRecipeSchematic,row.id,false)
@@ -294,7 +355,7 @@ function P:OnSelect(row,quantity,deferRefresh)
                         local name,link
                         if id then name,link=T:Call(itemInfo,id) end
                         add(name or (id and FS.L.M_PROFESSIONS_ITEM..id or FS.L.M_PROFESSIONS_UNKNOWN_REAGENT),
-                            link,id,slot.quantityRequired,id and ownedItem(id,true),
+                            link,id,slot.quantityRequired,nil,
                             not selected and #slot.reagents>1,not selected and optional)
                         if selected then break end
                     end
@@ -318,7 +379,9 @@ function P:OnSelect(row,quantity,deferRefresh)
         end
     end
     self.materials=rows
-    self.expanded=self:Data().expandSubrecipes and self:ExpandPlan(row,rows) or nil
+    plan.expand=self:Data().expandSubrecipes
+    self.stockPlan=plan
+    self.expanded=plan.expand and self:ExpandPlan(row,rows,plan) or nil
     self.page=1
     if not deferRefresh then self:Refresh() end
 end
@@ -327,11 +390,36 @@ function P:ClearPlan(returnToResults)
     local search=self.recipeSearch
     self.materials=nil; self.expanded=nil; self.planRecipe=nil; self.quantity=nil; self.selected=nil; self.page=1
     self.recipeSearch=nil
+    self.stockPlan=nil
     if self.window and returnToResults and search then self.window.search:SetText(search) end
+end
+function P:SyncPlanOptions(checkStock)
+    if not self.planRecipe then return end
+    local plan,data=self.stockPlan,self:Data()
+    local changed=not plan or plan.alts~=data.countAltStock or plan.expand~=data.expandSubrecipes
+        or plan.bank~=FS.modules.AuctionHouse:Data().countBank
+    -- A shopping click may precede BAG_UPDATE_DELAYED, or follow removal of an alt.
+    -- Only revisit the learned recipe tree if the inputs really changed.
+    if checkStock and not changed then
+        local fresh=inventory(self)
+        for id,old in pairs(plan.items) do
+            local item=ingredient(fresh,id)
+            if item.owned~=old.owned or item.same~=old.same or item.other~=old.other
+                or item.sameTime~=old.sameTime or item.otherTime~=old.otherTime then
+                changed=true
+                break
+            end
+        end
+    end
+    if changed then
+        self:OnSelect(self.planRecipe,self.quantity,true)
+        if checkStock then self:Build() end
+    end
 end
 function P:AddPlanToShopping(materials)
     if not materials and (not self.materials or not self.planRecipe) then self.status=FS.L.M_PROFESSIONS_SELECT_A_RECIPE_FIRST; return end
     local db=FS.modules.AuctionHouse:Data()
+    if not materials then self:SyncPlanOptions(true) end
     if not materials and self.expanded then
         local count=0
         for id,goal in pairs(self.expanded.goals) do
@@ -339,6 +427,7 @@ function P:AddPlanToShopping(materials)
             count=count+1
         end
         self.status=(FS.L.M_PROFESSIONS_SHOPPING_LIST_D_REAGENT_GOALS_COVERED):format(count)..
+            (next(self.expanded.credits) and FS.L.M_PROFESSIONS_INCLUDES_LAST_SEEN_ALT_BAGS_TRANSFER or "")..
             (self.expanded.skipped and FS.L.M_PROFESSIONS_SOME_REAGENTS_NEED_MANUAL_REVIEW or "")
         return
     end
@@ -347,17 +436,15 @@ function P:AddPlanToShopping(materials)
         if row.choice or row.optional or not row.id then skipped=true
         elseif row.required>0 then totals[row.id]=(totals[row.id] or 0)+row.required end
     end
-    local count,usedAltStock=0,false
+    local count,usedAltStock,plan=0,false,materials and inventory(self) or self.stockPlan
     for id,total in pairs(totals) do
-        local owned=ownedItem(id,db.countBank)
-        if not T:Number(owned) then skipped=true
+        local item=ingredient(plan,id)
+        local owned=item.owned
+        if not owned then skipped=true
         else
-            local goal=total
-            if self:Data().countAltStock and owned<total then
-                local credit=math.min(total-owned,FS.Extensions:ObservedStock(id,true))
-                goal=total-credit
-                usedAltStock=usedAltStock or credit>0
-            end
+            local credit=math.min(math.max(0,total-owned),item.allowed)
+            local goal=total-credit
+            usedAltStock=usedAltStock or credit>0
             if goal>100000 then skipped=true
             elseif owned<goal then
                 db.shopping[id]=math.max(db.shopping[id] or 0,goal)

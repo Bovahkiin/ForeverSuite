@@ -157,14 +157,14 @@ end
 -- Only a deliberate visit to Items can load the gear pack. Skip uncached
 -- names rather than scheduling an item download for every catalog entry.
 local function addCatalog(session)
-    if session.catalogChecked then return end
-    session.catalogChecked=true
+    if session.catalog then return end
     local cached=C_Item and C_Item.IsItemDataCachedByID
     if type(cached)~="function" then return end
     local catalog=FS.modules.GearAdvisor:LoadGearCatalog()
     if not catalog then return end
+    session.catalog=catalog
     for id in pairs(catalog.items) do
-        if not session.items[id] and T:Call(cached,id) then
+        if (not session.items[id] or session.items[id]=="") and T:Call(cached,id) then
             local name=itemName(id)
             if name~="" then session.items[id]=name end
         end
@@ -211,14 +211,32 @@ local function items(add,query,session,filter)
     local exact=query:match("^#?(%d+)$") or query:match("item:(%d+)")
     if exact then
         local id=tonumber(exact)
-        if id and id>0 and id<=100000000 then offer(id,itemName(id)) end
+        if id and id>0 and id<=100000000 then
+            local name=itemName(id)
+            if name=="" then session.waitingID=id end
+            offer(id,name)
+        end
         return
     end
     if #query==1 then return end
     if not session.items then session.items=itemIndex() end
     if filter=="Items" or FS.GearCatalog then addCatalog(session) end
+    -- Tokenize once per search, not once per known item. Cache lowercase
+    -- names only for this open window, and preserve the original labels.
+    local tokens={}
+    for word in query:gmatch("%S+") do tokens[#tokens+1]=word end
+    local lower=session.itemKeys or {}
+    session.itemKeys=lower
     for id,name in pairs(session.items) do
-        if name~="" and B:Matches(name,query) then offer(id,name) end
+        if name~="" then
+            local key=lower[id] or name:lower()
+            lower[id]=key
+            local matched=true
+            for i=1,#tokens do
+                if not key:find(tokens[i],1,true) then matched=false; break end
+            end
+            if matched then offer(id,name) end
+        end
     end
 end
 
@@ -239,6 +257,7 @@ function B:Find(query,filter,session)
     query=T:Text(query):lower():match("^%s*(.-)%s*$")
     filter=filter or "All"
     session=session or {}
+    session.waitingID=nil
     local results,seen={},{}
     local function wants(group) return filter=="All" or group==filter end
     local function add(group,name,detail,run,keywords,original,matched)
@@ -297,15 +316,88 @@ function B:Find(query,filter,session)
     return results
 end
 
+local function cancelSearch(f)
+    f.pendingSearch=nil
+    f.editDeadline=nil
+    FS:SetClientEventEnabled(f,"PLAYER_REGEN_ENABLED",false)
+end
+
+-- Keep one wake-up for a burst of edits or item arrivals. A direct search,
+-- category change or closed window invalidates the callback.
+local function queueSearch(f,edited)
+    if edited then
+        if not f.editDeadline then
+            for _,row in ipairs(f.rows) do row.action=nil; row:SetEnabled(false) end
+        end
+        f.editDeadline=GetTime()+.12
+    end
+    if f.pendingSearch then return end
+    local function refresh()
+        if f.pendingSearch~=refresh then return end
+        if not f:IsShown() or not FS.window or FS.window.embeddedPage~=f then return cancelSearch(f) end
+        local remaining=f.editDeadline and f.editDeadline-GetTime()
+        if remaining and remaining>.001 then return C_Timer.After(remaining,refresh) end
+        if InCombatLockdown() then
+            FS:SetClientEventEnabled(f,"PLAYER_REGEN_ENABLED",true)
+            return
+        end
+        local page=f.editDeadline and 1 or f.page
+        local offset=not f.editDeadline and FS.window.scrollOffset
+        cancelSearch(f)
+        if B:Search(f.search:GetText(),page,f.category) and offset and offset>0 then FS:ScrollConfig(offset) end
+    end
+    f.pendingSearch=refresh
+    C_Timer.After(edited and .12 or .08,refresh)
+end
+
+local function itemReady(f,event,id,success)
+    if event=="PLAYER_REGEN_ENABLED" then
+        if f.pendingSearch then f.pendingSearch() end
+        return
+    end
+    if not f:IsShown() or not T:Number(id) or not H:Safe(success) or success~=true then return end
+    local index=f.index
+    if not index then return end
+    local exact=index.waitingID==id
+    local old=index.items and index.items[id]
+    local missing=old=="" or (old==nil and index.catalog and index.catalog.items[id])
+    if not exact and not missing then return end
+    local name=itemName(id)
+    if name=="" then return end
+    if exact then index.waitingID=nil end
+    if index.items then
+        index.items[id]=name
+        if index.itemKeys then index.itemKeys[id]=nil end
+    end
+    if f.category~="Items" and f.category~="All" then return end
+    -- Gear Planner can emit many events. Keep the index current
+    -- without repainting the visible page for unrelated names.
+    local query=T:Text(f.search:GetText()):match("^%s*(.-)%s*$")
+    if exact or (query=="" and f.category=="Items") or (#query>1 and B:Matches(name,query)) then
+        queueSearch(f,false)
+    end
+end
+
+local function watchItems(f,active)
+    FS:SetClientEventEnabled(f,"ITEM_DATA_LOAD_RESULT",active)
+    FS:SetClientEventEnabled(f,"GET_ITEM_INFO_RECEIVED",active)
+end
+
 local function buildSearch(f)
     f.search=T:Edit(f,24,0,852)
     T:SearchField(f.search)
     f.search:SetMaxLetters(100)
-    f.search:SetScript("OnTextChanged",function(input,user)
-        if user then B:Search(input:GetText(),1,f.category) end
+    f.search:SetScript("OnTextChanged",function(_,user)
+        if user then queueSearch(f,true) end
     end)
+    f.search:SetScript("OnEnterPressed",function(input) B:Search(input:GetText(),1,f.category) end)
+    f:SetScript("OnEvent",itemReady)
     f.search:SetScript("OnEscapePressed",function(input) input:ClearFocus();FS:ClearEmbedded(true) end)
-    f:HookScript("OnHide",function() f.index=nil end)
+    f:HookScript("OnHide",function()
+        cancelSearch(f)
+        watchItems(f,false)
+        f.index=nil
+    end)
     f.filters={}
     for i,category in ipairs(categories) do
         f.filters[i]=H:Button(f,category,0,0,132,function() B:Search(f.search:GetText(),1,category) end)
@@ -331,6 +423,7 @@ function B:Search(query,page,category)
     FS:CreateConfigWindow()
     local f=self:Window("searchWindow","Global Search")
     if not f.search then buildSearch(f) end
+    cancelSearch(f)
     local raw=T:Text(query)
     query=raw:match("^%s*(.-)%s*$")
     f.category=category or "All"
@@ -355,6 +448,7 @@ function B:Search(query,page,category)
     local shown=self:Present(f,entries,status)
     if shown then
         f.index=index
+        watchItems(f,index.items~=nil or index.waitingID~=nil)
         if not category then f.search:SetFocus() end
     end
     return shown

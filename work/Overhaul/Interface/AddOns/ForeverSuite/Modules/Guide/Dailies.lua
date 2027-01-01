@@ -127,6 +127,7 @@ function G:DailyEvent(ctx,event,id)
         if h then
             local pickup=type(ctx.db.dailyPickups)=="table" and ctx.db.dailyPickups[id]
             h.done[id]=h.seen[id] or type(pickup)=="table" and T:Text(pickup.title) or T:Text(row and row.title)
+            if ctx.db==_G.ForeverSuiteGuideDB and h.reset~="unknown" then FS.Alts:RecordActivities() end
             if honor(id) then
                 ctx.db.honorStage=math.max(tonumber(ctx.db.honorStage) or 0,id-96911)
             end

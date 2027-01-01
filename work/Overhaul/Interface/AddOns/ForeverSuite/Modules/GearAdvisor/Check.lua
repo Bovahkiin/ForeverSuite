@@ -27,6 +27,7 @@ function G:RefreshOnTick()
     return self:Data().view~="Gear check"
 end
 function G:RefreshOnEvent(event)
+    if event=="ITEM_DATA_LOAD_RESULT" then return false end -- Planner coalesces its own replies.
     if self:Data().view~="Gear check" then return true end
     return event=="PLAYER_EQUIPMENT_CHANGED" and not InCombatLockdown()
 end

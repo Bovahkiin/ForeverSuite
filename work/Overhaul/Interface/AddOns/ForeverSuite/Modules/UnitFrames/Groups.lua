@@ -230,6 +230,7 @@ function U:SettingsChanged()
         if self.events then FS:SetClientEventEnabled(self.events,"PLAYER_REGEN_ENABLED",true) end
         self:RefreshSettings(); return
     end
+    self.rosterFlush=nil
     local previous=self.active
     self.active=FS:IsModuleEnabled(self.name); self.pending=false
     self:SyncUnitEvents()
@@ -288,6 +289,27 @@ function U:Native(enabled)
         self:SetNativeHidden(_G[entry[1]],enabled and db[entry[2]],true)
     end
 end
+-- The secure headers already track membership. Defer only the visual raid
+-- sweep. Unit health, power, target, role and capacity changes stay immediate.
+local function paintGroupMembers(self,event)
+    for unit,f in pairs(self.frames) do
+        if f.groupKind and f.unitEnabled then
+            if displayedGroup(self,f) then self:RefreshUnit(unit,event)
+            else f.unitReady=nil end
+        end
+    end
+end
+local function queueRaidSweep(self)
+    if self.rosterFlush then return end
+    local function flush()
+        if self.rosterFlush~=flush then return end
+        self.rosterFlush=nil
+        if self.active and self.inRaid then paintGroupMembers(self,"GROUP_ROSTER_UPDATE") end
+    end
+    self.rosterFlush=flush
+    C_Timer.After(0,flush)
+end
+
 local oldInitialize=U.Initialize
 function U:Initialize()
     oldInitialize(self)
@@ -340,16 +362,16 @@ function U:Initialize()
                     self.pending=true
                 end
                 if event=="GROUP_ROSTER_UPDATE" then self:RefreshGroupTarget() end
-                -- Skip the group hidden by the state driver. Unknown raid state
-                -- keeps the full scan, and returning slots must initialize again.
+                local wasRaid=self.inRaid
                 self.inRaid=FS.Tools:Call(IsInRaid)
-                for u,f in pairs(self.frames) do
-                    if f.groupKind and f.unitEnabled then
-                        if not displayedGroup(self,f) then f.unitReady=nil
-                        else self:RefreshUnit(u,event) end
-                    end
+                if wasRaid==true and self.inRaid==true then
+                    if event=="GROUP_ROSTER_UPDATE" then return queueRaidSweep(self) end
+                else
+                    -- A transition, including unknown raid state, must update
+                    -- visible aliases immediately and cancel any previous sweep.
+                    self.rosterFlush=nil
                 end
-                return
+                return paintGroupMembers(self,event)
             end
             if event=="PLAYER_FOCUS_CHANGED" then
                 if self.frames.focus.unitEnabled then self:RefreshUnit("focus") end

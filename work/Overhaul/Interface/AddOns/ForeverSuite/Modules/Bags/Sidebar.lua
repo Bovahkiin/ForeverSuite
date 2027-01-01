@@ -120,7 +120,7 @@ function B:SelectView(mode, category)
     FS.db.bags.viewMode = mode or "categories"
     FS.db.bags.category = category or "All"
     self.page, self.selected, self.itemOptions, self.inspectOpen = 1, nil, false, false
-    self:Refresh()
+    self:RefreshDisplay()
 end
 function B:AddCategory(name)
     if InCombatLockdown() or type(name) ~= "string" then return false end
@@ -218,7 +218,7 @@ function B:CreateSidebar(f)
             local height=math.max(420,math.min(780,math.floor(start.height-(cy-start.y)/start.scale+.5)))
             if FS.db.bags.width==width and FS.db.bags.height==height then return end
             FS.db.bags.width,FS.db.bags.height=width,height
-            self:Refresh(self.view and self.view.plan)
+            self:RefreshDisplay()
         end)
     end)
     f.resize:SetScript("OnMouseUp", function()
@@ -229,7 +229,7 @@ function B:CreateSidebar(f)
         self.resizeStart = nil; f.resize:SetScript("OnUpdate", nil); input:ClearFocus(); panel:Hide()
     end)
     f:EnableMouseWheel(true)
-    f:SetScript("OnMouseWheel", function(_, delta) self.page = math.max(1, self.page - delta); self:Refresh() end)
+    f:SetScript("OnMouseWheel", function(_, delta) self.page = math.max(1, self.page - delta); self:RefreshDisplay() end)
     f:SetScript("OnUpdate", function(_, elapsed)
         self.recentElapsed = (self.recentElapsed or 0) + elapsed
         if self.recentElapsed < 10 or InCombatLockdown() then return end

@@ -66,25 +66,37 @@ function M:SetNavigation(pin)
     self:NormalizeSettings()
     self.manualTarget={map=pin.map,x=pin.x,y=pin.y,name=T:Text(pin.name)~="" and pin.name or FS.L.M_MAP_SAVED_LOCATION}; self.externalWaypoint=nil; self.explicitNavigation=true
     self:UpdateNavigation()
+    return true
 end
 function M:FocusNavigation(id)
     if not self:Data().followFocused or not FS:IsModuleEnabled(self.name) or not T:Number(id) then return end
     self:NormalizeSettings(); self.manualTarget=nil; self.questID=id; self.suppressedQuest=nil; self.externalWaypoint=nil; self.explicitNavigation=true; self.noNext=nil; self.finishedQuest=nil; self:UpdateNavigation()
 end
-function M:QuestDestination(row)
-    local map,x,y=T:Call(C_QuestLog and C_QuestLog.GetNextWaypoint,row.id)
-    local p={map=map,x=x,y=y,name=row.title,questID=row.id,complete=row.complete}
+function M:QuestDestination(row,lookup)
+    local direct=lookup and lookup.direct
+    local p=direct and direct[row.id] or {}
+    if not direct then p.map,p.x,p.y=T:Call(C_QuestLog and C_QuestLog.GetNextWaypoint,row.id) end
+    p.name,p.questID,p.complete=row.title,row.id,row.complete
     if valid(p) then return p end
-    local current=self:Position()
+    -- Only share misses and map points within this resolution. The next
+    -- tick must see newly published waypoints even without a quest event.
+    lookup=lookup or {}
+    if lookup.map==nil then lookup.map=self:Position() or false end
+    local current=lookup.map
     if current then
         local plan=Q:Data().smartRoute and Q.routePlan
         local target=plan and plan.map==current and plan.targets[row.id]
         if target then p.map,p.x,p.y=current,target.x,target.y; return p end
-        local fx,fy=T:Call(C_QuestLog and C_QuestLog.GetNextWaypointForMap,row.id,current)
-        p.map,p.x,p.y=current,fx,fy; if valid(p) then return p end
-        for _,location in ipairs(Q:QuestLocations(current)) do
-            if location.row.id==row.id then p.map,p.x,p.y=current,location.x,location.y; return p end
+        if direct and not p.map then
+            local point=lookup.onMap[row.id]
+            if point then p.map,p.x,p.y=current,point.x,point.y; return p end
+        else
+            local fx,fy=T:Call(C_QuestLog and C_QuestLog.GetNextWaypointForMap,row.id,current)
+            p.map,p.x,p.y=current,fx,fy; if valid(p) then return p end
         end
+        if not lookup.pois then Q:QuestLocations(current,lookup,true) end
+        local location=lookup.pois[row.id]
+        if location then p.map,p.x,p.y=current,location.x,location.y; return p end
     end
 end
 function M:NavigationEvent(event,...)
@@ -121,14 +133,16 @@ function M:ResolveNavigation(reuseLog)
     if self.questID then self.questID=nil end
     if not self:Data().autoQuest or not self:Data().autoNext or self.noNext then return end
     local rows
-    if Q:Data().smartRoute then rows=Q:TrackerRows()
+    local lookup={}
+    if Q:Data().smartRoute then rows=Q:TrackerRows(lookup)
     else
         rows={}; for _,candidate in ipairs(Q.rows) do rows[#rows+1]=candidate end
         table.sort(rows,function(a,b) return (a.distance or math.huge)==(b.distance or math.huge) and a.index<b.index or (a.distance or math.huge)<(b.distance or math.huge) end)
     end
     for _,candidate in ipairs(rows) do
-        if candidate.id and candidate.id~=self.suppressedQuest and candidate.id~=self.finishedQuest then
-            local p=self:QuestDestination(candidate)
+        if candidate.id and candidate.id~=self.suppressedQuest and candidate.id~=self.finishedQuest and not lookup[candidate.id] then
+            lookup[candidate.id]=true
+            local p=self:QuestDestination(candidate,lookup)
             if p then self.questID=candidate.id; return p,candidate end
         end
     end

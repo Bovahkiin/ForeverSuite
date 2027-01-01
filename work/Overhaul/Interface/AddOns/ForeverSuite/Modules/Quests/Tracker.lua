@@ -10,12 +10,12 @@ function Q:Track(row)
     self.focusID=row.id; self.trackerPage=1; self:UpdateTracker()
     if FS.modules.Map.FocusNavigation then FS.modules.Map:FocusNavigation(row.id) end
 end
-function Q:TrackerRows()
+function Q:TrackerRows(lookup)
     local rows,data={},self:Data()
     for _,row in ipairs(self.rows) do if not data.hideComplete or not row.complete then rows[#rows+1]=row end end
     local route=data.smartRoute
     if route or data.nearby then
-        local plan=route and self:RouteFor(rows)
+        local plan=route and self:RouteFor(rows,lookup)
         local focus=self.focusID or FS.Guide:TrackedQuest()
         table.sort(rows,function(a,b)
             if focus and a.id==focus then return b.id~=focus end

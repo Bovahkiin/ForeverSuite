@@ -7,6 +7,7 @@ load_before_login().execute((build.HERE / "tests_modulestartup.lua").read_text(e
 load_before_login().execute((build.HERE / "tests_upgrade.lua").read_text(encoding="utf-8"))
 
 for module in ("spellicons", "units", "bars", "perfux", "micromenu", "plates", "platecycle", "plateinstaller", "plateproviders",
+               "searchperf", "raidperf", "gearperf", "bagperf", "altprogress", "craftstock",
                "groups", "map", "gatherroutes", "routepreview", "chat", "auras", "meter", "hudfix", "privacyfix", "guideescape",
                "moduleactions", "moduleworld", "modulepanels", "modulematrix", "modulehandoff", "moduleintegrations", "idleextras", "background",
                "conflictflags", "conflictwindows", "firstconflicts", "conflictmodules", "wowupconflicts", "providerlabels",

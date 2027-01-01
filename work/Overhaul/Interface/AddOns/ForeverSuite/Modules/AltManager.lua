@@ -14,10 +14,37 @@ local function current(create)
     return FS.modules.GearAdvisor:PersonalRecord(create)
 end
 
+-- The guide belongs to this character. The Hub keeps only confirmed counts,
+-- never quest IDs, quest titles, map offers or a guessed number left to do.
+local function recordTurnIns(record,field,history,key,now)
+    if type(history)~="table" or key=="unknown" or history.reset~=key or type(history.done)~="table" then return end
+    local count=0
+    for id,title in pairs(history.done) do
+        if not whole(id) or id==0 or type(title)~="string" then return end
+        count=count+1
+    end
+    if count==0 then return end
+    local old=record[field]
+    if type(old)=="table" and old.reset==key and old.count==count and whole(old.time) and old.time>0 and old.time<=now then return end
+    record[field]={reset=key,count=count,time=now}
+end
+function A:RecordActivities(record)
+    local db=_G.ForeverSuiteGuideDB
+    local now=clock()
+    if not now or type(db)~="table" or FS.databaseReadOnly or not FS.Hub:Writable() or InCombatLockdown() then return end
+    -- Current GuideDB is unversioned. Never infer progress from an unsupported schema.
+    if FS.Guide.readOnly or db.readOnly or (db.schemaVersion~=nil and db.schemaVersion~=0) then return end
+    record=record or current(false)
+    if not record then return end
+    if db.dailyHistory then recordTurnIns(record,"dailyTurnIns",db.dailyHistory,FS.Guide:DailyResetKey(),now) end
+    if db.weeklyHistory then recordTurnIns(record,"weeklyTurnIns",db.weeklyHistory,FS.Guide:WeeklyResetKey(),now) end
+end
+
 -- Keep independent dates. A failed read must not make an older value look new.
 function A:Vitals(record)
     local now=clock()
     if not now or FS.databaseReadOnly or not FS.Hub:Writable() then return end
+    self:RecordActivities(record)
     local money=T:Call(GetMoney)
     if whole(money) then record.wallet={copper=money,time=now} end
     local maximum=T:Call(UnitXPMax,"player")
@@ -97,7 +124,19 @@ end
 local function coins(n)
     return ("%dg %ds %dc"):format(math.floor(n/10000),math.floor(n/100)%100,n%100)
 end
+local function activity(label,snapshot,key,parts,details,account,stamp)
+    if type(snapshot)=="table" and type(key)=="string" and key~="unknown" and snapshot.reset==key
+        and whole(snapshot.count) and snapshot.count>0 and whole(snapshot.time) and snapshot.time>0
+        and account.now and snapshot.time<=account.now then
+        parts[#parts+1]=label.." "..snapshot.count
+        details[#details+1]=label.." turn-ins | "..snapshot.count.." confirmed | "..stamp(snapshot.time)
+    else
+        details[#details+1]=label.." turn-ins | unknown for this reset"
+    end
+end
 function A:Overview(record,parts,details,account,stamp)
+    activity("Daily",record.dailyTurnIns,account.daily,parts,details,account,stamp)
+    activity("Weekly",record.weeklyTurnIns,account.weekly,parts,details,account,stamp)
     local wallet,rest,locks,bank=record.wallet,record.rest,record.lockouts,record.bank
     if type(wallet)=="table" and whole(wallet.copper) then
         parts[#parts+1]=wallet.copper>=10000 and math.floor(wallet.copper/10000).."g"
@@ -132,7 +171,7 @@ function A:Overview(record,parts,details,account,stamp)
     else details[#details+1]="Lockouts | not recorded" end
 end
 function A:Account()
-    return {now=clock(),gold=0,known=0}
+    return {now=clock(),gold=0,known=0,daily=FS.Guide:DailyResetKey(),weekly=FS.Guide:WeeklyResetKey()}
 end
 function A:Status(account,total)
     return ("Saved gold (%d/%d) | %s. "):format(account.known,total,account.known>0 and coins(account.gold) or "unknown")

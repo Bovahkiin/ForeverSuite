@@ -66,10 +66,11 @@ local function order(plan,points,x,y)
     end
 end
 
-function Q:RouteFor(rows)
+function Q:RouteFor(rows,lookup)
     local plan=self.routePlan
     if InCombatLockdown() then return plan end
     local map,px,py=FS.modules.Map:Position()
+    if lookup then lookup.map=map or false end
     if not T:Number(map) or not T:Number(px) or not T:Number(py) or #rows==0 then
         self.routePlan=nil
         return
@@ -85,7 +86,7 @@ function Q:RouteFor(rows)
         plan.log[i]=row
         if row.id then eligible[row.id]={index=row.index,keys=objectives(row)} end
     end
-    for _,loc in ipairs(self:CachedPinLocations("minimap",map)) do
+    for _,loc in ipairs(self:CachedPinLocations("minimap",map,lookup)) do
         local id=loc.row.id
         local entry=eligible[id]
         if entry then

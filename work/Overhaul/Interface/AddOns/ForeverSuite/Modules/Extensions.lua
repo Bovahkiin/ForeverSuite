@@ -648,7 +648,7 @@ end)
 function E:StartGathering(name,preset,profession)
     if self.gathering or not self:Allowed() or not FS:IsModuleEnabled('Map') or not M:Data().navigation then return false end
     if not (preset or self:Data().routes[name]) or not FS:RegisterClientEvent(gatheringEvents,'CHAT_MSG_LOOT') then return false end
-    if not self:LoadRoute(name,preset,profession) or not self:StartQueue() then gatheringEvents:UnregisterEvent('CHAT_MSG_LOOT'); return false end
+    if not self:LoadRoute(name,preset,profession,true) then gatheringEvents:UnregisterEvent('CHAT_MSG_LOOT'); return false end
     self.gathering={route=name,start=GetTime(),total=0,distinct=0,items={}}
     return true
 end
@@ -669,23 +669,29 @@ function E:FinishGathering(reason)
     while #history>20 do table.remove(history) end
     return true
 end
-function E:LoadRoute(name,preset,profession)
+function E:LoadRoute(name,preset,profession,start)
     local data=self:Data()
     local stops=preset or data.routes[name]
     if not self:Allowed() or not stops or not stops[1] or self.gathering then return false end
     local target,manual=self.queueActive and self.queueTarget,M.manualTarget
-    self.queueActive=false; self.queueTarget=nil
-    if target and manual and target.map==manual.map and target.x==manual.x and target.y==manual.y then
-        M:ClearNavigation()
+    -- Start on the proposed first stop before replacing a working queue.
+    if start then
+        if not self:StartQueue(stops[1]) then return false end
+    else
+        self.queueActive=false; self.queueTarget=nil
+        if target and manual and target.map==manual.map and target.x==manual.x and target.y==manual.y then
+            M:ClearNavigation()
+        end
     end
     local details=not preset and data.routeDetails[name]
     M.activeGatheringProfession=profession or (details and details.profession) or nil
     data.waypointQueue=self.Copy(stops)
     return true
 end
-function E:StartQueue()
-    local next=self:Data().waypointQueue[1]; if not next or not FS:IsModuleEnabled('Map') then return false end
-    M:SetNavigation(next); self.queueActive=true; self.queueTarget=self.Copy(next); return true
+function E:StartQueue(first)
+    local point=first or self:Data().waypointQueue[1]
+    if not point or not M:SetNavigation(point) then return false end
+    self.queueActive=true; self.queueTarget=self.Copy(point); return true
 end
 function E:QueueArrival()
     if not self.queueActive or M.navUpdating then return end

@@ -27,6 +27,44 @@ function B:Matches(item)
     local text = string.lower(item.name .. " " .. item.id .. " " .. (item.itemType or "") .. " " .. (item.subType or ""))
     return string.find(text, string.lower(self.search or ""), 1, true) ~= nil
 end
+-- Only display changes (search, category, sorting and paging) may reuse a
+-- snapshot. Item actions and sales always read live slots and vendor rules.
+local function displayAllowed()
+    return not V.merchantOpen and not V.busy and not V.pending and not next(V.providers)
+end
+local function displaySettings(view)
+    if view.unknown>0 or not displayAllowed() then return end
+    local db=V:Settings()
+    local display={profile=FS.db,bags=FS.db.bags,vendor=db,generation=V.generation,
+        mode=db.mode,protectRare=db.protectRare,includeGray=db.includeGray,rules={}}
+    for _,item in ipairs(view.plan.items) do
+        if item.pending or item.locked or item.refundable then return end
+        local id=item.id
+        local rule,keep=db.rules[id],db.alwaysKeep[id]
+        if (rule or keep) and not display.rules[id] then
+            display.rules[id]={protected=keep,keep=rule and rule.keep,target=rule and rule.target,junk=rule and rule.junk}
+        end
+    end
+    return display
+end
+local function displayPlan(view)
+    local d=view and view.display
+    local db=V:Settings()
+    if not d or not displayAllowed() or d.profile~=FS.db or d.bags~=FS.db.bags or d.vendor~=db
+        or d.generation~=V.generation or d.mode~=db.mode or d.protectRare~=db.protectRare or d.includeGray~=db.includeGray then return end
+    -- Profile import and stock editors can also mutate an existing rule in place.
+    for id in pairs(view.plan.totals) do
+        local rule,keep,old=db.rules[id],db.alwaysKeep[id],d.rules[id]
+        if old then
+            if old.protected~=keep or old.keep~=(rule and rule.keep) or old.target~=(rule and rule.target)
+                or old.junk~=(rule and rule.junk) then return end
+        elseif rule or keep then return end
+    end
+    return view.plan
+end
+function B:RefreshDisplay()
+    self:Refresh(displayPlan(self.view))
+end
 function B:BuildView(sharedPlan)
     local plan = sharedPlan or V:BuildPlan()
     local view = { plan = plan, rows = {}, free = 0, capacity = 0, unknown = 0, bagUsage = {} }
@@ -91,6 +129,11 @@ function B:BuildView(sharedPlan)
         if a.bag ~= b.bag then return a.bag < b.bag end
         return a.slot < b.slot
     end)
+    if sharedPlan and self.view and self.view.plan==sharedPlan then
+        view.display=self.view.display
+    else
+        view.display=displaySettings(view)
+    end
     return view
 end
 function B:CurrentItem()

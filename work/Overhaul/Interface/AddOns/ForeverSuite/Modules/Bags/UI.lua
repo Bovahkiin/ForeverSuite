@@ -59,7 +59,7 @@ function B:CreateWindow()
     local f = CreateFrame("Frame", "ForeverSuiteBagsWindow", UIParent, "SecureHandlerStateTemplate,BackdropTemplate")
     self.window = f
     f:HookScript("OnShow",function(frame)
-        self:SyncCooldowns(true)
+        self:SyncWindowEvents(true)
         if not frame.fsEmbeddedInConfig then FS:CloseOtherWindows(frame) end
     end)
     f:SetAttribute("_onstate-combat", "if newstate == 'combat' then self:Hide() end")
@@ -80,7 +80,7 @@ function B:CreateWindow()
         if x and y and ux and uy then FS.db.bags.x, FS.db.bags.y = x - ux / ratio, y - uy / ratio end
     end)
     f:SetScript("OnHide", function(frame)
-        self:SyncCooldowns(false)
+        self:SyncWindowEvents(false)
         self.view=nil
         if frame.fsServicePair and not InCombatLockdown() then FS.GamePanels:UnpairBags(frame.fsServicePair) end
         if frame.fsCharacterPair and not InCombatLockdown() then
@@ -115,7 +115,7 @@ function B:CreateWindow()
     f.search:SetScript("OnTextChanged", function(box)
         self.search = box:GetText(); clear:SetShown(self.search~=""); box.placeholder:SetShown(self.search == "" and not box:HasFocus())
         self.page, self.selected, self.inspectOpen = 1, nil, false
-        self:Refresh()
+        self:RefreshDisplay()
     end)
     f.search:SetScript("OnEditFocusGained", function(box) box.placeholder:Hide(); self:StorageHighlight(box,true) end)
     f.search:SetScript("OnEditFocusLost", function(box) box.placeholder:SetShown(box:GetText() == ""); self:StorageHighlight(box,false) end)
@@ -123,7 +123,7 @@ function B:CreateWindow()
     f.organize = button(f, FS.L.M_BAGS_SORT_A_Z, 292, -42, 92, function()
         local db=FS.db.bags
         db.sort=db.sort=="name" and "category" or "name"
-        self.page=1; self:Refresh()
+        self.page=1; self:RefreshDisplay()
     end)
     f.organize.help=FS.L.M_BAGS_CHANGE_THE_DISPLAYED_ORDER_WITHOUT_MOVING
     f.depositMaterials=button(f,FS.L.M_BAGS_DEPOSIT_MATERIALS,0,0,124,function()
@@ -162,7 +162,7 @@ function B:CreateWindow()
             self.satchelCollapsed=self.satchelCollapsed or {}
             self.satchelCollapsed[bag]=not self.satchelCollapsed[bag]
             self.selected = nil
-            self.page = 1; self:Refresh()
+            self.page = 1; self:RefreshDisplay()
         end)
         header.caption:ClearAllPoints(); header.caption:SetPoint("LEFT", 8, 0); header.caption:SetWidth(516); header.caption:SetJustifyH("LEFT"); header.caption:SetTextColor(0.25, 0.82, 0.94)
         header:SetHeight(20); header.help = FS.L.M_BAGS_CLICK_TO_COLLAPSE_OR_EXPAND_THIS
@@ -278,17 +278,17 @@ function B:CreateWindow()
     f.merchantButtons[3] = button(f, FS.L.M_BAGS_BUY_SUPPLIES, 304, -150, 138, function() self:VendorAction("restock") end)
     f.stop = button(f, FS.L.M_BAGS_STOP, 450, -150, 98, function() V:StopTransactions(FS.L.M_BAGS_STOPPED_FROM_BAGS); self:Refresh() end)
     f.vendorInfo = label(f, "", 12, -185, 536)
-    f.previous = button(f, FS.L.M_BAGS_PREVIOUS, 12, -150, 100, function() self.page = math.max(1, self.page - 1); self:Refresh() end)
+    f.previous = button(f, FS.L.M_BAGS_PREVIOUS, 12, -150, 100, function() self.page = math.max(1, self.page - 1); self:RefreshDisplay() end)
     f.pages = label(f, "", 125, -155, 260); f.pages:SetJustifyH("CENTER")
-    f.next = button(f, FS.L.M_BAGS_NEXT, 448, -150, 100, function() self.page = self.page + 1; self:Refresh() end)
+    f.next = button(f, FS.L.M_BAGS_NEXT, 448, -150, 100, function() self.page = self.page + 1; self:RefreshDisplay() end)
     local coin=FS.Eclipse:Icon(f,"Coin",16); coin:SetPoint("BOTTOMRIGHT",-14,11)
     local slots=FS.Eclipse:Icon(f,"Grid",16); slots:SetPoint("BOTTOMLEFT",14,11)
     f.summary = label(f, "", 12, -190, 310)
     f.money = label(f, "", 330, -190, 218); f.money:SetJustifyH("RIGHT")
     f.status = label(f, "", 12, -213, 536); f.status:SetHeight(32)
     f.inspectItem = button(f, FS.L.M_BAGS_ITEM_OPTIONS, 0, 0, 124, function() self.inspectOpen=not self.inspectOpen; self:Refresh() end)
-    self:CreateStorageColumns(f,function() self.quantitySort=false; self.page=1; self:Refresh() end,
-        function() self.quantitySort=true; self.page=1; self:Refresh() end)
+    self:CreateStorageColumns(f,function() self.quantitySort=false; self.page=1; self:RefreshDisplay() end,
+        function() self.quantitySort=true; self.page=1; self:RefreshDisplay() end)
     UISpecialFrames[#UISpecialFrames + 1] = "ForeverSuiteBagsWindow"
     self:CreateSidebar(f)
     f:Hide(); if FS.Layout then FS.Layout:Register("Bags",f,"Inventory") end; return f

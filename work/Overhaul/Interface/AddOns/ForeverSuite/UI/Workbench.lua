@@ -956,17 +956,21 @@ function W:Build()
         labels={FS.L.M_WORKBENCH_ITEM_DETAILS,FS.L.M_WORKBENCH_LEVEL..(milestone==1 and FS.L.WORD_NOW or tostring(level)),FS.L.M_WORKBENCH_TRACK_ITEM,FS.L.WORD_GEAR_ADVISOR}
         self.plannerPending=nil
         if FS:IsModuleEnabled('GearAdvisor') and T:Number(level) and level>0 then
-            local build,scanning
-            rows,self.plannerPending,build,scanning=advisor:PlannerRows(level,T:Text(self.window and self.window.search:GetText()))
+            local build,scanning,progress
+            rows,self.plannerPending,build,scanning,progress=advisor:PlannerRows(level,T:Text(self.window and self.window.search:GetText()))
             if self.contextSlot then
                 local selected={}; for _,item in ipairs(rows) do if item.slot==self.contextSlot then selected[#selected+1]=item end end
                 rows=selected
             end
             local _,scale=advisor:Weights()
             local source=build and (FS.L.M_WORKBENCH_FOREVER_CATALOG..build) or FS.L.M_WORKBENCH_LOCAL_SOURCES
-            local status=scanning and FS.L.M_WORKBENCH_LOADING_CATALOG_ITEMS
-                or (next(self.plannerPending) and FS.L.M_WORKBENCH_WAITING_FOR_GAME_ITEM_DATA)
-                or (#rows==0 and FS.L.M_WORKBENCH_NO_MATCHING_SCORED_ITEMS) or FS.L.M_WORKBENCH_CHECK_EQUIP_REQUIREMENTS
+            local status
+            if scanning or progress.waiting>0 then
+                status=('Scanned %d/%d'):format(progress.scanned,progress.total)
+                if progress.waiting>0 then status=status..(' | %d waiting for item data'):format(progress.waiting) end
+            else
+                status=#rows==0 and FS.L.M_WORKBENCH_NO_MATCHING_SCORED_ITEMS or FS.L.M_WORKBENCH_CHECK_EQUIP_REQUIREMENTS
+            end
             self.status=(FS.L.M_WORKBENCH_LEVEL_D_S_S_S):format(level,scale,source,status)
             if scanning and self.window and self.window:IsShown() then
                 advisor:QueuePlannerRefresh(self)
@@ -1324,6 +1328,9 @@ function W:OnSelect(selected)
         self.window.actionButtons[4]:SetText(selected.goalKey and FS.L.M_WORKBENCH_VIEW_GOAL or FS.L.M_WORKBENCH_ADD_LOOT_GOAL)
     end
 end
+local function showLoadedRoute()
+    if FS:IsModuleEnabled(W.name) and W.window and W.window:IsShown() then W:Choose('Waypoint queue') end
+end
 function W:Perform(action,text)
     if not E:Allowed() then self.status=FS.Text.leaveCombat; return end
     local r; for _,v in ipairs(self.rows) do if self.selected and v.id==self.selected.id then r=v; break end end
@@ -1676,8 +1683,8 @@ function W:Perform(action,text)
     elseif view=='Loot session' then if action==1 then E.loot={items=0,value=0,unknown=0} elseif action==2 then FS.modules.Loot:ShowWindow() end
     elseif view=='Gathering runs' then
         if action==1 and r and r.kind=='gathering-route' then
-            if E:StartGathering(r.name) then self:Choose('Waypoint queue')
-            else self.status=FS.L.M_WORKBENCH_ENABLE_WAYPOINT_NAVIGATION_IN_MAP_AND end
+            local ok,message=FS.modules.Professions:LoadPersonalRoute(r.name,true,showLoadedRoute)
+            if not ok then self.status=message end
         elseif action==2 then
             if E:FinishGathering(FS.L.M_WORKBENCH_FINISHED_MANUALLY) then self.status=FS.L.M_WORKBENCH_RUN_SAVED end
         elseif action==3 and r and r.run then
@@ -1739,8 +1746,8 @@ function W:Perform(action,text)
             end
             changeGatherFilter(self,nextFilter)
         elseif (action==2 or action==3) and r and r.kind=='gather-preset' then
-            local ok,message=FS.modules.Professions:LoadGatheringPreset(r.profession,r.route,action==3)
-            if ok then self:Choose('Waypoint queue') else self.status=message end
+            local ok,message=FS.modules.Professions:LoadGatheringPreset(r.profession,r.route,action==3,showLoadedRoute)
+            if not ok then self.status=message end
         end
     elseif view=='Route Library' then
         local name=r and r.name
@@ -1753,7 +1760,10 @@ function W:Perform(action,text)
             self.status=ok and (FS.L.M_WORKBENCH_SAVED_ROUTE..newName) or message
         elseif action==2 then
             if r and r.kind=='route-recommendations' then self:Choose('Profession recommendations')
-            elseif name and E:LoadRoute(name) then self:Choose('Waypoint queue') end
+            elseif name then
+                local ok,message=FS.modules.Professions:LoadPersonalRoute(name,false,showLoadedRoute)
+                if not ok then self.status=message end
+            end
         elseif action==3 then
             if name then
                 local code=E:Encode({kind='route',version=1,name=name,stops=d.routes[name],details=d.routeDetails[name]})

@@ -201,34 +201,141 @@ local function routeStops(route)
     end
     return stops
 end
--- Library presets are read-only. Only the chosen itinerary goes into the
--- queue, even when every personal save slot is in use.
-function P:LoadGatheringPreset(profession,route,record)
-    local E,M=FS.Extensions,FS.modules.Map
-    if not FS:IsModuleEnabled("Professions") or not FS:IsModuleEnabled("Map") then return false,"Enable Map and Professions to follow gathering routes." end
-    if not E:Allowed() then return false,FS.Text.leaveCombat end
-    if not gatheringNames[profession] or not route then return false,"Select a gathering route." end
-    if E.gathering then return false,"Finish your gathering run before changing routes." end
-    local name=profession.." - "..route.zone.." - "..route.node
-    local stops=routeStops(route)
-    if record then
-        if not E:StartGathering(name,stops,profession) then return false,FS.L.M_WORKBENCH_ENABLE_WAYPOINT_NAVIGATION_IN_MAP_AND end
-    elseif not E:LoadRoute(name,stops,profession) then return false,"Could not load this route." end
-    M:Data().worldRoute=true
-    M:SyncLifecycle()
-    M:UpdatePins()
+-- Only prompt for stops that cannot be recovered from the library. Never
+-- load the optional data pack just to compare an existing personal queue.
+local function needsSave(data,stops)
+    local queue=data.waypointQueue
+    if not queue[1] or sameRoute(stops,queue) then return false end
+    for _,saved in pairs(data.routes) do
+        if sameRoute(saved,queue) then return false end
+    end
+    local catalog=FS.GatheringCatalog and FS.GatheringCatalog.routes or P.gatheringRoutes or fallbackRoutes
+    for _,routes in pairs(catalog) do
+        for _,route in ipairs(routes) do
+            if route.map==queue[1].map and #route.stops==#queue and sameRoute(routeStops(route),queue) then
+                return false
+            end
+        end
+    end
     return true
 end
-local function loadGatheringRouteEntry(profession,route,showNodes,filter)
-    if not FS.Extensions or not FS.Extensions:Allowed() then return false,FS.L.M_PROFESSIONS_LEAVE_COMBAT_BEFORE_LOADING_A_GATHERING end
-    if not route then return false,FS.L.M_PROFESSIONS_NO_GATHERING_ROUTE_AVAILABLE_FOR..tostring(profession).."." end
-    local M=FS.modules.Map
-    local stops=routeStops(route)
+
+local function routeDialog()
+    if P.routeSwitch then return P.routeSwitch end
+    local f=CreateFrame("Frame","ForeverSuiteRouteSwitch",UIParent,"BackdropTemplate")
+    P.routeSwitch=f
+    FS.Eclipse:Surface(f,"window"); f:SetSize(520,240); f:SetPoint("CENTER")
+    f:SetFrameStrata("FULLSCREEN_DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
+    f.heading=H:Label(f,"Unsaved waypoint queue",20,-18,480)
+    f.heading.fsFace=FS.boldFont; FS:ApplyFont(f.heading,18)
+    f.body=H:Label(f,"",20,-52,480)
+    f.input=T:Edit(f,20,-110,480); f.input:SetMaxLetters(40)
+    f.message=H:Label(f,"",20,-150,480)
+    f.save=H:Button(f,"Save & switch",20,-188,184,function() if f.confirm then f.confirm(true) end end)
+    f.replace=H:Button(f,"Replace",212,-188,140,function() if f.confirm then f.confirm(false) end end)
+    f.cancel=H:Button(f,FS.Text.cancel,360,-188,140,function() f:Hide() end)
+    f.input:SetScript("OnEscapePressed",function() f:Hide() end)
+    f:SetScript("OnHide",function()
+        f.confirm=nil; f.input:ClearFocus(); f.input:SetText("")
+        f.body:SetText(""); f.message:SetText("")
+    end)
+    UISpecialFrames[#UISpecialFrames+1]="ForeverSuiteRouteSwitch"
+    return f
+end
+
+local function switchRoute(name,stops,apply)
     local E=FS.Extensions
+    if not E:Allowed() then return false,FS.L.M_PROFESSIONS_LEAVE_COMBAT_BEFORE_LOADING_A_GATHERING end
     if E.gathering then
-        local message="Finish the current gathering run before loading a route."
+        local message="Finish your gathering run before changing routes."
         FS:Print(message)
         return false,message
+    end
+    if not stops or not stops[1] then return false,"Select a route." end
+    if P.routeSwitch and P.routeSwitch:IsShown() then P.routeSwitch:Hide() end
+    local data=E:Data()
+    if not needsSave(data,stops) then return apply() end
+    local f=routeDialog()
+    local profile=FS.db.profiles.current
+    local before=E.Copy(data.waypointQueue)
+    f.confirm=function(save)
+        -- Arrival, edits, or a profile switch may have changed the queue
+        -- while the player was choosing. Never discard a newer queue.
+        if not E:Allowed() or E.gathering then f.message:SetText("Finish your current action first."); return end
+        if E:Data()~=data or FS.db.profiles.current~=profile or not sameRoute(data.waypointQueue,before) then
+            f.message:SetText("The queue or profile changed. Cancel and choose the route again.")
+            return
+        end
+        local key
+        if save then
+            key=f.input:GetText():match("^%s*(.-)%s*$")
+            local ok,message=E:SaveRoute(key,before,false)
+            if not ok then f.message:SetText(message); return end
+        end
+        local ok,message=apply()
+        if not ok then
+            if key then data.routes[key]=nil end
+            f.message:SetText(message or "Could not load the route.")
+            return
+        end
+        f:Hide()
+    end
+    f.body:SetText(("Switch to %s? Enter a new route name to keep your current stops (%d), or choose Replace to discard them."):format(name,#before))
+    FS:FontTree(f)
+    local y=52+H:TextHeight(f.body,480,5)+10
+    f.input:ClearAllPoints(); f.input:SetPoint("TOPLEFT",20,-y)
+    f.message:ClearAllPoints(); f.message:SetPoint("TOPLEFT",20,-y-38)
+    y=y+90
+    local height=math.max(H:FitButton(f.save,2,32),H:FitButton(f.replace,2,32),H:FitButton(f.cancel,2,32))
+    for button,x in pairs({[f.save]=20,[f.replace]=212,[f.cancel]=360}) do
+        button:ClearAllPoints(); button:SetPoint("TOPLEFT",x,-y); button:SetHeight(height)
+    end
+    f:SetHeight(y+height+18)
+    f:SetScale(math.min(1,(UIParent:GetWidth()-32)/520,(UIParent:GetHeight()-32)/f:GetHeight()))
+    f:Show()
+    return false,"Choose what to do with the current waypoint queue."
+end
+
+local function loadQueue(name,preset,profession,record,loaded)
+    local E,M=FS.Extensions,FS.modules.Map
+    local stops=preset or E:Data().routes[name]
+    local original=not preset and stops and E.Copy(stops)
+    return switchRoute(name,stops,function()
+        if profession and (not FS:IsModuleEnabled("Professions") or not FS:IsModuleEnabled("Map")) then
+            return false,"Enable Map and Professions to follow gathering routes."
+        end
+        if original and not sameRoute(E:Data().routes[name],original) then
+            return false,"The saved route changed. Cancel and choose it again."
+        end
+        if record then
+            if not E:StartGathering(name,preset,profession) then return false,FS.L.M_WORKBENCH_ENABLE_WAYPOINT_NAVIGATION_IN_MAP_AND end
+        elseif not E:LoadRoute(name,preset,profession) then return false,"Could not load this route." end
+        if profession then
+            M:Data().worldRoute=true
+            M:SyncLifecycle()
+            M:UpdatePins()
+        end
+        if loaded then loaded() end
+        return true
+    end)
+end
+
+function P:LoadPersonalRoute(name,record,loaded)
+    return loadQueue(name,nil,nil,record,loaded)
+end
+
+-- Library presets are read-only. Only the chosen itinerary goes into the
+-- queue, even when every personal save slot is in use.
+function P:LoadGatheringPreset(profession,route,record,loaded)
+    if not gatheringNames[profession] or not route then return false,"Select a gathering route." end
+    local name=profession.." - "..route.zone.." - "..route.node
+    return loadQueue(name,routeStops(route),profession,record,loaded)
+end
+
+local function installGatheringRoute(profession,route,stops,showNodes,filter)
+    local E,M=FS.Extensions,FS.modules.Map
+    if not FS:IsModuleEnabled("Professions") or not FS:IsModuleEnabled("Map") then
+        return false,"Enable Map and Professions to follow gathering routes."
     end
     -- Zone and profession names are also valid player-chosen route names.
     -- Never overwrite a route or its notes. Reuse an identical entry, or
@@ -242,7 +349,8 @@ local function loadGatheringRouteEntry(profession,route,showNodes,filter)
         local suffix=" ("..index..")"
         routeName=base:sub(1,40-#suffix)..suffix
     end
-    if not routes[routeName] and not E:RouteLibraryFull() then
+    local created=not routes[routeName] and not E:RouteLibraryFull()
+    if created then
         local ok,err=E:SaveRoute(routeName,stops,false,{
             profession=profession,
             minimum=tostring(route.min),
@@ -251,8 +359,10 @@ local function loadGatheringRouteEntry(profession,route,showNodes,filter)
         })
         if not ok then FS:Print(err); return false,err end
     end
-    if not E:LoadRoute(routeName,not routes[routeName] and stops or nil,profession) then return false,FS.L.M_PROFESSIONS_LEAVE_COMBAT_BEFORE_LOADING_A_GATHERING end
-    if FS:IsModuleEnabled("Map") and M and M:Data().navigation then E:StartQueue() end
+    if not E:LoadRoute(routeName,not routes[routeName] and stops or nil,profession,M:Data().navigation) then
+        if created then routes[routeName]=nil; E:Data().routeDetails[routeName]=nil end
+        return false,"Could not load this route."
+    end
     if showNodes~=false and M then
         if not filter then M:Data().worldNodes=profession end
         M:Data().worldRoute=true
@@ -261,6 +371,16 @@ local function loadGatheringRouteEntry(profession,route,showNodes,filter)
     end
     FS:Print((FS.L.M_PROFESSIONS_LOADED_S_GATHERING_ROUTE_S_D):format(profession,route.zone,route.min,route.max,#stops))
     return true,routeName,route
+end
+
+local function loadGatheringRouteEntry(profession,route,showNodes,filter,loaded)
+    if not route then return false,FS.L.M_PROFESSIONS_NO_GATHERING_ROUTE_AVAILABLE_FOR..tostring(profession).."." end
+    local stops=routeStops(route)
+    return switchRoute(profession.." - "..route.zone.." - "..route.node,stops,function()
+        local ok,message=installGatheringRoute(profession,route,stops,showNodes,filter)
+        if ok and loaded then loaded() end
+        return ok,message,route
+    end)
 end
 
 function P:ApplyGatheringRoute(profession,skill,showNodes)
@@ -297,11 +417,9 @@ function P:ApplyZoneGatheringRoute(mapID,preferredProfession)
             end
         end
     end
-    local ok,message,route=loadGatheringRouteEntry(choice.profession,choice.route,true,preferredProfession)
-    if ok then
-        self.lastZoneRouteMap,self.lastZoneFilter,self.lastZoneRoute=mapID,preferredProfession,route
-    end
-    return ok,message,route
+    return loadGatheringRouteEntry(choice.profession,choice.route,true,preferredProfession,function()
+        self.lastZoneRouteMap,self.lastZoneFilter,self.lastZoneRoute=mapID,preferredProfession,choice.route
+    end)
 end
 
 function P:ShowGatheringNodes(profession)

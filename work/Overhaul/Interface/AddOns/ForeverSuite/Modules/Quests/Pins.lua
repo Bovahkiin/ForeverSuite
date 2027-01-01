@@ -2,7 +2,7 @@ local _,FS=...
 local Q,T=FS.modules.Quests,FS.Tools
 Q.minimapPins={}; Q.worldPins={}
 local function validPoint(x,y) return T:Number(x) and T:Number(y) and x>=0 and x<=1 and y>=0 and y<=1 end
-function Q:QuestLocations(map)
+function Q:QuestLocations(map,lookup,poisOnly)
     local result,seen={},{}
     local function add(row,x,y)
         if not row or not validPoint(x,y) or #result>=80 then return end
@@ -13,12 +13,25 @@ function Q:QuestLocations(map)
     if type(pois)=="table" then for _,poi in ipairs(pois) do
         if FS.HUD:Safe(poi) and type(poi)=="table" and T:Number(poi.questID) then add(self.byID[poi.questID],poi.x,poi.y) end
     end end
+    if lookup then
+        lookup.pois={}
+        for _,location in ipairs(result) do
+            local id=location.row.id
+            lookup.pois[id]=lookup.pois[id] or location
+        end
+    end
+    if poisOnly then return result end
+    -- A smart-route rebuild already queries the log. Export just this
+    -- fresh pass to navigation, never the older minimap cache.
+    if lookup then lookup.direct={}; lookup.onMap={} end
     for _,row in ipairs(self.rows) do
         if row.id then
             local questMap,x,y=T:Call(C_QuestLog and C_QuestLog.GetNextWaypoint,row.id)
+            if lookup and questMap then lookup.direct[row.id]={map=questMap,x=x,y=y} end
             if questMap==map and validPoint(x,y) then add(row,x,y)
             elseif not questMap and C_QuestLog and C_QuestLog.GetNextWaypointForMap then
                 local fx,fy=T:Call(C_QuestLog.GetNextWaypointForMap,row.id,map)
+                if lookup and validPoint(fx,fy) then lookup.onMap[row.id]={x=fx,y=fy} end
                 add(row,fx,fy)
             end
         end
@@ -133,12 +146,12 @@ local function sameLocations(a,b)
     end
     return true
 end
-function Q:CachedPinLocations(layer,map)
+function Q:CachedPinLocations(layer,map,lookup)
     self.pinLocations=self.pinLocations or {}
     local cache=self.pinLocations[layer]
     local now=GetTime()
     if not cache or cache.map~=map or now-cache.time>=1 then
-        local fresh=self:QuestLocations(map)
+        local fresh=self:QuestLocations(map,lookup)
         if cache and cache.map==map and sameLocations(cache.locations,fresh) then
             cache.time=now
         else
