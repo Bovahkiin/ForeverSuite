@@ -1,6 +1,6 @@
-# Testing ForeverSuite 2.0 in WoW Forever
+# ForeverSuite 2.0 in WoW Forever
 
-Follow the [player manual](work/Overhaul/README.md) and [in-game acceptance checklist](RELEASE-FS2.md#in-game-acceptance). Test all four folders from the same ZIP. Before upgrading, review the [settings transfer instructions](SETTINGS_TRANSFER.md).
+The maintainer completed and approved the in-game checks for 2.0.1 on January 1, 2027. See the [player manual](work/Overhaul/README.md) for installation and the [settings transfer guide](SETTINGS_TRANSFER.md) for upgrades.
 
 ## 1.0.30 development checks
 

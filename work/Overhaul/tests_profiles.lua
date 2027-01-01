@@ -20,6 +20,14 @@ assert(FS:AvailableVersion({updateAddonsList={ForeverSuite={"","2.0.0"}}})=="2.0
 reload("2.0.0",3)
 assert(not FS:AvailableVersion({updateAddonsList={ForeverSuite={"","2.0.0"}}}))
 reload("2.0.0-beta.9",3)
+manager.lastAddonVersion="2.0.0"
+FS.version="2.0.0"
+local managerData={updateAddonsList={ForeverSuite={"","ForeverSuite-2.0.1-forever.zip"}}}
+assert(FS:AvailableVersion(managerData)=="2.0.1")
+reload("2.0.1",4)
+assert(manager.backups[1].version=="2.0.0" and not FS:AvailableVersion(managerData))
+reload("2.0.1",4)
+print("PASS: WowUp patch detection and one profile backup for the 2.0.0 to 2.0.1 upgrade")
 manager.backups=oldBackups
 manager.lastAddonVersion=version
 FS.version=version

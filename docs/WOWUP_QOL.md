@@ -14,4 +14,4 @@ compare feature ideas with ForeverSuite. They do not assign release dates.
 | [RatingBuster](https://wowup.io/addons/54151) | **Gear Advisor → Show rating changes in item tooltips** compares crit, hit and haste using the selected equipment slots. | Reuses the item scores. Uses the [client conversion](https://wowaddons.gg/forever-api/PlayerScript) at the current rating and after the swap. Falls back to raw points. |
 | [Decursive](https://www.wowace.com/projects/decursive) | **Unit Frames → Party dispel markers** shows one letter for a readable debuff type the player has a spell for. | Updates affected party members only, stops aura events in raids and never casts. |
 
-See [in-game checks](../IN_GAME_TEST.md) and the [interface comparison](UI_COMPARISON.md).
+See the [interface comparison](UI_COMPARISON.md).

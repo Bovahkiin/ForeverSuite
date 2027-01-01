@@ -1,3 +1,15 @@
+# 2.0.1 - 2027-01-01
+
+ForeverSuite 2.0.1 for WoW Forever improves gear planning and brings the gear and profession catalogs up to date.
+
+- Gear Planner now recovers when item details arrive late, including after a level change or after you reopen the planner or re-enable Gear Advisor.
+- Find eight more gear items and 32 new item sources. Bosses, vendors and trainers now use English names. Duplicate sources listed under different languages have been combined.
+- Find Tannysa in Stormwind for all four Herbalism ranks. Four other trainer locations have been updated.
+- Chat filters no longer keep the sender and message text to detect duplicates. Support reports omit free-form details from blocked actions.
+- The optional settings transfer tool rejects conflicting keys and invalid values before preparing a file. The English player guides now match the controls in the addon.
+
+Update all four addon folders together. Your profiles and character guide progress use the same storage as 2.0.0. Open the Control Center with `/fs`.
+
 # 2.0.0 - 2026-12-31
 
 ForeverSuite 2.0 for WoW Forever. Install ForeverSuite, ForeverSuite_GearData, ForeverSuite_ProfessionData and ForeverSuite_GuideData together. Open the Control Center with /fs. Back up your settings before upgrading. Version 1.0.30 and 2.0 use the same account storage.

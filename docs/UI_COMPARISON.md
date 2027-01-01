@@ -15,7 +15,7 @@ All six ideas below have a ForeverSuite implementation. The additional combat in
 
 [WoW Forever aura access](https://wowaddons.gg/forever-api/C_Secrets) can change during play. The ordered filter skips restricted entries, checks at most 40 entries per affected plate and retains at most eight ranked icons. With priority off, the existing display limit bounds the scan. [Spell cooldowns](https://wowaddons.gg/forever-api/C_Spell) are checked on updates and expiry. No feature casts a spell for the player.
 
-Linked frames use separate screen positions. Circular links are refused. On a fitted layout, a link that cannot fit safely uses the fitted position until space is available. The [in-game checklist](../IN_GAME_TEST.md) covers combat behavior, readability and frame timing.
+Linked frames use separate screen positions. Circular links are refused. On a fitted layout, a link that cannot fit safely uses the fitted position until space is available.
 
 ## Implemented separately
 

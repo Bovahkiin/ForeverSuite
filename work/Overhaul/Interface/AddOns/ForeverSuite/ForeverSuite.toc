@@ -4,7 +4,7 @@
 ## IconTexture: Interface\AddOns\ForeverSuite\Assets\Icon-FS.png
 ## Author: DeluxiZ
 ## X-License: MIT
-## Version: 2.0.0
+## Version: 2.0.1
 ## SavedVariables: ForeverSuiteDB, ForeverSuiteStock, ForeverSuiteHub
 ## SavedVariablesPerCharacter: ForeverSuiteGuideDB
 ## OptionalDeps: OpenMap, Auctionator, TradeSkillMaster, Masque, ElvUI, wowup_data_addon

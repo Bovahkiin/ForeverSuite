@@ -1,5 +1,12 @@
 local _,FS=...
 FS.patchNotes={
+    {version="2.0.1",lines={
+        "Gear Planner now recovers late item details after level changes, reopening the planner or re-enabling Gear Advisor.",
+        "Find eight more gear items and 32 new item sources. Boss, vendor and trainer names are in English, with duplicate sources combined.",
+        "Visit Tannysa in Stormwind for all four Herbalism ranks. Four other trainer locations have been updated.",
+        "Chat filters no longer keep message text to detect duplicates. Support reports omit free-form details from blocked actions.",
+        "Use Profiles > Import layout & settings for full exports and Online presets for shared HUD layouts.",
+    }},
     {version="2.0.0",lines={
         "Welcome to ForeverSuite 2.0. Your existing settings remain available. Use Profiles to review your layout.",
         "Open /fs to explore the new Control Center. Pin tools from the Tool library, configure Modules and choose widgets on the Dashboard.",

@@ -48,9 +48,9 @@ Mining and Herbalism have 44 routes each, Skinning has 36 and Fishing has 34.
 Ratchet and the three Barrens oases now have separate paths. Existing personal
 copies of the older combined route remain available.
 
-The new paths use approximate search areas. Actual spawns, terrain, water
-access and travel between stops still need in-game checks. Skill bands are
-recommendations. A mixed route may include higher-skill resources.
+Routes show approximate search areas. Spawns can vary, and terrain or
+water access can affect travel between stops. Skill bands are recommendations.
+A mixed route may include higher-skill resources.
 
 Zone and resource references include the Forever guides linked above, the
 [mining](https://wowfedb.com/guide/mining/) and

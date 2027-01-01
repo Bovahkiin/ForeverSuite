@@ -65,7 +65,7 @@ assert pr["add-paths"].splitlines() == [str(ADVISOR.relative_to(root).as_posix()
 print("PASS: five FS2 workflows, triggers, paths, draft and prerelease guards")
 
 # Run the embedded workflow code with synthetic release assets and no external I/O.
-fixture_version = "2.0.0"
+fixture_version = release.build.VERSION
 fixture_zip = f"ForeverSuite-{fixture_version}-forever.zip"
 fixture_sha = Path(fixture_zip).with_suffix(".sha256").name
 discord_env = dict(DISCORD_WEBHOOK_URL="https://example.invalid/webhook", GITHUB_TOKEN="fixture",
@@ -87,6 +87,9 @@ def check_discord(assets, valid=False):
         assert valid, "An invalid release reached the Discord webhook"
         send.assert_called_once()
         payload = json.loads(send.call_args.args[0].data)
+        mention = fixture_version.endswith(".0")
+        assert payload["content"] == ("@everyone" if mention else "")
+        assert payload["allowed_mentions"]["parse"] == (["everyone"] if mention else [])
         link = payload["embeds"][0]["fields"][1]["value"]
         assert link == f"[{fixture_zip}](https://example.invalid/{fixture_zip})"
 

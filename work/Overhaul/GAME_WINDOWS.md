@@ -53,7 +53,3 @@ The mailbox, merchant, auction house and gem windows share screen space with FS2
 The client keeps all buttons and input fields for **player trading, the Legacy tree, the dressing room, transmogrification, the Black Market, guild tabards, guild renaming, item upgrades, other item services, recipe inspection and chat settings**. Where permitted, FS2 adds its own border, title bar and background. It skips protected windows. For example, [WoW's player trading code](https://raw.githubusercontent.com/Gethe/wow-ui-source/forever/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.lua) protects the money field.
 
 WoW handles graphics and sound settings, support, the shop, account and security screens and the client's final confirmations. See the [user guide](README.md) for the existing FS2 windows for bags, banks, your character, spells, talents, professions, collections and your guild.
-
-## Testing
-
-The tests run the packaged addon in a Lua 5.1 simulator. They cover opening and closing windows, switching to and from the client, confirmations, price and target changes, combat and different screen sizes. The simulation made no real purchases, sent no messages or invitations and changed no accounts. Permissions, server responses and protected actions still need to be verified in WoW.

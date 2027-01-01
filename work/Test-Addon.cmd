@@ -26,7 +26,7 @@ if "%FS_TEST_RESULT%"=="0" (
 ) else (
     echo Offline checks failed. Share the error above when reporting the issue.
 )
-echo Actual game rendering and secure hardware actions still need an in-game check.
+echo Offline checks use the simulator and leave the game installation untouched.
 if not "%~1"=="--no-pause" pause
 popd
 exit /b %FS_TEST_RESULT%

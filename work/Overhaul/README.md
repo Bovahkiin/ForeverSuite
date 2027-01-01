@@ -125,7 +125,7 @@ ForeverSuite reuses the settings storage from 1.0.30. If you used a separate tes
 
 ## Files
 
-- `ForeverSuite-2.0.0-forever.zip` contains the four addon folders. To install manually, extract this archive into `_forever_\Interface\AddOns`.
+- `ForeverSuite-2.0.1-forever.zip` contains the four addon folders. To install manually, extract this archive into `_forever_\Interface\AddOns`.
 - `Stable/Interface/AddOns` contains the same files, ready to use in game.
 - `Interface/AddOns` contains the source files used for the build. Use this directory only for addon development. Its folder names match those in the stable release.
 - The [addon assets](Interface/AddOns/ForeverSuite/Assets) include the logo and wordmark. The static fonts were created from [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) and [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope). Both licenses are included alongside the fonts in the addon.
