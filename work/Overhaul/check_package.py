@@ -28,7 +28,7 @@ def load_pack(lua, suffix=""):
         if not entry or entry.startswith("#"):
             continue
         chunk = (folder / entry).read_text(encoding="utf-8")
-        assert not re.search(r"ForeverSuite" + "Beta|/fs" + "beta|2[.]0 " + "Beta", chunk, re.I), entry
+        assert not re.search(r"ForeverSuite" + "Beta|/fs" + "beta" + r"|2[.]0\s+b\s*e\s*t\s*a\b", chunk, re.I), entry
         load(chunk, "@" + entry)(name, namespace)
     return namespace
 

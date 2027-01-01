@@ -331,6 +331,9 @@ FS.locales.enUS = {
     PRESET_TITLE_MISMATCH = "The Discord title does not match the preset name and version. Check the original post.",
 
     -- Control Center chrome & navigation
+    CC_DISCORD = "Join Discord",
+    CC_DISCORD_HELP = "Select the ForeverSuite Discord invite to copy it.",
+    CC_DISCORD_COPY = "Discord invite  -  Ctrl+C to copy",
     CC_MADE_BY = "Made by DeluxiZ",
     CC_SECTIONS = "SECTIONS",
     CC_QUICK_LINKS = "QUICK LINKS",

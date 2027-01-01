@@ -291,6 +291,52 @@ local function page(f)
     f.bodyNodes[#f.bodyNodes+1]=p
     return p
 end
+-- Keep the invite local. The player chooses when to copy and open it.
+local function showDiscord(f)
+    if InCombatLockdown() then FS:Print(FS.Text.leaveCombat); return end
+    GameTooltip:Hide()
+    local box=f.discordPanel
+    if not box then
+        box=CreateFrame("Frame",nil,f,"BackdropTemplate")
+        f.discordPanel=box
+        box:Hide()
+        box:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",224,8)
+        box:SetSize(366,82)
+        box:SetFrameLevel(f:GetFrameLevel()+80)
+        box:EnableMouse(true)
+        E:Surface(box,"card")
+        text(box,FS:Tr("CC_DISCORD_COPY"),14,6,304,26,14,paper,FS.boldFont)
+        local function close() box:Hide() end
+        box.close=button(box,328,4,32,30,"Close",nil,close,FS:Tr("TEXT_CLOSE"),true)
+        local field=T:Edit(box,12,-39,342)
+        box.address=field
+        local invite=FS.modules.Profiles.presetInvite
+        field:SetMaxLetters(#invite)
+        field:SetText(invite)
+        field:SetScript("OnTextChanged",function(self,byUser)
+            if byUser then
+                self:SetText(invite)
+                if self.HighlightText then self:HighlightText() end
+            end
+        end)
+        field:SetScript("OnEscapePressed",close)
+        field:SetScript("OnEnterPressed",close)
+        box:SetScript("OnEvent",close)
+        box:SetScript("OnHide",function(self)
+            self:UnregisterEvent("PLAYER_REGEN_DISABLED")
+            field:ClearFocus()
+        end)
+        f:HookScript("OnHide",close)
+    elseif box:IsShown() then
+        box:Hide()
+        return
+    end
+    box:Show()
+    box:RegisterEvent("PLAYER_REGEN_DISABLED")
+    box.address:SetFocus()
+    if box.address.HighlightText then box.address:HighlightText() end
+end
+
 function E:Build(f)
     f.eclipse=true
     f.rail=rect(f,1,1,214,758,{.061,.062,.1})
@@ -298,7 +344,7 @@ function E:Build(f)
     rect(f,216,70,923,1,edge)
     f.logo=icon(f,"Icon",13,11,56)
     text(f,"ForeverSuite",72,17,142,24,16,paper,FS.displayFont)
-    text(f,"2.0   B E T A",74,41,134,17,10,gold,FS.boldFont)
+    f.versionLabel=text(f,"v"..FS.version,74,41,134,17,10,gold,FS.boldFont)
     text(f,"WORKSPACE",26,96,164,18,11,muted,FS.boldFont)
     f.tabs={}
     for i,entry in ipairs(nav) do
@@ -317,12 +363,15 @@ function E:Build(f)
         f.quickLinks[i]=b
     end
     f.linkSet=basicLinks
-    rect(f,24,677,166,1,edge)
-    f.current=button(f,12,690,191,54,"User",nil,function() FS:ShowWorkspacePage("profiles") end,"Switch or manage profiles",true)
+    rect(f,24,656,166,1,edge)
+    f.current=button(f,12,662,191,54,"User",nil,function() FS:ShowWorkspacePage("profiles") end,"Switch or manage profiles",true)
     at(f.current.glyph,11,14,26,26)
     text(f.current,"ACTIVE PROFILE",47,6,132,16,10,muted,FS.boldFont)
     f.current.name=text(f.current,"",47,23,126,23,14,paper,FS.boldFont)
     icon(f.current,"Chevron",170,21,12,muted)
+    f.discord=button(f,12,720,191,32,"Link",FS:Tr("CC_DISCORD"),function() showDiscord(f) end,FS:Tr("CC_DISCORD_HELP"),true)
+    f.discord:ClearAllPoints()
+    f.discord:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",12,8)
     f.title=text(f,"Control Center",240,16,360,38,23,paper,FS.boldFont)
     -- Keep both modes within reach while a long form is scrolled.
     f.basicMode=button(f,395,16,104,38,nil,"Basic",function() FS.Beginner:ChooseMode(false) end,
@@ -366,9 +415,11 @@ function E:Paint(f)
     paint(f.library.search)
     skin(f.moduleSearch,panel,edge)
     for _,b in ipairs(f.quickLinks) do paint(b) end
-    paint(f.current); paint(f.close); paint(f.bell)
+    paint(f.current); paint(f.discord); paint(f.close); paint(f.bell)
+    if f.discordPanel then paint(f.discordPanel.close) end
 end
 function E:Header(f,section)
+    if f.discordPanel and f.discordPanel:IsShown() and f.section~=section then f.discordPanel:Hide() end
     local active=f.embeddedSection or section
     f.section=section
     f.title:SetText("Control Center")

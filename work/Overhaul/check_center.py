@@ -14,6 +14,18 @@ assert(FS.patchNotes[1].version==FS.version and #FS.patchNotes[1].lines>0)
 assert(f.home.greeting:GetFont()==FS.displayFont)
 assert(FS.font:find("ForeverSuite",1,true))
 assert(FS.Themes:DisplayName(FS.db.appearance.theme)=="Eclipse")
+assert(f.versionLabel:GetText()=="v"..packageVersion)
+local function footer()
+    local link=f.discord
+    local anchor,parent,relative,x,y=link:GetPoint()
+    assert(link:IsShown() and link:GetParent()==f and link.label:GetText()=="Join Discord")
+    assert(anchor=="BOTTOMLEFT" and parent==f and relative=="BOTTOMLEFT" and y>=8)
+    assert(x>=0 and x+link:GetWidth()<f.contentLeft)
+    local last=f.quickLinks[#f.quickLinks]
+    local profileTop=-select(3,f.current:GetPoint())
+    assert(-select(3,last:GetPoint())+last:GetHeight()<profileTop)
+    assert(profileTop+f.current:GetHeight()<f:GetHeight()-y-link:GetHeight())
+end
 local function page(key)
     f.tabs[key]:Click()
     assert(f.section==key and not f.embeddedPage,key)
@@ -29,6 +41,7 @@ for _,dim in ipairs({{1024,600},{1280,720},{1920,1080},{3440,1440}}) do
     UIParent:SetSize(unpack(dim))
     for _,key in ipairs({"tools","library","modules","widgets","settings","profiles"}) do
         page(key)
+        footer()
         local scale=f:GetScale()
         assert(f:GetWidth()*scale<=dim[1]-31 and f:GetHeight()*scale<=dim[2]-31)
         assert(f.scrollOffset<=f.scrollMaximum)
@@ -42,6 +55,33 @@ assert(lib.essentials.selected and f.basicMode.selected and #lib.matches<=10)
 f.advancedMode:Click()
 local total=#lib.matches
 assert(total==#FS.Workspace.tools and total>50 and #lib.rows<=16)
+do
+    FS:ScrollConfig(f.scrollMaximum)
+    local offset,profile=f.scrollOffset,FS.db.profiles.current
+    footer()
+    f.discord:Click()
+    local dialog=f.discordPanel
+    local input=dialog.address
+    local url=FS.modules.Profiles.presetInvite
+    assert(url:match("^https://discord%.gg/[%w%-]+$"))
+    assert(dialog:IsShown() and dialog:GetParent()==f and dialog.events.PLAYER_REGEN_DISABLED)
+    assert(input:HasFocus() and input:GetText()==url and input.highlighted[2]==#url)
+    assert(input.fsEclipseRole=="input" and dialog.fsEclipseRole=="card")
+    input:SetText("replacement")
+    input:GetScript("OnTextChanged")(input,true)
+    assert(input:GetText()==url)
+    input:GetScript("OnEscapePressed")(input)
+    assert(not dialog:IsShown() and not input:HasFocus() and not dialog.events.PLAYER_REGEN_DISABLED)
+    input.HighlightText=false
+    f.discord:Click()
+    assert(dialog:IsShown() and input:HasFocus() and input:GetText()==url)
+    input.HighlightText=nil
+    dialog.close:Click()
+    assert(not dialog:IsShown() and f.discordPanel==dialog and not input:HasFocus())
+    assert(f.section=="library" and f.scrollOffset==offset and FS.db.profiles.current==profile)
+    FS:ScrollConfig(0)
+end
+print("PASS: fixed Discord footer, invite selection, manual copy fallback and unchanged scroll and profile")
 local function visible(y)
     FS:ScrollConfig(y)
     for i,tool in ipairs(lib.matches) do
@@ -128,6 +168,11 @@ assert(f.embeddedPage==FS.themePicker)
 for i,card in ipairs(FS.themePicker.cards) do
     card:Click()
     assert(FS.db.appearance.theme==card.themeName)
+    footer()
+    f.discord:Click()
+    assert(f.discordPanel:IsShown() and f.discordPanel.address:GetText()==FS.modules.Profiles.presetInvite)
+    f.discord:Click()
+    assert(not f.discordPanel:IsShown())
     assert(card.title:GetText()==({"Eclipse","Solstice","Verdigris","Polaris","Moonstone"})[i])
     assert(f.home.greeting:GetFont()==FS.displayFont)
 end
@@ -155,7 +200,11 @@ f.tour:Click()
 assert(FS.Beginner.tourWindow:IsShown())
 FS.Beginner.tourWindow:Hide()
 page("tools")
+f.discord:Click()
 TEST.combat=true
+f.discordPanel:GetScript("OnEvent")(f.discordPanel,"PLAYER_REGEN_DISABLED")
+f.discord:Click()
+assert(not f.discordPanel:IsShown() and not f.discordPanel.address:HasFocus())
 local enabled=FS.db.minimap.show
 f.home.buttons[1]:Click()
 assert(FS.db.minimap.show==enabled)
@@ -168,14 +217,15 @@ for _,b in ipairs(f.quickLinks) do
     FS:ShowWorkspacePage("tools")
 end
 f.basicMode:Click()
+f.discord:Click()
 f.close:Click()
-assert(not f:IsShown())
+assert(not f:IsShown() and not f.discordPanel.address:HasFocus())
 FS.startupHandled=nil
 FS:QueueStartup()
 Drain()
 assert(not f:IsShown(),"do not reopen the stable overview every login")
 SlashCmdList.FOREVERSUITE("")
-assert(f:IsShown())
+assert(f:IsShown() and not f.discordPanel:IsShown())
 assert(#(FS.runtimeErrors or {})==0,table.concat(FS.runtimeErrors or {}, " | "))
 print("PASS: quick settings, themes, widget editing, tour, combat guard, quick links, second login and /fs")
 
