@@ -35,7 +35,7 @@ Statistics Dashboard and Guild Tools.
 
 The closing work added [guild profile exchange and community themes](README.md#community-themes),
 the [versioned plugin API](docs/PLUGIN_API.md) and a
-[module locale catalog](Localization/Modules.lua). These additions have
+[module locale catalog](work/Overhaul/Interface/AddOns/ForeverSuite/Localization/Modules.lua). These additions have
 offline coverage. The earlier in-game confirmation applies to the features
 that were available at the time.
 
