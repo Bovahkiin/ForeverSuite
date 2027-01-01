@@ -3,7 +3,7 @@
 ## Notes: Optional quest facts for WoW Forever. Loaded when a guide opens.
 ## Author: DeluxiZ, NorgannonDB contributors
 ## X-License: GPL-3.0
-## Version: 2.0.1
+## Version: 2.0.2
 ## Dependencies: ForeverSuite
 ## LoadOnDemand: 1
 

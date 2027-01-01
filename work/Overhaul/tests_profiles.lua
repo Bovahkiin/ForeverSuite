@@ -28,6 +28,13 @@ reload("2.0.1",4)
 assert(manager.backups[1].version=="2.0.0" and not FS:AvailableVersion(managerData))
 reload("2.0.1",4)
 print("PASS: WowUp patch detection and one profile backup for the 2.0.0 to 2.0.1 upgrade")
+local nextData={updateAddonsList={ForeverSuite={"","ForeverSuite-2.0.2-forever.zip"}}}
+assert(FS:AvailableVersion(nextData)=="2.0.2")
+reload("2.0.2",5)
+assert(manager.backups[1].version=="2.0.1" and not FS:AvailableVersion(nextData))
+reload("2.0.2",5)
+assert(manager.backups[2].version=="2.0.0")
+print("PASS: upgrading from 2.0.1 to 2.0.2 adds one restore point and keeps earlier backups")
 manager.backups=oldBackups
 manager.lastAddonVersion=version
 FS.version=version

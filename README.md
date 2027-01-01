@@ -10,11 +10,11 @@ ForeverSuite 2.0 (FS2) brings profiles, interface layouts and gameplay tools tog
 
 ## Build and test
 
-Use Python 3.12 with the packages in `work/requirements-ci.txt`. From the repository root, run `work\Test-Addon.cmd --no-pause` to build all four packs and test them in the Lua 5.1 simulator. The ZIP is written to `work/Overhaul/ForeverSuite-2.0.1-forever.zip`. The tests leave the game installation untouched.
+Use Python 3.12 with the packages in `work/requirements-ci.txt`. From the repository root, run `work\Test-Addon.cmd --no-pause` to build all four packs and test them in the Lua 5.1 simulator. The ZIP is written to `work/Overhaul/ForeverSuite-2.0.2-forever.zip`. The tests leave the game installation untouched.
 
 ## GitHub and distribution
 
-The [release workflow](.github/workflows/release.yml) builds and tests the four FS2 packs. Run `python -B work/build_github_release.py` locally to produce the same candidate, checksum and release notes under `dist/fs2-2.0.1/`. The builder accepts stable 2.x versions. The CurseForge and Discord workflows skip prereleases.
+The [release workflow](.github/workflows/release.yml) builds and tests the four FS2 packs. Run `python -B work/build_github_release.py` locally to produce the same candidate, checksum and release notes under `dist/fs2-2.0.2/`. The builder accepts stable 2.x versions. The CurseForge and Discord workflows skip prereleases.
 
 See the [release and recovery checklist](RELEASE-FS2.md) and [changelog](CHANGELOG.md). The [talent update workflow](.github/workflows/update-data.yml) stages its inputs in a temporary directory and checks that all 76 original guide IDs still identify the same builds.
 

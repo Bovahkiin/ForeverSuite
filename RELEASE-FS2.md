@@ -1,6 +1,6 @@
 # Releasing ForeverSuite 2.0 on GitHub
 
-[Stable version 2.0.0](https://github.com/Bovahkiin/ForeverSuite/releases/tag/v2.0.0) shipped for WoW Forever, interface 16001. The current release candidate is **2.0.1** for the same interface. Choose a new version for each release and update the commands accordingly.
+[Stable version 2.0.1](https://github.com/Bovahkiin/ForeverSuite/releases/tag/v2.0.1) shipped for WoW Forever, interface 16001. The current release candidate is **2.0.2** for the same interface. Choose a new version for each release and update the commands accordingly.
 
 ## Before the next release
 
@@ -17,11 +17,11 @@ luacheck work/Overhaul/Interface/AddOns
 python -B work/build_github_release.py
 ```
 
-The last command builds and tests the ZIP, then copies it to `dist/fs2-2.0.1/` alongside its SHA-256 checksum, release notes and `release-info.json`. In that directory, run `sha256sum -c ForeverSuite-2.0.1-forever.sha256`. Expect exactly four folders, `ForeverSuite`, `ForeverSuite_GearData`, `ForeverSuite_ProfessionData` and `ForeverSuite_GuideData`. The three data packs load on demand. Check that the Guide Data license and attribution are included.
+The last command builds and tests the ZIP, then copies it to `dist/fs2-2.0.2/` alongside its SHA-256 checksum, release notes and `release-info.json`. In that directory, run `sha256sum -c ForeverSuite-2.0.2-forever.sha256`. Expect exactly four folders, `ForeverSuite`, `ForeverSuite_GearData`, `ForeverSuite_ProfessionData` and `ForeverSuite_GuideData`. The three data packs load on demand. Check that the Guide Data license and attribution are included.
 
 ## In-game acceptance
 
-The maintainer [approved the in-game checks](IN_GAME_TEST.md) for 2.0.1 on January 1, 2027. Keep the [settings recovery procedure](SETTINGS_TRANSFER.md) available when upgrading.
+Confirm the candidate in WoW Forever and review the [release images](.github/RELEASE_MEDIA.md) before publishing. The [previous game check](IN_GAME_TEST.md) applies to 2.0.1 only. Keep the [settings recovery procedure](SETTINGS_TRANSFER.md) available when upgrading.
 
 ## GitHub Actions
 

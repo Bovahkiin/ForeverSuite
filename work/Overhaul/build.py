@@ -10,7 +10,7 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "Interface" / "AddOns"
 STAGE = HERE / "Stable" / "Interface" / "AddOns"
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 ARCHIVE = HERE / f"ForeverSuite-{VERSION}-forever.zip"
 TITLE = "ForeverSuite"
 PACKS = {"": "", "_GearData": " Gear Data", "_ProfessionData": " Profession Data",

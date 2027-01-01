@@ -1,5 +1,14 @@
 local _,FS=...
 FS.patchNotes={
+    {version="2.0.2",lines={
+        "Follow Gear Planner scan progress. Global Search updates as item names become available.",
+        "Search and sort bags with fewer inventory scans. Selling still checks current protection rules and locks.",
+        "Quest navigation and raid frames now share repeated work. Health and power updates stay immediate.",
+        "Save your current waypoint queue, replace it or cancel before switching to a different route.",
+        "Check same-realm alt materials and the age of your stock records in profession plans.",
+        "See confirmed daily and weekly turn-ins in Alt Tracker. Missing information stays marked as unknown.",
+        "Use Join Discord at the bottom of the Control Center to copy the community invite.",
+    }},
     {version="2.0.1",lines={
         "Gear Planner now recovers late item details after level changes, reopening the planner or re-enabling Gear Advisor.",
         "Find eight more gear items and 32 new item sources. Boss, vendor and trainer names are in English, with duplicate sources combined.",
