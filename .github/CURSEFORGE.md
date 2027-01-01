@@ -1,4 +1,4 @@
-# ForeverSuite for WoW Forever
+# ForeverSuite 2.0 for WoW Forever
 
 Plan your next upgrade, prepare for a raid and check your alts from one Control Center. Type **/fs** to open ForeverSuite, pin the tools you use most and choose which modules to enable.
 
@@ -25,6 +25,6 @@ To share your own layout, enter a public name and version, choose **Prepare Disc
 
 ## Getting started
 
-Install the WoW Forever file and enable ForeverSuite on the character selection screen. Use **/fs tour** for a walkthrough, **/fs help** for layout recovery or **/fs addons** to review compatibility options.
+Back up your settings before upgrading. Install ForeverSuite, ForeverSuite_GearData, ForeverSuite_ProfessionData and ForeverSuite_GuideData together. Enable all four at character selection. Use **/fs tour** for a walkthrough, **/fs help** for layout recovery or **/fs addons** to review compatibility options.
 
 [GitHub](https://github.com/Bovahkiin/ForeverSuite) · [Discord support and community](https://discord.gg/wmBcax2bvJ)

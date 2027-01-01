@@ -56,6 +56,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     atlas = build(args.render_dir)
     root = Path(__file__).resolve().parents[1]
-    atlas.save(root / "Assets" / "Menu" / "FantasyAtlas.png")
+    output = root / "dist" / "artwork" / "Assets" / "Menu" / "FantasyAtlas-raw.png"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    atlas.save(output)
     if args.preview:
         preview(atlas, args.preview)

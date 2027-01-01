@@ -11,7 +11,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import render_menu_icons as icons
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'Assets' / 'Minimap'
+OUT = ROOT / 'dist' / 'artwork' / 'Minimap-raw'
 icons.bpy = bpy
 
 

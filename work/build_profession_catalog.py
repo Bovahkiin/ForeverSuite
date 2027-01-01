@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 BUILD = '1.60.1.71619'
-EG_REVISION = 'd342e7acbd9e20495b244eaaf2feb331f4a72f53'
+EG_REVISION = 'c98f75e483a30efe6d0e7aa324687a384dd337cb'
 PROFESSIONS = (129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393)
 GATHERING = {182, 186, 356, 393}
 
@@ -126,4 +126,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inputs', type=Path)
     args = parser.parse_args()
-    build(args.inputs, Path(__file__).resolve().parents[1] / 'ForeverSuite_ProfessionData' / 'Catalog.lua')
+    output = Path(__file__).resolve().parents[1] / 'dist' / 'catalogs' / 'ForeverSuite_ProfessionData' / 'Catalog.lua'
+    output.parent.mkdir(parents=True, exist_ok=True)
+    build(args.inputs, output)

@@ -2,6 +2,7 @@
 
 De actieve versie voor WoW Forever is **ForeverSuite 2.0**. Open het Control Center met `/fs` of de minimapknop.
 
+- [GitHub-release](https://github.com/Bovahkiin/ForeverSuite/releases/latest) · [CurseForge](https://www.curseforge.com/wow/addons/foreversuite-by-deluxiz) · [WowUp](https://wowup.io/addons/2797977)
 - [Instellingen veilig overzetten](OVERDRACHT.md)
 - [Handleiding en live testen](work/Overhaul/LEESMIJ.md)
 - [Broncode en de drie datapakketten](work/Overhaul/Interface/AddOns)
@@ -16,6 +17,16 @@ Gebruik Python 3.12 met de pakketten uit `work/requirements-ci.txt`. Met `work\T
 De bestaande [releaseworkflow](.github/workflows/release.yml) bouwt en test de vier FS2-pakketten. Gebruik lokaal `python -B work/build_github_release.py` voor dezelfde kandidaat met checksum en release notes. De uitvoer staat onder `dist/fs2-2.0.0/`. De builder accepteert stabiele 2.x-versies. De stabiele CurseForge- en Discord-workflows slaan prereleases over.
 
 Bekijk de [releasechecklist en herstelroute](RELEASE-FS2.md) en het [changelog](CHANGELOG.md). De bestaande [talentupdate](.github/workflows/update-data.yml) gebruikt tijdelijke bronbestanden en bewaakt de identiteit van de 76 oorspronkelijke gidsen.
+
+## Community themes
+
+De [pluginhandleiding](docs/PLUGIN_API.md) beschrijft het aanleveren van een thema. Vertalingen staan onder [Localization](work/Overhaul/Interface/AddOns/ForeverSuite/Localization/Modules.lua).
+
+## Catalogi en afbeeldingen
+
+De scripts `work/build_gear_catalog.py` en `work/build_profession_catalog.py` verwachten een map met de invoerbestanden uit de bijbehorende DATA_SOURCES.md. Vergelijk de resultaten in `dist/catalogs` met de bestaande catalogi voordat je een wijziging overneemt. Gebruik de versie van de gegevensbron die in het script staat.
+
+De beeldgenerators schrijven hun voorstellen naar `dist/artwork`. Maak eerst de Blender-iconen met `work/render_menu_icons.py` in een aparte uitvoermap. Geef deze map aan `work/build_themed_icons.py`. Draai daarna `work/generate_four_themes.py` om de vier thema's te genereren. Zonder nieuwe renders gebruikt dit script de atlas van FS2. De [mediagids](.github/RELEASE_MEDIA.md) beschrijft de publicatie van beelden.
 
 ## Historische versie
 

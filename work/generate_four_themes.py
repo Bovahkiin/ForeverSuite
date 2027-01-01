@@ -16,9 +16,11 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
-THEMES_DIR = ROOT / "Assets" / "Themes"
-MINIMAP_DIR = ROOT / "Assets" / "Minimap"
-ATLAS_PATH = ROOT / "Assets" / "Menu" / "FantasyAtlas.png"
+ASSETS = ROOT / "dist" / "artwork" / "Assets"
+THEMES_DIR = ASSETS / "Themes"
+MINIMAP_DIR = ASSETS / "Minimap"
+ATLAS_PATH = ASSETS / "Menu" / "FantasyAtlas.png"
+SOURCE_ATLAS = ROOT / "work/Overhaul/Interface/AddOns/ForeverSuite/Assets/Menu/FantasyAtlas.png"
 
 THEMES = [
     {
@@ -632,23 +634,16 @@ def rebuild_menu_atlas() -> None:
       Row 3: Emerald Dream        <- old row 4 (Verdant Relic, saturation-tuned for Emerald Dream)
       Row 4: Die-Hard Minimalist  <- old row 2 (Titanium Signal, crisp slate/cyan tuning)
     """
-    import io
-    import subprocess
-
     CELL, COLUMNS, ATLAS = 36, 27, 1024
     ROW_PAIR_H = CELL * 2  # 72 px per theme (54 icons = 2 rows of 27)
-    old = Image.open(ATLAS_PATH).convert("RGBA")
-    # If already repacked (row 5 empty), fetch the 12-row source atlas from git HEAD if available
+    # Prefer an unprocessed Blender export, otherwise use the bundled FS2 atlas.
+    source = ASSETS / "Menu" / "FantasyAtlas-raw.png"
+    old = Image.open(source if source.exists() else SOURCE_ATLAS).convert("RGBA")
+    ATLAS_PATH.parent.mkdir(parents=True, exist_ok=True)
     if old.crop((0, 5 * ROW_PAIR_H, COLUMNS * CELL, 6 * ROW_PAIR_H)).getchannel("A").getextrema()[1] == 0:
-        res = subprocess.run(["git", "show", "HEAD:Assets/Menu/FantasyAtlas.png"], cwd=ROOT, capture_output=True)
-        if res.returncode == 0 and res.stdout:
-            cand = Image.open(io.BytesIO(res.stdout)).convert("RGBA")
-            if cand.crop((0, 5 * ROW_PAIR_H, COLUMNS * CELL, 6 * ROW_PAIR_H)).getchannel("A").getextrema()[1] > 0:
-                old = cand
-            else:
-                return
-        else:
-            return
+        # The five bundled rows are already in their final order.
+        old.save(ATLAS_PATH)
+        return
     new_atlas = Image.new("RGBA", (ATLAS, ATLAS), (0, 0, 0, 0))
 
     mapping = [
@@ -710,7 +705,7 @@ def main() -> None:
         print(f"Generated theme {idx:02d}: {t['name']}")
 
     rebuild_menu_atlas()
-    print("Rebuilt Assets/Menu/FantasyAtlas.png for Legacy + 4 themes")
+    print("Staged menu atlas", ATLAS_PATH)
 
 
 if __name__ == "__main__":

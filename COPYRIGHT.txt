@@ -20,10 +20,17 @@ Gear and Profession companion catalogs (ForeverSuite_GearData and
 ForeverSuite_ProfessionData) adapt factual datasets published by Efficient Games
 under the Creative Commons Attribution 4.0 International License (CC BY 4.0,
 https://creativecommons.org/licenses/by/4.0/). See
-ForeverSuite_GearData/DATA_SOURCES.md and
-ForeverSuite_ProfessionData/DATA_SOURCES.md for full attribution and modifications.
+work/Overhaul/Interface/AddOns/ForeverSuite_GearData/DATA_SOURCES.md and
+work/Overhaul/Interface/AddOns/ForeverSuite_ProfessionData/DATA_SOURCES.md
+for full attribution and modifications.
 
 Disenchant material facts reference WoW Professions' Forever guide and Everloot's
-Forever observations. See Modules/AuctionHouse/DATA_SOURCES.md for coverage,
+Forever observations. See
+work/Overhaul/Interface/AddOns/ForeverSuite/Modules/AuctionHouse/DATA_SOURCES.md for coverage,
 sources and limitations. Their guide prose, code and drop-rate samples are not
 distributed. ForeverSuite is independent of these projects.
+
+The Guide Data pack includes modified GPL-3.0 material from NorgannonDB.
+See work/Overhaul/Interface/AddOns/ForeverSuite_GuideData/ for its LICENSE,
+COPYRIGHT.txt, source credits and DATA_SOURCES.md. Cinzel and Manrope retain
+their OFL notices in work/Overhaul/Interface/AddOns/ForeverSuite/Assets/Fonts.

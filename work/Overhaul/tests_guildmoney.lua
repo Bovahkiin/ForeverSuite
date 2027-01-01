@@ -1,4 +1,4 @@
--- Run only in the check_vendor.py simulator. No game transactions.
+-- Run only in the check_hud.py simulator. No game transactions.
 local G=FS.GuildBank
 local originals={window=G.window,money=G.money,Ready=G.Ready,Message=G.Message}
 local deposit,withdraw,rights,cap,secret=_G.DepositGuildBankMoney,_G.WithdrawGuildBankMoney,

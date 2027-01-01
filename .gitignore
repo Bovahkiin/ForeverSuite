@@ -34,6 +34,12 @@ Thumbs.db
 !/work/Overhaul/Preview/items.json
 !/work/Overhaul/Preview/spells.json
 !/work/build_github_release.py
+!/work/build_gear_catalog.py
+!/work/build_profession_catalog.py
+!/work/build_themed_icons.py
+!/work/generate_four_themes.py
+!/work/render_menu_icons.py
+!/work/render_minimap_frames.py
 !/work/check_release_pipeline.py
 !/work/check_removed_features.py
 !/work/validate_talents.lua

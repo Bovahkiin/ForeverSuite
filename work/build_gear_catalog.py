@@ -12,7 +12,7 @@ BUILDS = (
     '1.60.1.71037', '1.60.1.71091', '1.60.1.71139', '1.60.1.71309',
     '1.60.1.71346', '1.60.1.71427', '1.60.1.71542', '1.60.1.71619',
 )
-EG_REVISION = 'd342e7acbd9e20495b244eaaf2feb331f4a72f53'
+EG_REVISION = 'c98f75e483a30efe6d0e7aa324687a384dd337cb'
 EQUIPMENT = {1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22, 23, 25, 26, 28}
 
 
@@ -115,5 +115,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inputs', type=Path)
     args = parser.parse_args()
-    output = Path(__file__).resolve().parent.parent / 'ForeverSuite_GearData' / 'Catalog.lua'
+    output = Path(__file__).resolve().parents[1] / 'dist' / 'catalogs' / 'ForeverSuite_GearData' / 'Catalog.lua'
+    output.parent.mkdir(parents=True, exist_ok=True)
     build(args.inputs, output)

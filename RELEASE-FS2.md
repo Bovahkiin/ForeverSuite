@@ -1,12 +1,11 @@
 # ForeverSuite 2.0 naar GitHub
 
-Doel is de bestaande repository [Bovahkiin/ForeverSuite](https://github.com/Bovahkiin/ForeverSuite). De huidige kandidaat is `2.0.0` voor WoW Forever, interface 16001. Publicatie is een aparte beslissing.
+De [stabiele versie 2.0.0](https://github.com/Bovahkiin/ForeverSuite/releases/tag/v2.0.0) is gepubliceerd voor WoW Forever, interface 16001. Deze checklist gebruikt 2.0.0 als voorbeeld. Kies voor iedere volgende release een nieuw versienummer en pas de opdrachten aan.
 
-## Vóór de eerste push
+## Voor de volgende release
 
-- [ ] Controleer de migratiecommit met `git diff --stat HEAD^ HEAD`. Controleer dat de werkmap schoon is en dat de basis overeenkomt met de actuele standaardbranch.
-- [ ] Laat de bestaande roadmap ongewijzigd. Laat de historische tags, releases en lokale map Legacy intact. De oudere bron kan voor de eerste FS2-test nog in Git bestaan. De FS2-builder gebruikt uitsluitend `work/Overhaul/Interface/AddOns`.
-- [ ] Controleer in GitHub Releases ook concepten. Controleer dat v2.0.0 vrij is. Stop bij een conflict en kies samen een nieuwe versie.
+- [ ] Controleer de basiscommit en de volledige diff op de actuele standaardbranch. Bewaar de roadmap, historische tags en releases. De builder leest uitsluitend de vier pakketten onder `work/Overhaul/Interface/AddOns`.
+- [ ] Controleer tags, releases en concepten. Gebruik elk versienummer eenmaal. Werk de vier TOC's, de builder en de release notes gezamenlijk bij.
 - [ ] Draai vanuit de projectroot met Python 3.12, de dependencies uit `work/requirements-ci.txt` en Lua 5.1 de volgende controles.
 
 ```sh
@@ -35,9 +34,13 @@ De laatste opdracht bouwt, test en kopieert dezelfde ZIP naar `dist/fs2-2.0.0/`.
 - [ ] Controleer accountgegevens en GuideDB per personage voor en na herladen. Test herstel uit back-up en een geblokkeerde overdracht bij een nieuwere schemaversie.
 - [ ] Controleer vóór stable CurseForge-project 1807261, WoW Forever type 88568, CURSEFORGE_WOW_VERSION (standaard 1.60.1), CURSEFORGE_API_TOKEN en DISCORD_RELEASE_WEBHOOK zonder waarden in logs te zetten. Houd de bestaande GitHub-assetnaam ForeverSuite-<versie>-forever.zip aan. Controleer WowUp-herkenning via de bestaande distributie en de lokale WOWUP_DATA-koppeling. Er is geen afzonderlijke WowUp-uploadjob. Het bestaande Discord-beleid kan bij 2.0.0 iedereen vermelden.
 
-## Opruimen na bewezen stabiele overstap
+## Herstel van historische broncode
 
-1. Wacht tot de stabiele GitHub-download, checksum, installatie, bestaande distributiekanalen, profielmigratie en hersteltest zijn bevestigd.
-2. Verifieer de tag [v1.0.30](https://github.com/Bovahkiin/ForeverSuite/tree/v1.0.30) op commit `8c421dbcd04532ddc16ad309ceadb0d360f35446`. Herstel ter controle in een aparte, lege map met `git clone --branch v1.0.30 --single-branch https://github.com/Bovahkiin/ForeverSuite.git ForeverSuite-restore-1.0.30`. Vergelijk met de lokale archiefinventaris en releasechecksums. Bewaar unieke lokale bestanden als ze niet via de tag of release kunnen worden hersteld.
-3. Controleer wat nog bestaat van de oude root-TOC, Core, UI, Modules, Assets, twee oude datapakketten, previews en oude work-tools. Ruim uitsluitend de vervangen 1.x-paden op in een afzonderlijk beoordeelde wijziging. Behoud alle actieve FS2-assets, talent-ID-verwijzingen, licenties, credits, workflows en tests. Het pakket heeft geen runtimeafhankelijkheid van Legacy.
-4. Herhaal de schone build en in-game rooktest. Verwijder de lokale Legacy/1.0.30-map en archieven pas na een gecontroleerde herstelroute en bevestiging van de definitieve verwijdering. Werk verwijzingen naar lokale archieven dan bij. Laat historische tags, online releases en SavedVariables ongemoeid.
+Gebruik een aparte, lege doelmap om een eerdere versie te bekijken. De tag [v1.0.30](https://github.com/Bovahkiin/ForeverSuite/tree/v1.0.30) hoort bij commit `8c421dbcd04532ddc16ad309ceadb0d360f35446`. De tag [v2.0.0](https://github.com/Bovahkiin/ForeverSuite/tree/v2.0.0) op `53f8b426a86dab754bbd73d765adb5eef50fc63a` bevat de volledige bron direct voor de opruiming, inclusief de bijgewerkte talentgegevens.
+
+```sh
+git clone --branch v1.0.30 --single-branch https://github.com/Bovahkiin/ForeverSuite.git ForeverSuite-restore-1.0.30
+git -C ForeverSuite-restore-1.0.30 rev-parse HEAD
+```
+
+Gebruik `git revert` op een aparte reviewbranch als de opruimcommit moet worden teruggedraaid. Controleer de wijzigingen, bouw de vier pakketten en vergelijk de uitgepakte bestanden met de huidige release voordat je de wijziging samenvoegt. Laat gebruikersgegevens en de spelinstallatie ongemoeid.
