@@ -1,11 +1,9 @@
 # Talent Advisor data
 
-Rechecked on **2027-01-01**, using talent catalog version **71542-f80bf3f8**.
-The catalog contains **467 talents** and **76 distinct build variants** across
-Warrior, Paladin, Hunter, Rogue, Priest, Shaman, Mage, Warlock and Druid.
-
-The 81 guide pages reproduced the same builds, class data and stat priorities. The
-in-game build dates still identify the last import on 2026-12-25.
+The monthly refresh checks all nine WoW Forever classes. The latest
+[workflow run](https://github.com/Bovahkiin/ForeverSuite/actions/workflows/update-data.yml)
+records the catalog version, talent count and number of builds. The dates
+shown in the addon identify the last import for each class.
 
 ## Sources and attribution
 
@@ -55,6 +53,11 @@ and Blizzard Entertainment; neither endorses the addon or its recommendations.
 Maintainers can refresh the talent catalog with `python work/update_data.py`
 from the repository root with Python 3.12, the CI requirements and Lua 5.1
 available as `lua5.1` on PATH.
-The updater stages fresh inputs, verifies existing guide IDs and validates
-the generated allocations before replacing FS2 data. Review the resulting
-diff and run the full packaged tests before merging.
+The updater verifies existing guide IDs and validates staged allocations.
+It compares the parsed class records, ignoring field order, verification
+dates and article timestamps. It only writes class files with actual changes.
+This source and attribution document is maintained by hand.
+
+The workflow runs the packaged tests and Luacheck before opening a pull request.
+Review any proposed changes before merging. GitHub may ask a maintainer to
+approve an additional pull request run for changes submitted by the bot.

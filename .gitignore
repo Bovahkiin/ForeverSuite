@@ -42,6 +42,7 @@ Thumbs.db
 !/work/render_menu_icons.py
 !/work/render_minimap_frames.py
 !/work/check_release_pipeline.py
+!/work/check_talent_update.py
 !/work/check_removed_features.py
 !/work/validate_talents.lua
 !/work/update_data.py

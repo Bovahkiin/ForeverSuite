@@ -29,22 +29,30 @@ jobs:
           python-version: '3.12'
       - name: Install test dependencies
         run: python -m pip install -r work/requirements-ci.txt
-      - name: Install Lua 5.1 for talent validation
-        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
+      - name: Install Lua 5.1 and Luacheck
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1 lua-check
       - name: Refresh talent data
-        run: python3 work/update_data.py
+        id: refresh
+        run: python3 -B work/update_data.py
       - name: Validate talent catalogs and guide builds
         run: lua5.1 work/validate_talents.lua
       - name: Run offline addon checks
-        run: python -B work/build_github_release.py
+        run: |
+          python -B work/build_github_release.py --check
+          python -B work/check_release_pipeline.py
+          python -B work/check_removed_features.py --strict
+          luacheck work/Overhaul/Interface/AddOns
+          python -B work/build_github_release.py
       - name: Open pull request for review
+        if: steps.refresh.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: update/talent-data
           commit-message: Update talent data
           title: Update talent data
-          body: Refreshed from the public Icy Veins sources by the scheduled workflow and verified with validate_talents.lua and the packaged FS2 tests. Review the diff before merging.
-          add-paths: |
-            work/Overhaul/Interface/AddOns/ForeverSuite/Modules/TalentAdvisor/Data
-            work/Overhaul/Interface/AddOns/ForeverSuite/Modules/TalentAdvisor/DATA_SOURCES.md
+          body: |
+            Updated the WoW Forever talent data from Icy Veins.
+            [Automatic checks](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) passed for the generated catalog, including talent validation, Luacheck and the packaged addon tests.
+            Review the changes before merging.
+          add-paths: work/Overhaul/Interface/AddOns/ForeverSuite/Modules/TalentAdvisor/Data/*.lua

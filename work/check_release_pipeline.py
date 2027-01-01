@@ -14,6 +14,7 @@ import yaml
 
 import build_github_release as release
 from update_data import inventory, ADVISOR, WORK, refresh
+from check_talent_update import check_refresh
 
 root = WORK.parent
 paths = root / ".github/workflows"
@@ -59,9 +60,15 @@ assert 'release.get("prerelease", True)' in flows["discord-release"]["jobs"]["di
 update = flows["update-data"]
 assert update["on"]["schedule"][0]["cron"] == "0 6 1 * *"
 assert "default_branch" in update["jobs"]["update"]["if"]
-pr = update["jobs"]["update"]["steps"][-1]["with"]
+steps = update["jobs"]["update"]["steps"]
+assert any(s.get("id") == "refresh" and "work/update_data.py" in s["run"] for s in steps[:-1])
+assert steps[-1]["if"] == "steps.refresh.outputs.changed == 'true'"
+assert all(command in steps[-2]["run"] for command in (
+    "work/check_release_pipeline.py", "work/check_removed_features.py --strict",
+    "luacheck work/Overhaul/Interface/AddOns", "work/build_github_release.py\n"))
+pr = steps[-1]["with"]
 assert pr["branch"] == "update/talent-data"
-assert pr["add-paths"].splitlines() == [str(ADVISOR.relative_to(root).as_posix()) + "/" + x for x in ("Data","DATA_SOURCES.md")]
+assert pr["add-paths"] == (ADVISOR.relative_to(root) / "Data/*.lua").as_posix()
 print("PASS: five FS2 workflows, triggers, paths, draft and prerelease guards")
 
 # Run the embedded workflow code with synthetic release assets and no external I/O.
@@ -152,7 +159,7 @@ for bad in ("1.0.30", "2.0.0-beta.1"):
             continue
         raise AssertionError("Invalid stable release allowed: " + bad)
 
-ids, version, nodes = inventory(ADVISOR/"Data")
+ids, version, nodes, _ = inventory(ADVISOR/"Data")
 baseline = json.loads((WORK / "talent_ids.json").read_text())
 assert len(baseline) == 76 and baseline.items() <= ids.items()
 print("PASS: all 76 v1.0.30 guide IDs still match their allocations", version, nodes)
@@ -176,3 +183,5 @@ with mock.patch("urllib.request.urlopen", side_effect=error), mock.patch("subpro
         raise AssertionError("503 must stop the update")
 assert seen == ["prepare_talent_sources.py"]
 print("PASS: HTTP 503 aborts before generation or publication")
+
+check_refresh()

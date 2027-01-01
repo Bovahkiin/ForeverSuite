@@ -1,10 +1,8 @@
 """Refresh only FS2 talent data. Run from the root with python work/update_data.py."""
-import datetime
 import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
@@ -12,7 +10,14 @@ import tempfile
 WORK = Path(__file__).resolve().parent
 ADVISOR = WORK / "Overhaul/Interface/AddOns/ForeverSuite/Modules/TalentAdvisor"
 sys.path.insert(0, str(WORK / "python-packages"))
-from lupa.lua51 import LuaRuntime
+from lupa.lua51 import LuaRuntime, lua_type
+
+
+def snapshot(value):
+    """Compare Lua keys by value, preserving every array index and scalar type."""
+    if lua_type(value) == "table":
+        return {key: snapshot(item) for key, item in value.items()}
+    return type(value), value
 
 
 def inventory(folder):
@@ -25,10 +30,12 @@ def inventory(folder):
         local _,load=next(fs.TalentCatalogLoaders)
         return load()
     end""")
-    ids, versions, nodes = {}, set(), 0
+    ids, versions, nodes, records = {}, set(), 0, {}
     known = json.loads((WORK / "talent_ids.json").read_text())
     for file in sorted(folder.glob("*.lua")):
         catalog = parse(file.read_text(encoding="utf-8"))
+        if catalog["class"] != file.stem:
+            raise ValueError("Unexpected talent class in " + file.name)
         versions.add(catalog.version)
         nodes += sum(1 for _ in catalog.nodes)
         for b in catalog.builds.values():
@@ -40,14 +47,22 @@ def inventory(folder):
             if b.id not in known and b.id != "guide-"+b["class"].lower()+"-"+digest[:20]:
                 raise ValueError("Unrecognized guide ID: " + b.id)
             ids[b.id] = digest
-    if len(versions) != 1 or len(list(folder.glob("*.lua"))) != 9:
+            # Article timestamps and fetch dates are not talent changes. This only
+            # alters the comparison copy, never the Lua files used for validation.
+            b.checked = b.updated = None
+        catalog.checked = None
+        records[file.name] = snapshot(catalog)
+    if len(versions) != 1 or len(records) != 9:
         raise ValueError("Incomplete talent catalog")
-    return ids, versions.pop(), nodes
+    return ids, versions.pop(), nodes, records
 
 
 def refresh():
     target = ADVISOR / "Data"
-    current, version, count = inventory(target)
+    if "## Sources and attribution" not in (ADVISOR / "DATA_SOURCES.md").read_text(encoding="utf-8"):
+        raise ValueError("Missing attribution")
+    original = {p.name: p.read_bytes() for p in target.glob("*.lua")}
+    current, version, count, before = inventory(target)
     with tempfile.TemporaryDirectory(dir=WORK, prefix="fs2-talents-") as temp:
         stage = Path(temp) / "Data"
         stage.mkdir()
@@ -57,36 +72,47 @@ def refresh():
         report = json.loads((Path(temp)/"catalog-report.json").read_text())
         if report["excluded"]:
             raise ValueError("Incomplete allocations. Review source coverage before updating.")
-        new, latest, total = inventory(stage)
+        new, latest, total, after = inventory(stage)
         if int(latest.split("-")[0]) < int(version.split("-")[0]):
             raise ValueError("Refusing a catalog downgrade")
         if current.items() - new.items() or total < count:
             raise ValueError("Lost guides or nodes. Review source changes manually.")
+        if before.keys() != after.keys() or any(
+            old["nodes"].keys() - after[name]["nodes"].keys() for name, old in before.items()
+        ):
+            raise ValueError("Lost classes or talent nodes. Review source changes manually.")
         subprocess.run(["lua5.1", str(WORK / "validate_talents.lua")], env=env, check=True)
-        notes = ADVISOR / "DATA_SOURCES.md"
-        today = datetime.date.today().isoformat()
-        header = (f"# Talent Advisor data\n\nRechecked on **{today}**, using talent catalog version **{latest}**.\n"
-                  f"The catalog contains **{total} talents** and **{len(new)} distinct build variants** across nine classes.\n\n")
-        _, marker, tail = notes.read_text(encoding="utf-8").partition("## Sources and attribution")
-        if not marker:
-            raise ValueError("Missing attribution")
-        text = header + marker + tail
-        changes = {target/p.name: p.read_bytes() for p in stage.glob("*.lua")}
-        changes[notes] = text.encode()
-        original = {path: path.read_bytes() for path in changes}
+        print("Validated FS2 catalog", latest, total, "nodes", len(new), "builds")
+        changed = sorted(name for name in before if before[name] != after[name])
+        if original != {p.name: p.read_bytes() for p in target.glob("*.lua")}:
+            raise RuntimeError("Talent files changed during the refresh")
         written = []
         try:
-            for path, data in changes.items():
-                if path.read_bytes() != original[path]:
-                    raise RuntimeError("Concurrent edit: " + str(path))
+            for name in changed:
+                path = target / name
+                if path.read_bytes() != original[name]:
+                    raise RuntimeError("Concurrent edit: " + name)
                 written.append(path)
-                path.write_bytes(data)
+                path.write_bytes((stage / name).read_bytes())
         except Exception:
             for path in written:
-                path.write_bytes(original[path])
+                path.write_bytes(original[path.name])
             raise
-        print("Validated FS2 catalog", latest, total, "nodes", len(new), "builds")
+        return changed
+
+
+def main():
+    changed = refresh()
+    message = ("Changed talent catalogs: " + ", ".join(changed) if changed else
+               "No talent changes. Verification dates alone do not open a pull request.")
+    print(message)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+            print("changed=" + ("true" if changed else "false"), file=stream)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
+            print(message, file=stream)
 
 
 if __name__ == "__main__":
-    refresh()
+    main()
