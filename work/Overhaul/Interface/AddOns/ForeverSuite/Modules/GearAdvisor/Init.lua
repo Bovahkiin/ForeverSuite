@@ -118,6 +118,16 @@ function G:QueuePlannerRefresh(w)
             and (not InCombatLockdown() or w:Data().view=='Gear Planner') then w:Refresh() end
     end)
 end
+-- Workbench can stay open while the advisor stops receiving item replies.
+local settingsChanged=G.SettingsChanged
+function G:SettingsChanged()
+    local active=self.lifecycleActive
+    if not FS:IsModuleEnabled(self.name) then self.plannerItemCache=nil end
+    settingsChanged(self)
+    if active==nil or active==self.lifecycleActive then return end
+    local w=FS.modules.Workbench
+    if w and w.window and w.window:IsShown() and FS:IsModuleEnabled(w.name) and planning(w) then w:Refresh() end
+end
 function G:PlannerRows(targetLevel,query,instanceFilter,scan)
     local candidates,pending,details={},{},{}
     local equipped={}
@@ -169,10 +179,12 @@ function G:PlannerRows(targetLevel,query,instanceFilter,scan)
                 if source[1]=='Boss' and source[2]:lower()==instanceFilter then eligible[source]=true end
             end
         end
+        local sources,floor=catalog.sources,math.floor
         for id,item in pairs(catalog.items) do
-            if item[1]<=targetLevel and (not classBit or math.floor(item[2]/classBit)%2==1) then
-                for _,index in ipairs(item[3]) do
-                    if matchesSource(catalog.sources[index]) then
+            if item[1]<=targetLevel and (not classBit or floor(item[2]/classBit)%2==1) then
+                local refs=item[3]
+                for i=1,#refs do
+                    if matchesSource(sources[refs[i]]) then
                         candidates[id]=item
                         break
                     end
@@ -206,13 +218,19 @@ function G:PlannerRows(targetLevel,query,instanceFilter,scan)
     local weights=self:Weights()
     local remaining,more=FS.Performance.reduced and 12 or scan and 32 or 72,false
     local cache=scan or self.plannerItemCache or {}
-    if not scan then self.plannerItemCache=cache end
+    if not scan then
+        self.plannerItemCache=cache
+        self.plannerPass=(self.plannerPass or 0)+1
+    end
     query=(query or ''):lower()
     for id,entry in pairs(candidates) do
         local record
         if entry~=true or scan then
             record=cache[id]
-            if not record then
+            if record and record.failedPass and not scan then
+                -- A late success should repaint only if this item still passes the current filters.
+                record.failedPass=self.plannerPass
+            elseif not record then
                 if remaining>0 then
                     remaining=remaining-1
                     local item,loading=self:Item(id)
@@ -513,12 +531,21 @@ function G:Event(event,id,success)
     if not w or not w.window or not w.window:IsShown() or not planning(w) then return end
     if event=='PLAYER_REGEN_ENABLED' or event=='PLAYER_LEVEL_UP' or event=='PLAYER_EQUIPMENT_CHANGED' then
         self:QueuePlannerRefresh(w)
-    elseif event=='GET_ITEM_INFO_RECEIVED' and T:Number(id) and w.plannerPending and w.plannerPending[id] then
+    elseif event=='GET_ITEM_INFO_RECEIVED' and T:Number(id) and FS.HUD:Safe(success) then
         local cache=self.plannerItemCache
-        if cache and cache[id] then
-            if success==true then cache[id]=nil else cache[id]={} end
-        elseif success~=true then return end
-        self:QueuePlannerRefresh(w)
+        local record=cache and cache[id]
+        local visible=w.plannerPending and w.plannerPending[id]
+        -- An earlier level or instance may have requested the item. Invalidate it
+        -- even when it is no longer visible, but leave the next lookup to the planner.
+        if success==true then
+            if record and (record.loading or record.failedPass) then
+                visible=visible or record.failedPass==self.plannerPass
+                cache[id]=nil
+            end
+        elseif record and record.loading then
+            cache[id]={failedPass=visible and self.plannerPass or 0}
+        else return end
+        if visible then self:QueuePlannerRefresh(w) end
     end
 end
 function G:OnSelect(row)

@@ -108,8 +108,15 @@ end
 -- Leave full messages in /fs errors. Only share the category and public context.
 local function reportError(entry)
     if type(entry)~="string" or (issecretvalue and issecretvalue(entry)) then return "Restricted error" end
-    if entry:match("^ADDON_ACTION_BLOCKED | ") or entry:match("^ADDON_ACTION_FORBIDDEN | ") then
-        return entry:sub(1,200)
+    local action=entry:match("^(ADDON_ACTION_BLOCKED) | ") or entry:match("^(ADDON_ACTION_FORBIDDEN) | ")
+    if action then
+        -- Only export structured addon/API identifiers. Arguments and arbitrary
+        -- text stay in the local error viewer.
+        local addon,api,combat=entry:match("^[%u_]+ | ([%w_.%-]+) | ([%w_.:]+) | combat=(%a+)$")
+        if addon and (combat=="true" or combat=="false" or combat=="nil") then
+            return (action.." | "..addon.." | "..api.." | combat="..combat):sub(1,200)
+        end
+        return action.." | See /fs errors locally."
     end
     local category=entry:match("^(INIT_ERROR | [%w_ %-]+) | ")
         or entry:match("^(PLUGIN_ERROR) | ") or entry:match("^([%w ]+ upgrade to version %d+) ")

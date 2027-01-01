@@ -1661,7 +1661,9 @@ function W:Perform(action,text)
         if action==1 then if not E:AddKeyword(text) then self.status=FS.L.M_WORKBENCH_ENTER_A_UNIQUE_KEYWORD_OF_2 end
         elseif action==2 then d.keywordsEnabled=not d.keywordsEnabled elseif r then table.remove(d.keywords,r.index) end; E:UpdateFilters()
     elseif view=='Chat history' then
-        if action==1 then d.captureChat=not d.captureChat; E:UpdateFilters() elseif action==2 then E:TextDialog(FS.L.M_WORKBENCH_COPY_CHAT_HISTORY,table.concat(E.chat,'\n'),true) else E.chat={} end
+        if action==1 then d.captureChat=not d.captureChat; E:UpdateFilters()
+        elseif action==2 then E:TextDialog(FS.L.M_WORKBENCH_COPY_CHAT_HISTORY,table.concat(E.chat,'\n'),true)
+        else E.chat={}; E.lastChatKey=nil end
     elseif view=='Guild notes' and r then
         if action==1 then toggle(d.guildFavorites,r.key) elseif action==2 then d.guildNotes[r.key]=text~='' and text:sub(1,256) or nil else d.guildNotes[r.key]=nil end
     elseif view=='Recent groups' then

@@ -29,6 +29,8 @@ locations are verified. [Profession guides](https://www.wow-professions.com/fore
 The 1.60.1.71619 catalog covers 12 professions, 2,433 recipes and 175 trainers.
 The 2026-12-31 snapshot adds Tannysa in Stormwind for all four Herbalism
 ranks and updates four trainer locations. Recipe data is unchanged.
+Trainer names use English creature records matched by NPC ID. This keeps
+the trainer location independent of the language of the reporting client.
 The [Skinning guide](https://www.wow-professions.com/forever/skinning-leveling-guide)
 places the switch from Feralas to eastern Un'Goro at 250. The full mixed
 dinosaur loop remains a separate route for skill 280 and above.
@@ -65,7 +67,10 @@ Save the `SkillLine`, `SkillLineAbility`, `SpellName`, `SpellReagents`, and
 `SpellEffect` CSV exports for the declared build in a local input directory.
 [WoW Forever client table exports](https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71619)
 
-Save `data/index.json` from the pinned Efficient Games commit as
+Use English client exports. From the pinned Efficient Games commit, save
+`creature_details.enUS.json` for every build in `work/catalog_sources.py`,
+prefixing each file with the build as in `1.60.1.71619-creature_details.enUS.json`.
+Save `data/index.json` as
 `trainer-index.json`. Save each listed `wowf` trainer export with a build
 prefix such as `1.60.1.71619-trainers.json`. From the FS2 repository
 root, run `python work/build_profession_catalog.py <input-directory>`. Compare

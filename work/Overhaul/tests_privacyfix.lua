@@ -106,10 +106,48 @@ FS.Plugins:Emit("theme")
 remove()
 local event=FS.events:GetScript("OnEvent")
 event(FS.events,"ADDON_ACTION_BLOCKED","ExampleAddon","SetPoint")
+event(FS.events,"ADDON_ACTION_FORBIDDEN","ExampleAddon","SetPoint(Synthetic-Player)")
+assert(FS.runtimeErrors[#FS.runtimeErrors]:find("Synthetic-Player",1,true))
 assert(FS.runtimeErrors[1]:find("ExampleMember-ExampleRealm",1,true))
 for _,report in ipairs({FS:SupportReport(),table.concat(FS:DiagnosticLines(),"\n")}) do
     assert(report:find("PLUGIN_ERROR",1,true) and not report:find("ExampleMember-ExampleRealm",1,true))
     assert(report:find("ExampleAddon",1,true) and report:find("SetPoint",1,true))
+    assert(report:find("ADDON_ACTION_FORBIDDEN",1,true) and not report:find("Synthetic-Player",1,true))
 end
 FS.runtimeErrors=nil
 print("PASS: malformed preset metadata does not block the library and support reports keep free-form error details local")
+
+-- Chat filters run once per visible chat frame. A missing line ID must not
+-- retain a whisper when only keyword alerts are enabled.
+local W,options=E.workbench,FS.db.extras
+local alerts,originalAlert=0,E.Alert
+E.Alert=function(_,kind) if kind=="Keyword" then alerts=alerts+1 end end
+options.keywords,options.keywordsEnabled,options.captureChat={"Example"},true,false
+E:UpdateFilters()
+local function whisper(sender,text,line)
+    E.filter(nil,"CHAT_MSG_WHISPER",text,sender,nil,nil,nil,nil,nil,nil,nil,nil,line)
+    local key=tostring(E.lastChatKey)
+    assert(not key:find(sender,1,true) and not key:find(text,1,true),"Private chat retained in duplicate key")
+end
+local who,text="ExampleSender","Example message"
+whisper(who,text); whisper(who,text)
+assert(alerts==1 and #E.chat==0)
+whisper(who,"Example messagF"); whisper("ExampleSendeR",text)
+assert(alerts==3 and #E.chat==0)
+options.keywordsEnabled=false; E:UpdateFilters()
+assert(E.lastChatKey==nil)
+W:Data().view="Chat history"
+W:Perform(1)
+whisper(who,text); whisper(who,text)
+assert(#E.chat==1)
+whisper(who,text,42); whisper(who,text,42); whisper(who,text,43)
+assert(#E.chat==3)
+W:Perform(3)
+assert(#E.chat==0 and E.lastChatKey==nil)
+whisper(who,text,43)
+assert(#E.chat==1)
+options.keywordsEnabled=true
+W:Perform(1)
+assert(not options.captureChat and E.lastChatKey==nil)
+E.Alert=originalAlert
+print("PASS: missing chat IDs deduplicate without retaining private text, clear and stop reset the key")

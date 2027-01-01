@@ -54,6 +54,23 @@ with TemporaryDirectory() as tmp:
     (only/"test.lua").write_bytes(test)
     run(only,"account",*flags)
     assert '["note"]="ForeverSuiteBetaDB"' in (only/"review/ForeverSuite.lua").read_text()
+    valid = root/"escaped"
+    valid.mkdir()
+    raw = (r'ForeverSuiteBetaDB={["schemaVersion"]=4,["extras"]={["Mêlée"]="世界",'
+           r'["quote\"\\"]="\195\169",["\104ello"]="\255",["x"]=1.2e-3,'
+           r'[true]="bool",[1]="number",["1"]="string"}}').encode()
+    (valid/"test.lua").write_bytes(raw)
+    assert "Verified" in run(valid,"account",*flags)
+    migrated = (valid/"review/ForeverSuite.lua").read_bytes()
+    assert migrated == raw.replace(b"ForeverSuiteBetaDB=", b"ForeverSuiteDB = ")+b"\n"
+    lua = load_before_login()
+    lua.execute(migrated.decode())
+    assert lua.eval('ForeverSuiteDB.extras["Mêlée"]') == "世界"
+    assert lua.eval(r'ForeverSuiteDB.extras["quote\"\\"]') == "é"
+    assert lua.eval('string.byte(ForeverSuiteDB.extras.hello)') == 255
+    assert lua.eval('ForeverSuiteDB.extras[true] == "bool" and ForeverSuiteDB.extras[1] == "number" '
+                    'and ForeverSuiteDB.extras["1"] == "string"')
+
     empty = root/"empty"
     empty.mkdir()
     (empty/"test.lua").write_bytes(b'ForeverSuiteBetaDB={}')
@@ -62,6 +79,18 @@ with TemporaryDirectory() as tmp:
     print("PASS: test-only and empty inputs, literal strings remain unchanged")
 
     for i,raw in enumerate([
+        br'ForeverSuiteBetaDB={["profiles"]={["saved"]={["X"]={["schema\086ersion"]=5}}}}',
+        br'ForeverSuiteBetaDB={["extras"]={["hello"]=1,["\104ello"]=2}}',
+        br'ForeverSuiteBetaDB={["extras"]={["a\nb"]=1,["a\010b"]=2}}',
+        r'ForeverSuiteBetaDB={["extras"]={["é"]=1,["\195\169"]=2}}'.encode(),
+        b'ForeverSuiteBetaDB={[1]="first",[1.0]="second"}',
+        b'ForeverSuiteBetaDB={[01]="first","second"}',
+        b'ForeverSuiteBetaDB={[1e0]="first",[1]="second"}',
+        b'ForeverSuiteBetaDB={[-0]="first",[0]="second"}',
+        b'ForeverSuiteBetaDB={[1e9999]="overflow"}',
+        b'ForeverSuiteBetaDB={["x"]=-1e9999}',
+        br'ForeverSuiteBetaDB={["note"]="\999"}',
+        br'ForeverSuiteBetaDB={["extras"]={["\256"]=1}}',
         b'ForeverSuiteBetaDB={["schemaVersion"]=5}',
         b'ForeverSuiteBetaDB={["profiles"]={["saved"]={["X"]={["schemaVersion"]=5}}}}',
         b'ForeverSuiteBetaHub={["schemaVersion"]=3}',
@@ -74,7 +103,7 @@ with TemporaryDirectory() as tmp:
     (empty/"test.lua").write_bytes(test)
     reject(lambda:prepare(empty,"account",apply=True))
     assert not (empty/"review").exists()
-    print("PASS: newer schemas, wrong scopes, duplicate assignments and executable input refused")
+    print("PASS: Lua 5.1 keys, escapes, schema checks, wrong scopes and executable input")
 
     for i in (1,2):
         folder = root/str(i)

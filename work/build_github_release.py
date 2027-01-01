@@ -71,7 +71,7 @@ def package(shard=None):
             if any(s in ("", ".", "..", "Legacy", "work", "Backup") for s in parts) or "\\" in name:
                 raise ValueError(name)
             if name not in allowed and parts[1:] not in (["LICENSE"], ["COPYRIGHT.txt"], ["DATA_SOURCES.md"]):
-                if parts[1] not in ("Assets", "Fonts") or Path(name).suffix.lower() not in {".png", ".ttf", ".txt", ".tga", ".blp"}:
+                if parts[0] != "ForeverSuite" or not build.public_asset(Path(*parts[1:])):
                     raise ValueError(name)
 
     out = ROOT / "dist" / ("fs2-" + version)

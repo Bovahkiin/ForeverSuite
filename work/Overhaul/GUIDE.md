@@ -1,75 +1,75 @@
-# ForeverSuite 2.0 • Gidsen
+# ForeverSuite 2.0 • Guides
 
-Open `/fs` en kies **Tool library**. Zoek **Leveling Guide**, **Daily Guide**, **Weekly Guide** of **Reputation Guide**. In **Basic** staan ze onder **All tools** en in **Advanced** onder **World**.
+Type `/fs` and choose **Tool library**. Search for **Leveling Guide**, **Daily Guide**, **Weekly Guide** or **Reputation Guide**. In **Basic** mode, look under **All tools**. In **Advanced** mode, look under **World**.
 
-De gids onthoudt per personage het tabblad, de route, je gekozen stap en wat je voor later hebt bewaard. Sluit je het venster met het kruisje of Escape, dan stopt de gids. Laat hem open om bij de volgende login verder te gaan.
+For each character, the guide remembers your tab, route, selected step and any steps you saved for later. Clicking the X or pressing Escape closes the guide and stops it. Leave it open to pick up where you left off the next time you log in.
 
-## Bediening
+## Controls
 
-| Opdracht | Functie |
+| Command | What it does |
 |---|---|
-| `/fs guide` | Opent de planner met de levelingroute |
-| `/fs step` | Toont de actieve stap op een verplaatsbare kaart |
-| `/fs daily` | Opent de daglijst |
-| `/fs weekly` of `/fs weeklies` | Opent de weeklijst met ophaalplekken |
-| `/fs rep` | Toont facties, voorraden en inleverpunten |
-| `/fs automation` of `/fs guide auto` | Opent de twaalf instellingen voor deze speler |
-| `/fs guide pause` en `/fs guide resume` | Pauzeert of hervat de automatisering van de gids |
-| `/fs guide off` | Sluit de gids en stopt navigatie, tracking en groepsupdates van de gids |
+| `/fs guide` | Opens the planner on the leveling route |
+| `/fs step` | Shows the active step on a movable card |
+| `/fs daily` | Opens the daily quest list |
+| `/fs weekly` or `/fs weeklies` | Opens the weekly quest list with pickup locations |
+| `/fs rep` | Shows factions, supplies and turn-in locations |
+| `/fs automation` or `/fs guide auto` | Opens the twelve automation settings for this character |
+| `/fs guide pause` and `/fs guide resume` | Pause or resume guide automation |
+| `/fs guide off` | Closes the guide and stops its navigation, tracking and group updates |
 
-**Back** gaat terug in de geschiedenis. Met **Later** stel je een stap uit zonder een quest op te geven. **Review later** haalt één stap terug. **Resume route** haalt alle uitgestelde stappen van het huidige hoofdstuk terug. Bij een handmatige aanname of voltooiing beoordeelt de gids de stap opnieuw. Alleen de spelvlag of een daadwerkelijke inlevering sluit een quest af. **Done** is bedoeld voor routeaanwijzingen die WoW niet automatisch bevestigt.
+**Back** takes you to the previous step in your history. Use **Later** to defer a step without abandoning the quest. **Review later** brings back one step. **Resume route** brings back all deferred steps in the current chapter. When you manually accept or complete a quest, the guide checks the step again. It marks a quest complete only when WoW flags it as completed or you turn it in. Use **Done** for route instructions that WoW cannot confirm automatically.
 
-Klik in de planner op een hoofdstuk om het vast te zetten. **Follow level** hervat de aanbevolen route. Onder **Quest log** kun je ook opdrachten in andere gebieden bekijken. Het muiswiel bladert door hoofdstukken en stappen. Houd de muis op een regel voor de volledige tekst. Je kunt de stapkaart verslepen en in Layout Studio plaatsen. In combat krimpt hij tot een titel en voortgangsregel.
+Click a chapter in the planner to pin it. **Follow level** returns you to the recommended route. Under **Quest log**, you can also browse quests in other zones. Use the mouse wheel to scroll through chapters and steps. Hover over a row to read the full text. Drag the step card to reposition it or place it in Layout Studio. In combat, the card shrinks to a title and a single line of progress.
 
-## Automatisering
-
-
-De vier standaardopties zijn aankomst bij een reispunt herkennen, een ontbrekende voorwaarde zoeken, inleverklare opdrachten meenemen en een zojuist aangenomen gidsquest volgen. De overige acht opties staan bij eerste gebruik uit. Ze werken alleen zolang de gids open is.
-
-- **Choose the quest at the NPC** opent de huidige opdracht als je met de juiste NPC spreekt. **Accept guide quests** en **Turn in free quests** bepalen afzonderlijk wat daarna gebeurt. Voor automatische inlevering moet de quest klaar zijn en moet FS2 kunnen vaststellen dat er geen betaling, in te leveren voorwerpen of beloningskeuze nodig zijn.
-- **Include other open steps** verruimt het aannemen en inleveren naar andere open quests uit het getoonde hoofdstuk. Ook dynamische suggesties kunnen hieronder vallen. Deze optie wijzigt de keuze van een quest uit de lijst bij een NPC niet.
-- Houd **Shift** ingedrukt tijdens een gesprek om het zelf te voeren. Bij onduidelijke gegevens of een andere actieve aanbieder wacht de gids. Tijdens combat pauzeren de interacties. **Pause all** pauzeert de opties in dit paneel. De gewone voortgangsregistratie gaat door.
-- De algemene instellingen voor automatisch aannemen en inleveren van de module **Quests** blijven voor andere situaties gelden. Zet die twee algemene opties uit als je uitsluitend binnen de gids wilt automatiseren. Voor iedere actie waarvoor de gids is ingeschakeld, krijgt de gids voorrang op de algemene schakelaar.
-- Met **Watch the active quest** kan FS2 tijdelijk een opdracht op de tracker zetten. **Automatic waypoints** gebruikt de gekozen FS2-navigatie en laat een eigen kaartpin staan. **Resume after dungeons** keert na een gewone dungeon terug naar het hoofdstuk van je huidige level. **Start in step view** hervat de geopende gids bij het inloggen als stapkaart.
-
-De gids verkoopt niets, koopt geen vliegroute of training en loopt of vecht niet voor je. Bij reisadvies controleert hij onder andere bekende vliegpunten en de beschikbaarheid van je hearthstone. Een voorgestelde overstap moet je in de game controleren.
-
-## Route en dekking
+## Automation
 
 
-De 14 hoofdstukken per route beslaan level 1–60. **Speed** geeft voorrang aan bruikbare opdrachten op basis van level, voortgang en afstand. **Dungeons** zet voorbereiding en verzamelpunten voorop. **Explore** geeft extra ruimte aan verkenning. Er zijn tien combinaties van startachtergrond en factie, inclusief beide Skyborne-starts, met aanwijzingen voor negen klassen. De route bevat 70 unieke handmatig beschreven quests, aangevuld met dynamische suggesties uit 4.678 questrecords. Het is een adaptieve route met aanbevolen levelbereiken. De volgorde en alle ingangen moeten nog in WoW worden doorgelopen.
+Four options are on by default. They detect when you reach a travel waypoint, look for a missing prerequisite, include quests ready to turn in and track a guide quest you just accepted. The other eight options are off by default. These options work only while the guide is open.
 
-De losse **Guide Data**-addon laadt bij het openen van de gids. Hij bevat 3.842 mogelijke ophaalpunten op 51 kaarten. De catalogus is een selectie uit [NorgannonDB voor Forever](https://github.com/zmarotrix/NorgannonDB/tree/d3d144a8b2d32ae7fb6a0390141f35b3aa55d216), gebaseerd op de bronversie van 22 november 2026. Zie de [gegevensverantwoording](Interface/AddOns/ForeverSuite_GuideData/DATA_SOURCES.md) voor de licentie en herkomst. Spelgegevens hebben voorrang op bekende voorbeeldlocaties. Zonder dit pakket blijven het questlog en de geschreven route bruikbaar. De planner toont waar beschikbaar de echte zonekaart. Bij ontbrekend kaartmateriaal toont hij een genummerd schema.
+- **Choose the quest at the NPC** opens the current quest when you talk to the right NPC. **Accept guide quests** and **Turn in free quests** let you control acceptance and turn-in separately. Before turning in a quest automatically, FS2 must confirm that it is ready and requires no payment, item hand-in or reward choice.
+- **Include other open steps** extends automatic acceptance and turn-in to other open quests in the chapter on screen. This can include dynamic suggestions. The option does not change which quest the guide selects from an NPC's list.
+- Hold **Shift** during a conversation to handle it yourself. The guide waits if the information is unclear or another provider is active. Interactions pause during combat. **Pause all** pauses the options in this panel. Normal progress tracking continues.
+- The general auto-accept and auto-turn-in settings in the **Quests** module still apply in other situations. Turn both off if you want automation only within the guide. For each action you enable in the guide, the guide takes priority over the general setting.
+- **Watch the active quest** lets FS2 temporarily add a quest to the tracker. **Automatic waypoints** uses your chosen FS2 navigation method and leaves your own map pin in place. **Resume after dungeons** returns you to the chapter for your current level after a normal dungeon. If you leave the guide open, **Start in step view** resumes it as a step card when you log in.
 
-**Group sync** staat standaard uit. In een gewone party wisselen deelnemende FS2-spelers na een aanmelding maximaal tien actieve quest-ID’s en voortgangspercentages uit. Het doel van de leider kan de aanbevolen stap beïnvloeden. Gedeelde gegevens wijzigen je eigen quests niet. Raids en automatische instancegroepen zijn uitgesloten.
+The guide never sells items, pays for flights or training, moves your character or fights for you. When suggesting a route, it checks which flight points you know and whether your hearthstone is available, among other things. Check any suggested connection in the game.
 
-## Activiteiten
+## Routes and coverage
 
-Open de Daily Guide met `/fs daily` en kies **Daily quests**. **Pickups only** toont de nog niet aangenomen dagopdrachten die WoW voor je personage meldt. **Refresh offers** controleert de kaarten opnieuw. De gids begint in je eigen gebied en verdeelt de overige gebieden over meerdere updates. Het zoeken pauzeert tijdens combat en stopt zodra je de gids sluit of van tabblad wisselt.
 
-Bij een opdracht staat waar je deze kunt ophalen. **Pin** zet de bestemming in de FS2-navigatie als een locatie bekend is. Een tilde (~) geeft een benadering aan, bijvoorbeeld je positie tijdens het gesprek. Het voorbeeld gebruikt fictieve opdrachten in de simulator.
+Each route has 14 chapters covering levels 1–60. **Speed** prioritizes useful quests based on your level, progress and distance. **Dungeons** focuses on preparation and meeting points. **Explore** gives you more room to explore. The guide covers ten combinations of starting background and faction, including both Skyborne starts, and offers tips for nine classes. The route includes 70 unique quests with hand-written instructions and draws dynamic suggestions from 4,678 quest records. It adapts to your progress and suggests level ranges. The sequence and all entrances still need to be checked in WoW.
 
-De gids combineert de [dagelijkse kaartmarkeringen](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSharedDocumentation.lua), [beschikbare questreeksen](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLineInfoDocumentation.lua) en [NPC-aanbiedingen](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_APIDocumentationGenerated/GossipInfoDocumentation.lua). Ook als de gids dicht is, kan FS2 een aangeboden daily onthouden. Als WoW een opdracht alleen bij de NPC bekendmaakt, kan deze voor het eerste bezoek ontbreken. Na de reset staan eerder gevonden locaties zonder nieuw aanbod apart onder **Known pickups**. Deze locaties vervallen na 30 dagen. De gids accepteert een onbevestigde opdracht nooit automatisch.
+The separate **Guide Data** addon loads when you open the guide. It contains 3,842 possible pickup locations across 51 maps. The catalog draws on the November 22, 2026 snapshot of [NorgannonDB for Forever](https://github.com/zmarotrix/NorgannonDB/tree/d3d144a8b2d32ae7fb6a0390141f35b3aa55d216). See the [data sources](Interface/AddOns/ForeverSuite_GuideData/DATA_SOURCES.md) for credits and licensing. Live game data takes priority over reference locations. The quest log and written route still work without this package. The planner shows the actual zone map when available and a numbered diagram when map artwork is missing.
 
-[Blizzard heeft de Craftsman’s Writs op 8 december eenmalig gemaakt](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-18-2026/2403040/1). Die staan daarom niet bij de dailies.
+**Group sync** is off by default. In a regular party, FS2 players who opt in share up to ten active quest IDs and their progress percentages. The leader's objective can influence the recommended step. Shared data never changes your own quests. Group sync excludes raids and automatically formed instance groups.
 
-### Weekquests ophalen
+## Activities
 
-Gebruik `/fs weekly` of kies **Daily & Weekly → Weekly activities**. **Pickups only** toont uitsluitend bevestigde aanbiedingen die je nog kunt ophalen. Selecteer een regel en kies **Pin** om de ophaalplek te markeren. **Refresh offers** controleert de kaart opnieuw. De actuele rotatie kan verschillen.
+Open the Daily Guide with `/fs daily` and choose **Daily quests**. **Pickups only** shows daily quests that WoW reports for your character and that you have yet to accept. **Refresh offers** checks the maps again. The guide starts in your current zone and checks the remaining zones over several updates. The search pauses during combat and stops when you close the guide or switch tabs.
 
-- **Pick up** betekent dat WoW een startpunt of een aanbieding bij een NPC heeft gemeld. De [kaartgegevens](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSharedDocumentation.lua#L27-L44) vermelden de wekelijkse frequentie niet altijd. FS2 herkent bekende opdrachten en leert nieuwe weekquests uit gesprekken en het questlog.
-- **Check** geeft een plek aan waar je het aanbod kunt navragen. Een opdracht die alleen bij de NPC verschijnt, kan vóór het eerste gesprek ontbreken. **Known weeklies** verschijnt voor eerder gevonden ophaalplekken zonder actuele bevestiging. Deze tellen niet mee bij het aantal beschikbare opdrachten en worden nooit automatisch aangenomen.
-- Voor [In Demand](https://foreverstacks.com/blog/weekly-quests-wow-forever/) kun je op level 60 bij Pix Xizzix in Booty Bay kijken, op 28.5, 75.9. FS2 toont maximaal één van de vier varianten als ophaalbaar. Als de kaarten elkaar tegenspreken, geeft de NPC uitsluitsel.
-- Voor [Field of Honor](https://questing.wiki/wow-forever/quests/96912/) kun je bij Wizzik Dustfizz in Gadgetzan kijken, op 51.9, 27.2. Je kunt gemiste stappen inhalen. FS2 onthoudt afgeronde stappen ook na de weekreset. Voor [stap 9](https://everlookdb.com/quest/96920/field-of-honor-week-9) en [stap 10](https://everlookdb.com/quest/96921/field-of-honor-week-10) gebruikt FS2 de starter die WoW meldt.
+Each quest shows where to pick it up. If the location is known, **Pin** sets it as your destination in FS2 navigation. A tilde (~) marks an approximate location, such as your position during a conversation. The simulator example uses fictional quests.
 
-De dag- en weeklijst delen één kaartcontrole en hebben elk een eigen filter en reset. Aangenomen weekquests tonen de voortgang en het inleverpunt zodra dat beschikbaar is.
+The guide combines [daily map markers](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSharedDocumentation.lua), [available quest lines](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLineInfoDocumentation.lua) and [NPC offers](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_APIDocumentationGenerated/GossipInfoDocumentation.lua). FS2 can remember a daily quest offer even when the guide is closed. If WoW reveals a quest only at the NPC, the quest may be missing until your first visit. After the reset, previously discovered locations with no new offer appear separately under **Known pickups**. These locations expire after 30 days. The guide never automatically accepts an unconfirmed quest.
 
-De Reputation Guide bevat per factie vier uitgewerkte routes. Alliance krijgt Azeroth Commerce Authority en Stormwind. Horde krijgt Durotar Supply and Logistics en Orgrimmar. Beide krijgen Timbermaw Hold en Argent Dawn. Overige zichtbare reputaties worden als standen getoond. Voor inlevertaken telt de gids voorwerpen in je tassen.
+[Blizzard made Craftsman's Writs one-time quests on December 8](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-18-2026/2403040/1). They no longer appear in the daily list.
 
-## Teststatus en bronnen
+### Picking up weekly quests
 
-De [questcatalogus](Interface/AddOns/ForeverSuite_GuideData/DATA_SOURCES.md) bevat de vaste gegevens voor de levelinggids. FS2 volgt het actuele aanbod voor je personage via de kaart, het questlog en NPC’s. De [talentgidsen](Interface/AddOns/ForeverSuite/Modules/TalentAdvisor/DATA_SOURCES.md) hebben een eigen updateproces.
+Use `/fs weekly` or choose **Daily & Weekly → Weekly activities**. **Pickups only** shows only confirmed offers you can still accept. Select a row and choose **Pin** to mark the pickup location. **Refresh offers** checks the map again. The current rotation may vary.
 
-De controles omvatten 1.800 combinaties van level, startachtergrond en speelstijl, de volledige gefilterde catalogus, voorwaardeketens, een volle log, Shift, kosten, beloningen, conflicten, groepsupdates, combat, herladen en de twee resets. Een praktijktest met echte NPC’s, kaarttegels, groepsleden en reisroutes blijft nodig.
+- **Pick up** means WoW has reported a starting location or an offer from an NPC. The [map data](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSharedDocumentation.lua#L27-L44) does not always identify weekly quests. FS2 recognizes known quests and learns about new weeklies from conversations and the quest log.
+- **Check** marks a place where you can ask about a quest. A quest offered only by an NPC may be missing until your first conversation. **Known weeklies** lists previously discovered pickup locations without current confirmation. These entries do not count toward the number of available quests, and the guide never accepts them automatically.
+- For [In Demand](https://foreverstacks.com/blog/weekly-quests-wow-forever/), check with Pix Xizzix in Booty Bay at level 60. The coordinates are 28.5, 75.9. FS2 shows at most one of the four variants as available for pickup. If the maps disagree, check with the NPC.
+- For [Field of Honor](https://questing.wiki/wow-forever/quests/96912/), check with Wizzik Dustfizz in Gadgetzan at 51.9, 27.2. You can catch up on missed steps. FS2 remembers completed steps even after the weekly reset. For [step 9](https://everlookdb.com/quest/96920/field-of-honor-week-9) and [step 10](https://everlookdb.com/quest/96921/field-of-honor-week-10), FS2 uses the quest giver reported by WoW.
 
-De interacties zijn geïnspireerd op [RestedXP](https://community.restedxp.com/custom-guides/) en [Zygor](https://zygorguides.com/support/manual/sis). De routes zijn voor FS2 geschreven. Voor de implementatie zijn de [Forever-clientfuncties](https://github.com/Gethe/wow-ui-source/tree/1.60.1/Interface/AddOns/Blizzard_APIDocumentationGenerated), [NPC-selectie](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_UIPanels_Game/Shared/GossipFrameShared.lua), [dungeoninformatie](https://worldofwarcraft.blizzard.com/en-us/news/24301455/), [Forever Quest Log](https://foreverquestlog.com/zones/mount-hyjal/), [weekactiviteiten](https://rankedboost.com/world-of-warcraft/forever/weekly-quests/) en [handelsfacties](https://www.zockify.com/forever/reputation/trade-factions/) geraadpleegd.
+The daily and weekly lists share a single map scan. Each has its own filter and reset. Once you accept a weekly quest, the guide shows your progress and the turn-in location as soon as it becomes available.
+
+The Reputation Guide includes four detailed routes for each side. Alliance players get the Azeroth Commerce Authority and Stormwind. Horde players get Durotar Supply and Logistics and Orgrimmar. Both sides get Timbermaw Hold and the Argent Dawn. The guide shows your current standing with other visible factions. For turn-ins, it counts the items in your bags.
+
+## Testing and sources
+
+The [quest catalog](Interface/AddOns/ForeverSuite_GuideData/DATA_SOURCES.md) supplies the fixed data for the leveling guide. FS2 checks the map, quest log and NPCs for quests currently available to your character. The [talent guides](Interface/AddOns/ForeverSuite/Modules/TalentAdvisor/DATA_SOURCES.md) have their own update process.
+
+Tests cover 1,800 combinations of level, starting background and playstyle, the entire filtered catalog, chains of prerequisites, a full quest log, Shift, costs, rewards, conflicts, group updates, combat, reloads and both resets. Testing in WoW with real NPCs, map tiles, party members and travel routes is still needed.
+
+[RestedXP](https://community.restedxp.com/custom-guides/) and [Zygor](https://zygorguides.com/support/manual/sis) inspired the guide's interactions. The routes were written for FS2. Implementation references include the [Forever client APIs](https://github.com/Gethe/wow-ui-source/tree/1.60.1/Interface/AddOns/Blizzard_APIDocumentationGenerated), [NPC selection](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_UIPanels_Game/Shared/GossipFrameShared.lua), [dungeon information](https://worldofwarcraft.blizzard.com/en-us/news/24301455/), [Forever Quest Log](https://foreverquestlog.com/zones/mount-hyjal/), [weekly activities](https://rankedboost.com/world-of-warcraft/forever/weekly-quests/) and [trade factions](https://www.zockify.com/forever/reputation/trade-factions/).

@@ -137,10 +137,18 @@ function E:FilterAPI()
     if ChatFrameUtil and type(ChatFrameUtil.AddMessageEventFilter)=='function' and type(ChatFrameUtil.RemoveMessageEventFilter)=='function' then return ChatFrameUtil.AddMessageEventFilter,ChatFrameUtil.RemoveMessageEventFilter end
     return ChatFrame_AddMessageEventFilter,ChatFrame_RemoveMessageEventFilter
 end
+-- A filter can run once per chat frame. Without a line ID, compare short
+-- fingerprints within the same second instead of keeping the sender or text.
+local function chatFingerprint(text)
+    local value=0
+    for i=1,#text do value=(value*257+text:byte(i))%4294967296 end
+    return value
+end
 function E:ChatMessage(event,message,sender,lineID)
     if not FS:IsModuleEnabled('Chat') or T:Text(message)=="" then return message end
     if not self:Data().captureChat and not self:Data().keywordsEnabled then return message end
-    local key=event..':'..(T:Number(lineID) and tostring(lineID) or T:Text(sender)..':'..message..':'..math.floor(GetTime()))
+    local key=event..':'..(T:Number(lineID) and tostring(lineID)
+        or math.floor(GetTime())..':'..chatFingerprint(T:Text(sender))..':'..chatFingerprint(message))
     local duplicate=self.lastChatKey==key; self.lastChatKey=key
     if self:Data().captureChat and not duplicate then
         local clean=message:gsub('|H.-|h(.-)|h','%1'):gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r',''):gsub('|T.-|t','[icon]')
@@ -151,7 +159,10 @@ function E:ChatMessage(event,message,sender,lineID)
     return message
 end
 function E:UpdateFilters()
-    local wanted=FS:IsModuleEnabled('Chat') and (self:Data().captureChat or self:Data().keywordsEnabled)
+    local capture=self:Data().captureChat
+    local wanted=FS:IsModuleEnabled('Chat') and (capture or self:Data().keywordsEnabled)
+    if not wanted or self.filterCapture~=capture then self.lastChatKey=nil end
+    self.filterCapture=capture
     if wanted==self.filtersInstalled then return end
     if not wanted and not self.filtersInstalled then self.filtersInstalled=false; return end
     self.filter=self.filter or function(_,event,message,...)

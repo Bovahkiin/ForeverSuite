@@ -1,12 +1,12 @@
-# ForeverSuite 2.0 naar GitHub
+# Releasing ForeverSuite 2.0 on GitHub
 
-De [stabiele versie 2.0.0](https://github.com/Bovahkiin/ForeverSuite/releases/tag/v2.0.0) is gepubliceerd voor WoW Forever, interface 16001. Deze checklist gebruikt 2.0.0 als voorbeeld. Kies voor iedere volgende release een nieuw versienummer en pas de opdrachten aan.
+[Stable version 2.0.0](https://github.com/Bovahkiin/ForeverSuite/releases/tag/v2.0.0) shipped for WoW Forever, interface 16001. This checklist uses 2.0.0 as an example. Choose a new version for each release and update the commands accordingly.
 
-## Voor de volgende release
+## Before the next release
 
-- [ ] Controleer de basiscommit en de volledige diff op de actuele standaardbranch. Bewaar de roadmap, historische tags en releases. De builder leest uitsluitend de vier pakketten onder `work/Overhaul/Interface/AddOns`.
-- [ ] Controleer tags, releases en concepten. Gebruik elk versienummer eenmaal. Werk de vier TOC's, de builder en de release notes gezamenlijk bij.
-- [ ] Draai vanuit de projectroot met Python 3.12, de dependencies uit `work/requirements-ci.txt` en Lua 5.1 de volgende controles.
+- [ ] Verify the base commit and review the full diff against the current default branch. Preserve the roadmap, historical tags and releases. The builder reads only the four packs under `work/Overhaul/Interface/AddOns`.
+- [ ] Check existing tags, releases and drafts. Use each version number once. Update all four TOCs, the builder and the release notes together.
+- [ ] From the repository root, run these checks with Python 3.12, the packages in `work/requirements-ci.txt`, Lua 5.1 and Luacheck.
 
 ```sh
 python -B work/build_github_release.py --check
@@ -17,30 +17,30 @@ luacheck work/Overhaul/Interface/AddOns
 python -B work/build_github_release.py
 ```
 
-De laatste opdracht bouwt, test en kopieert dezelfde ZIP naar `dist/fs2-2.0.0/`. In die map staan ook de SHA-256, release notes en release-info.json. Controleer daar de ZIP met `sha256sum -c ForeverSuite-2.0.0-forever.sha256`. Verwacht alleen ForeverSuite, ForeverSuite_GearData, ForeverSuite_ProfessionData en ForeverSuite_GuideData. De drie datapakketten laden op aanvraag. De licentie en bronvermelding van GuideData horen bij het pakket.
+The last command builds and tests the ZIP, then copies it to `dist/fs2-2.0.0/` alongside its SHA-256 checksum, release notes and `release-info.json`. In that directory, run `sha256sum -c ForeverSuite-2.0.0-forever.sha256`. Expect exactly four folders, `ForeverSuite`, `ForeverSuite_GearData`, `ForeverSuite_ProfessionData` and `ForeverSuite_GuideData`. The three data packs load on demand. Check that the Guide Data license and attribution are included.
 
-## Live acceptatie
+## In-game acceptance
 
-- [ ] Test in een aparte WoW-testomgeving. Controleer login, /fs, reload en de [overdracht](OVERDRACHT.md) met meerdere personages en met beide oude opslagvormen. Controleer dat er maar een versie geladen is.
-- [ ] Test import zonder toestemming, met toestemming en na een nieuwe preview. Gebruik uitsluitend waardeloze testvoorwerpen. Controleer keep-lijsten, voorraadreserves, reparatiekosten en restock. Test volle lijsten en Undo.
-- [ ] Wissel profielen rond combat, activeer externe bag- en nameplateproviders en controleer Disable All na een reload. Test secure knoppen en controleer /fs errors en taintlogs.
-- [ ] Meet FPS en geheugengebruik met dezelfde instellingen solo, in dungeon en raid. Controleer kaarttegels, zoom en pinnen bij meerdere resoluties en UI-schalen.
+- [ ] Use a separate WoW test installation. Check login, `/fs`, reload and [settings transfer](SETTINGS_TRANSFER.md) with multiple characters and both previous storage formats. Verify that only one version loads.
+- [ ] Test imports with and without consent and after a new preview. Use disposable items only. Verify keep rules, stock reserves, repair costs and restocking. Test full lists and Undo.
+- [ ] Switch profiles before, during and after combat. Enable third-party bag and nameplate addons. Check **Disable all modules** after a reload. Test secure buttons and inspect `/fs errors` and the taint logs.
+- [ ] Measure FPS and memory with the same settings solo, in a dungeon and in a raid. Check map tiles, zoom and pins at several resolutions and UI scales.
 
-## Bestaande Actions
+## GitHub Actions
 
-- [ ] Laat na toestemming CI op de beoogde commit slagen, inclusief beide testhelften A en B. Controleer of de GitHub-tokenrechten een PR op update/talent-data toestaan. De maandelijkse taak draait op de eerste dag om 06.00 UTC. Een mislukte fetch, ontbrekende gids of oude catalogus stopt de update. Beoordeel wijzigingen in gidsidentiteit handmatig. Gebruik nooit een bestaand nummer voor een afwijkende puntenverdeling.
-- [ ] Start uitsluitend na toestemming de bestaande Build ForeverSuite Release op de standaardbranch met publish uit. Controleer het concept, de commit, ZIP, checksum en notes. Verwacht v2.0.0 zonder prereleasevlag. Publiceer een gecontroleerd concept via Releases. Een tweede dispatch met dezelfde tag wordt geweigerd.
-- [ ] Controleer na publicatie de werkelijke download en de checksum van de GitHub-build. ZIP-tijdstempels kunnen tussen builds verschillen. Controleer de mapnamen en de laadbare bestanden. Een concept mag geen upload of aankondiging veroorzaken. Controleer dat de eerdere stabiele distributie bereikbaar blijft.
-- [ ] Controleer accountgegevens en GuideDB per personage voor en na herladen. Test herstel uit back-up en een geblokkeerde overdracht bij een nieuwere schemaversie.
-- [ ] Controleer vóór stable CurseForge-project 1807261, WoW Forever type 88568, CURSEFORGE_WOW_VERSION (standaard 1.60.1), CURSEFORGE_API_TOKEN en DISCORD_RELEASE_WEBHOOK zonder waarden in logs te zetten. Houd de bestaande GitHub-assetnaam ForeverSuite-<versie>-forever.zip aan. Controleer WowUp-herkenning via de bestaande distributie en de lokale WOWUP_DATA-koppeling. Er is geen afzonderlijke WowUp-uploadjob. Het bestaande Discord-beleid kan bij 2.0.0 iedereen vermelden.
+- [ ] With approval, run CI on the intended commit. Both test groups A and B must pass. Check that GitHub token permissions allow a pull request from `update/talent-data`. The monthly talent job runs on the first day of each month at 06:00 UTC. A failed fetch, missing guide or catalog downgrade stops the update. Review guide ID changes manually. Never reuse an ID for a different talent allocation.
+- [ ] Only after approval, run **Build ForeverSuite Release** on the default branch with **publish** off. Check the draft, commit, ZIP, checksum and notes. Confirm the new version tag and verify that the prerelease box is unchecked. Publish the reviewed draft through Releases. A second dispatch with the same tag is rejected.
+- [ ] After publication, download the GitHub asset and verify its checksum. ZIP timestamps can differ across builds. Check the folder names and all loadable files. A draft must never trigger distribution or announcements. Confirm that the previous stable release remains available.
+- [ ] Check account data and each character's GuideDB before and after reload. Test restoring a backup and rejecting a transfer with a newer schema.
+- [ ] Before publishing, verify CurseForge project `1807261`, WoW Forever type `88568`, `CURSEFORGE_WOW_VERSION` (default `1.60.1`), `CURSEFORGE_API_TOKEN` and `DISCORD_RELEASE_WEBHOOK`. Never log secret values. Keep the GitHub asset name `ForeverSuite-<version>-forever.zip`. Verify WowUp discovery through the existing distribution and the local `WOWUP_DATA` integration. There is no separate WowUp upload job. In automatic mode, the Discord workflow can mention everyone for versions ending in `.0`, including 2.0.0.
 
-## Herstel van historische broncode
+## Recovering historical source
 
-Gebruik een aparte, lege doelmap om een eerdere versie te bekijken. De tag [v1.0.30](https://github.com/Bovahkiin/ForeverSuite/tree/v1.0.30) hoort bij commit `8c421dbcd04532ddc16ad309ceadb0d360f35446`. De tag [v2.0.0](https://github.com/Bovahkiin/ForeverSuite/tree/v2.0.0) op `53f8b426a86dab754bbd73d765adb5eef50fc63a` bevat de volledige bron direct voor de opruiming, inclusief de bijgewerkte talentgegevens.
+Use a separate, empty destination to inspect a previous version. The [v1.0.30 tag](https://github.com/Bovahkiin/ForeverSuite/tree/v1.0.30) points to `8c421dbcd04532ddc16ad309ceadb0d360f35446`. The [v2.0.0 tag](https://github.com/Bovahkiin/ForeverSuite/tree/v2.0.0) at `53f8b426a86dab754bbd73d765adb5eef50fc63a` contains the complete source immediately before cleanup, including updated talent data.
 
 ```sh
 git clone --branch v1.0.30 --single-branch https://github.com/Bovahkiin/ForeverSuite.git ForeverSuite-restore-1.0.30
 git -C ForeverSuite-restore-1.0.30 rev-parse HEAD
 ```
 
-Gebruik `git revert` op een aparte reviewbranch als de opruimcommit moet worden teruggedraaid. Controleer de wijzigingen, bouw de vier pakketten en vergelijk de uitgepakte bestanden met de huidige release voordat je de wijziging samenvoegt. Laat gebruikersgegevens en de spelinstallatie ongemoeid.
+If you need to undo the cleanup commit, use `git revert` on a separate review branch. Review the diff, build the four packs and compare the extracted contents with the current release before merging. Leave user data and the game installation untouched.

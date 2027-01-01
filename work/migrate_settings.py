@@ -2,6 +2,7 @@
 import argparse
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 import re
 
@@ -11,6 +12,19 @@ TOKEN = re.compile(
     r'(?P<skip>\s+|--(?!\[)[^\r\n]*)|(?P<string>"(?:[^"\\\r\n]|\\[^\r\n])*")'
     r'|(?P<number>-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|(?P<word>[A-Za-z_]\w*)'
     r'|(?P<symbol>[\[\]{}=,;])', re.ASCII)
+LUA_ESCAPE = re.compile(rb"\\([0-9]{1,3}|.)")
+LUA_CONTROLS = dict(zip(b"abfnrtv", b"\a\b\f\n\r\t\v"))
+
+
+def unescape(match):
+    """Lua 5.1 strings are bytes. Decimal escapes consume up to three digits."""
+    code = match[1]
+    if code.isdigit():
+        value = int(code)
+        if value > 255:
+            raise ValueError("Invalid Lua byte escape")
+        return bytes([value])
+    return bytes([LUA_CONTROLS.get(code[0], code[0])])
 
 
 class Reader:
@@ -38,6 +52,18 @@ class Reader:
             raise ValueError(f"Expected {token} at position {self.start}")
         self.next()
 
+    def scalar(self):
+        # Compare table keys as Lua would, without interpreting the saved file.
+        # Type tags distinguish true, 1 and "1". Retain the source text for output.
+        if self.kind == "number":
+            number = float(self.value)
+            if not math.isfinite(number):
+                raise ValueError("Non-finite Lua number")
+            return "number", number
+        if self.kind == "string":
+            return "string", LUA_ESCAPE.sub(unescape, self.value[1:-1].encode("utf-8"))
+        return self.kind, self.value
+
     def table(self, limit, depth=0):
         if depth > 96:
             raise ValueError("Input nested too deeply")
@@ -49,24 +75,25 @@ class Reader:
                 self.next()
                 if self.kind not in ("string", "number") and self.value not in ("true", "false"):
                     raise ValueError("Unsupported key")
-                key = self.value
-                if self.kind == "string" and "\\" in key and depth == 0:
+                key = self.scalar()
+                if self.kind == "string" and "\\" in self.value and depth == 0:
                     raise ValueError("Escaped top-level keys require manual review")
                 self.next()
                 self.eat("]")
                 self.eat("=")
             else:
                 index += 1
-                key = str(index)
+                key = "number", index
             if key in keys:
                 raise ValueError("Duplicate table key")
             keys.add(key)
-            if key == '"schemaVersion"' and (depth == 0 or limit == 4):
+            if key == ("string", b"schemaVersion") and (depth == 0 or limit == 4):
                 if not self.value.isdigit() or int(self.value) > limit:
                     raise ValueError("Unsupported or newer data schema")
             if self.value == "{":
                 self.table(limit, depth+1)
             elif self.kind in ("number", "string") or self.value in ("true", "false", "nil"):
+                self.scalar()  # Reject invalid values even when they are not keys.
                 self.next()
             else:
                 raise ValueError("Expected a literal value")

@@ -1,4 +1,6 @@
 """Local release-contract tests. Never contact GitHub, CurseForge or Discord."""
+import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -7,6 +9,7 @@ import shutil
 import subprocess
 from unittest import mock
 import urllib.error
+import zipfile
 import yaml
 
 import build_github_release as release
@@ -15,6 +18,7 @@ from update_data import inventory, ADVISOR, WORK, refresh
 root = WORK.parent
 paths = root / ".github/workflows"
 flows = {}
+embedded = {}
 for name in ("ci", "release", "update-data", "discord-release", "curseforge-release"):
     text = (paths / (name+".yml")).read_text(encoding="utf-8")
     flow = yaml.load(text, Loader=yaml.BaseLoader)
@@ -30,7 +34,7 @@ for name in ("ci", "release", "update-data", "discord-release", "curseforge-rele
             if bash and Path(bash).exists():
                 subprocess.run([bash, "-n"], input=script.encode(), check=True)
             if "python3 - <<'PY'" in script:
-                compile(script.partition("<<'PY'\n")[2].rsplit("\nPY",1)[0], name, "exec")
+                embedded[name] = compile(script.partition("<<'PY'\n")[2].rsplit("\nPY",1)[0], name, "exec")
     if name in ("ci", "release", "update-data"):
         assert "python -B work/build_github_release.py" in text
     else:
@@ -59,6 +63,82 @@ pr = update["jobs"]["update"]["steps"][-1]["with"]
 assert pr["branch"] == "update/talent-data"
 assert pr["add-paths"].splitlines() == [str(ADVISOR.relative_to(root).as_posix()) + "/" + x for x in ("Data","DATA_SOURCES.md")]
 print("PASS: five FS2 workflows, triggers, paths, draft and prerelease guards")
+
+# Run the embedded workflow code with synthetic release assets and no external I/O.
+fixture_version = "2.0.0"
+fixture_zip = f"ForeverSuite-{fixture_version}-forever.zip"
+fixture_sha = Path(fixture_zip).with_suffix(".sha256").name
+discord_env = dict(DISCORD_WEBHOOK_URL="https://example.invalid/webhook", GITHUB_TOKEN="fixture",
+                   GITHUB_REPOSITORY="example/ForeverSuite", GITHUB_EVENT_NAME="release", GITHUB_EVENT_PATH="event.json")
+
+
+def check_discord(assets, valid=False):
+    event = {"release": dict(tag_name="v" + fixture_version, draft=False, prerelease=False,
+                             html_url="https://example.invalid/release", assets=assets)}
+    with mock.patch.dict(os.environ, discord_env, clear=True), \
+            mock.patch.object(Path, "read_text", return_value=json.dumps(event)), \
+            mock.patch("urllib.request.urlopen") as send, mock.patch("builtins.print"):
+        try:
+            exec(embedded["discord-release"], {})
+        except SystemExit as exc:
+            assert not valid and exc.code
+            send.assert_not_called()
+            return
+        assert valid, "An invalid release reached the Discord webhook"
+        send.assert_called_once()
+        payload = json.loads(send.call_args.args[0].data)
+        link = payload["embeds"][0]["fields"][1]["value"]
+        assert link == f"[{fixture_zip}](https://example.invalid/{fixture_zip})"
+
+
+def asset(name):
+    return dict(name=name, state="uploaded", browser_download_url="https://example.invalid/" + name)
+
+
+package_asset = asset(fixture_zip)
+check_discord([asset("preview.zip"), asset(fixture_sha), package_asset], valid=True)
+for invalid in ([], [asset(fixture_sha)], [asset("preview.zip")], [package_asset, package_asset],
+                [dict(package_asset, state="starter")], [dict(package_asset, browser_download_url="")]):
+    check_discord(invalid)
+print("PASS: Discord only announces the single uploaded ZIP for the exact tag")
+
+
+cf_script = flows["curseforge-release"]["jobs"]["publish"]["steps"][0]["run"]
+assert '--pattern "$zip" --pattern "${zip%.zip}.sha256"' in cf_script
+assert cf_script.index("python3 -") < cf_script.index("curl ")
+assert 'echo "::error::CurseForge upload failed with HTTP $http_code."' in cf_script
+packs = ["ForeverSuite" + suffix for suffix in release.build.PACKS]
+
+
+def check_curseforge(folders, valid=False, wrong_version=None, bad_digest=False, wrong_name=False):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for folder in folders:
+            version = "1.0.30" if folder == wrong_version else fixture_version
+            archive.writestr(f"{folder}/{folder}.toc", f"## Version: {version}\n")
+    data = buffer.getvalue()
+    digest = "0" * 64 if bad_digest else hashlib.sha256(data).hexdigest()
+    filename = "preview.zip" if wrong_name else fixture_zip
+    files = {Path(fixture_zip): data, Path(fixture_sha): f"{digest}  {filename}\n".encode()}
+    env = dict(PACKAGE_PATH=fixture_zip, RELEASE_VERSION=fixture_version)
+    with mock.patch.dict(os.environ, env, clear=True), \
+            mock.patch.object(Path, "read_bytes", autospec=True, side_effect=files.__getitem__):
+        try:
+            exec(embedded["curseforge-release"], {})
+        except SystemExit as exc:
+            assert not valid and exc.code
+            return
+        assert valid, "Invalid CurseForge package passed validation"
+
+
+check_curseforge(packs, valid=True)
+check_curseforge(packs, bad_digest=True)
+check_curseforge(packs, wrong_name=True)
+check_curseforge(packs[:-1])
+check_curseforge(packs + ["Unexpected"])
+for pack in packs:
+    check_curseforge(packs, wrong_version=pack)
+print("PASS: CurseForge verifies the checksum, exact package roots and all four TOC versions")
 
 release.metadata()
 for bad in ("1.0.30", "2.0.0-beta.1"):

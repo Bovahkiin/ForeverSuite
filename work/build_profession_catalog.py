@@ -5,9 +5,9 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from catalog_sources import BUILDS, EG_REVISION, english_name, npc_names, read_export
 
-BUILD = '1.60.1.71619'
-EG_REVISION = '28553bc23dd0e6e245090a4341e66953b2dea30f'
+BUILD = BUILDS[-1]
 PROFESSIONS = (129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393)
 GATHERING = {182, 186, 356, 393}
 
@@ -31,10 +31,7 @@ def build(inputs, output):
         raise ValueError('Use the pinned trainer index for the declared client build')
     trainers, services = {}, defaultdict(dict)
     for version in builds:
-        data = json.loads((inputs / f'{version}-trainers.json').read_text(encoding='utf-8-sig'))
-        meta = data['meta']
-        if meta['product'] != 'wowf' or meta['clientBuild'] != version or meta['license'] != 'CC BY 4.0':
-            raise ValueError(f'Unexpected attribution or build in the trainer export for {version}')
+        data = read_export(inputs, version, 'trainers')
         for npc, trainer in data['trainers'].items():
             if not trainer.get('tradeskill') or not trainer.get('name'):
                 continue
@@ -43,7 +40,7 @@ def build(inputs, output):
                          0 < p.get('mapX', 0) < 1 and 0 < p.get('mapY', 0) < 1]
             if positions or npc not in trainers:
                 pos = positions[0] if positions else {}
-                trainers[npc] = (trainer['name'], pos.get('uiMap', 0), pos.get('mapX', 0), pos.get('mapY', 0))
+                trainers[npc] = (pos.get('uiMap', 0), pos.get('mapX', 0), pos.get('mapY', 0))
             for key, service in trainer.get('services', {}).items():
                 spell = int(key)
                 old = services[spell].get(npc, (0, 0))
@@ -110,8 +107,10 @@ def build(inputs, output):
              f'-- Efficient Games {EG_REVISION}; WoW Forever client {BUILD}.',
              'local FS=ForeverSuite; if not FS then return end',
              f'FS.ProfessionCatalog={{build={lua_string(BUILD)},trainers={{']
+    english = npc_names(inputs)
     for npc in sorted(used_trainers):
-        name, map_id, x, y = trainers[npc]
+        name = english_name(english, npc, 'trainer')
+        map_id, x, y = trainers[npc]
         lines.append(f'[{npc}]={{{lua_string(name)},{map_id},{x},{y}}},')
     lines.extend(['},professions={', *body, '}}'])
     output.write_text('\n'.join(lines)+'\n', encoding='utf-8', newline='\n')

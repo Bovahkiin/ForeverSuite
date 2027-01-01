@@ -149,24 +149,12 @@ jobs:
                   f"\n\n[View full changelog]({url})"
               )
 
-          # Find release ZIP download
-          assets = release.get("assets", [])
-
-          asset = next(
-              (
-                  a for a in assets
-                  if a["name"].lower().endswith(".zip")
-              ),
-              assets[0] if assets else None
-          )
-
-          if asset:
-              download = (
-                  f"[{asset['name'][:150]}]"
-                  f"({asset['browser_download_url']})"
-              )
-          else:
-              download = f"[View release downloads]({url})"
+          # Only announce the exact, fully uploaded stable package for this tag.
+          expected = f"ForeverSuite-{version[1:]}-forever.zip"
+          matches = [a for a in release.get("assets", []) if a.get("name") == expected]
+          if len(matches) != 1 or matches[0].get("state") != "uploaded" or not matches[0].get("browser_download_url"):
+              raise SystemExit("Expected exactly one uploaded ForeverSuite ZIP for the release tag")
+          download = f"[{expected}]({matches[0]['browser_download_url']})"
 
           # Optional everyone notification
           # "true" always pings, "false" never does, "auto" (the default) pings

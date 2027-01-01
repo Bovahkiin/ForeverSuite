@@ -223,3 +223,96 @@ for _,filter in ipairs({false,"dungeon"}) do
     assert(#rows==1 and rows[1].id==402)
 end
 print("PASS: planner excludes restricted wishlist and observed items in general and instance views")
+
+-- The server may reply after a level change, or send a success after a failed request.
+ResetTest()
+local workbench=FS.modules.Workbench
+local ready,reads=false,0
+GetInventoryItemID=function() end
+UnitLevel=function() return 60 end
+FS.GearCatalog.items[402][1]=55
+advisor.plannerItemCache=nil
+advisor.Item=function(_,id)
+    assert(id==402)
+    reads=reads+1
+    if not ready then return nil,true end
+    return {link="item:402",location="INVTYPE_HEAD",required=55,name="Helm"}
+end
+local function reply(id,success)
+    advisor.events.scripts.OnEvent(advisor.events,"GET_ITEM_INFO_RECEIVED",id,success)
+end
+workbench:Choose("Gear Planner")
+Drain()
+assert(workbench.plannerPending[402] and reads==1)
+local levelButton=workbench.window.actionButtons[2]
+levelButton:Click()
+assert(workbench.plannerLevel==2 and not workbench.plannerPending[402])
+ready=true
+reply(402,true)
+assert(not advisor.plannerRefresh and reads==1)
+for i=1,4 do levelButton:Click() end
+Drain()
+assert(workbench.plannerLevel==6 and #workbench.rows==1 and workbench.rows[1].id==402 and reads==2)
+print("PASS: a late gear reply survives a target level change without fetching hidden items")
+
+workbench.window:Hide()
+ready=false
+workbench:Choose("Gear Planner",nil,"dungeon")
+Drain()
+assert(workbench.plannerPending[402] and reads==3)
+reply(402,false)
+Drain()
+assert(not workbench.plannerPending[402] and #workbench.rows==0 and reads==3)
+ready=true
+reply(402,true)
+Drain()
+assert(#workbench.rows==1 and workbench.rows[1].id==402 and reads==4)
+reply(402,true)
+reply(404,true)
+assert(not advisor.plannerRefresh and reads==4)
+print("PASS: late success after failed gear data restores filtered results and ignores unrelated events")
+
+-- Replies may arrive when the advisor or the window is inactive.
+local function reopenWaiting()
+    workbench.window:Hide()
+    ready=false
+    local before=reads
+    workbench:Choose("Gear Planner")
+    Drain()
+    assert(workbench.plannerPending[402] and reads==before+1)
+    ready=true
+    return reads
+end
+local function checkReload(before)
+    Drain()
+    assert(#workbench.rows==1 and workbench.rows[1].id==402 and reads==before+1)
+end
+local before=reopenWaiting()
+FS:SetModuleEnabled("GearAdvisor",false)
+Drain()
+assert(not advisor.plannerItemCache and not workbench.plannerPending)
+FS:SetModuleEnabled("GearAdvisor",true)
+checkReload(before)
+print("PASS: re-enabling Gear Advisor refreshes an open planner after missing a reply")
+
+before=reopenWaiting()
+workbench.window:Hide()
+reply(402,true)
+Drain()
+assert(not advisor.plannerItemCache and not advisor.plannerRefresh and reads==before)
+workbench:Choose("Gear Planner")
+checkReload(before)
+print("PASS: closing the planner discards pending work and reopens with current item data")
+
+before=reopenWaiting()
+local oldCombat=InCombatLockdown
+InCombatLockdown=function() return true end
+FS:SetModuleEnabled("GearAdvisor",false)
+reply(402,true)
+FS:SetModuleEnabled("GearAdvisor",true)
+assert(advisor.pending and reads==before)
+InCombatLockdown=oldCombat
+advisor.events.scripts.OnEvent(advisor.events,"PLAYER_REGEN_ENABLED")
+checkReload(before)
+assert(not advisor.pending)
+print("PASS: toggling Gear Advisor in combat recovers missing planner data after combat")

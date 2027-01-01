@@ -6,13 +6,9 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
+from catalog_sources import BUILDS, EG_REVISION, english_name, npc_names, read_export
 
-BUILDS = (
-    '1.60.1.70862', '1.60.1.70888', '1.60.1.70938', '1.60.1.70959',
-    '1.60.1.71037', '1.60.1.71091', '1.60.1.71139', '1.60.1.71309',
-    '1.60.1.71346', '1.60.1.71427', '1.60.1.71542', '1.60.1.71619',
-)
-EG_REVISION = '28553bc23dd0e6e245090a4341e66953b2dea30f'
+
 EQUIPMENT = {1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22, 23, 25, 26, 28}
 
 
@@ -26,12 +22,8 @@ def build(inputs, output):
         with (inputs / (name + '.csv')).open(encoding='utf-8-sig', newline='') as stream:
             yield from csv.DictReader(stream)
 
-    def eg(build_id, name):
-        data = json.loads((inputs / f'{build_id}-{name}.json').read_text(encoding='utf-8'))
-        meta = data['meta']
-        if meta['product'] != 'wowf' or meta['clientBuild'] != build_id or meta['license'] != 'CC BY 4.0':
-            raise ValueError(f'Unexpected provenance for {name} on build {build_id}')
-        return data
+    vendors = npc_names(inputs)
+    bosses = {int(r['ID']): r['Name_lang'] for r in csv_rows('DungeonEncounter')}
 
     gear = {
         int(row['ID']): (0, -1)
@@ -50,7 +42,7 @@ def build(inputs, output):
     worlds = {int(r['ID']): r['MapName_lang'] for r in csv_rows('Map') if r['InstanceType'] in ('1', '2')}
     quests = {}
     for build_id in BUILDS:
-        quests.update(eg(build_id, 'quests.enUS')['quests'])
+        quests.update(read_export(inputs, build_id, 'quests.enUS')['quests'])
 
     sources = defaultdict(set)
 
@@ -68,23 +60,24 @@ def build(inputs, output):
             add(reward.get('itemId'), ('Quest', title, '', level, int(quest_id)))
 
     for build_id in BUILDS:
-        encounters = eg(build_id, 'encounters')['encounters']
-        for vendor_id, vendor in eg(build_id, 'vendors')['vendors'].items():
+        encounters = read_export(inputs, build_id, 'encounters')['encounters']
+        for vendor_id, vendor in read_export(inputs, build_id, 'vendors')['vendors'].items():
+            npc = int(vendor_id)
             for item in vendor.get('entries', {}).values():
-                if vendor.get('name'):
-                    add(item.get('itemId'), ('Vendor', vendor['name'], '', 0, int(vendor_id)))
+                if item.get('itemId') in gear and vendor.get('name'):
+                    add(item['itemId'], ('Vendor', english_name(vendors, npc, 'vendor'), '', 0, npc))
 
-        loot = eg(build_id, 'loot')
+        loot = read_export(inputs, build_id, 'loot')
         for key, roll in loot['rolls'].items():
             match = re.fullmatch(r'encounter:(\d+)\|threshold:\d+', key)
             encounter = encounters.get(match[1]) if match else None
             if not encounter or encounter.get('map') not in worlds:
                 continue
-            name = roll.get('names', {}).get('enUS') or encounter.get('name')
-            if name:
-                for item_id, details in roll.get('items', {}).items():
-                    if details.get('drops', 0) > 0:
-                        add(int(item_id), ('Boss', worlds[encounter['map']], name, 0, int(match[1])))
+            encounter_id = int(match[1])
+            for item_id, details in roll.get('items', {}).items():
+                if details.get('drops', 0) > 0 and int(item_id) in gear:
+                    name = english_name(bosses, encounter_id, 'encounter')
+                    add(int(item_id), ('Boss', worlds[encounter['map']], name, 0, encounter_id))
 
     source_list = sorted(set().union(*sources.values()))
     source_index = {source: i for i, source in enumerate(source_list, 1)}

@@ -94,11 +94,22 @@ def check_exchange(lua):
         local gear,prof=FS.GearCatalog,FS.ProfessionCatalog
         assert(gear.build==prof.build)
         local items,links,recipes,trainers=0,0,0,0
+        local counts={Boss=0,Vendor=0,Quest=0}
+        local known={}
+        for _,s in ipairs(gear.sources) do
+            local key=s[1]..":"..s[5]
+            assert(not known[key],key)
+            known[key]=true
+        end
         for id,row in pairs(gear.items) do
             assert(id>0 and row[1]>=0 and type(row[2])=="number" and #row[3]>0)
             items=items+1
+            local seen={}
             for _,index in ipairs(row[3]) do
-                assert(gear.sources[index],id)
+                local source=assert(gear.sources[index],id)
+                assert(not seen[index],id)
+                seen[index]=true
+                counts[source[1]]=counts[source[1]]+1
                 links=links+1
             end
         end
@@ -112,7 +123,16 @@ def check_exchange(lua):
                 for _,id in ipairs(recipe[9]) do assert(prof.trainers[id],id) end
             end
         end
-        assert(items>=3577 and links>=6147 and recipes>=2433 and trainers>=175)
+        -- The old 6,147 count included 95 duplicate translations of the same links.
+        assert(items>=3577 and links>=6052 and recipes>=2433 and trainers>=175)
+        assert(counts.Boss>=774 and counts.Vendor>=2922 and counts.Quest>=2356)
+        assert(prof.trainers[5502][1]=="Shylamiir")
+        local names={}
+        for _,s in ipairs(gear.sources) do
+            if s[1]=="Boss" and s[5]==2791 then assert(s[3]=="The Vault") end
+            if s[1]=="Vendor" then names[s[5]]=s[2] end
+        end
+        assert(known["Boss:2791"] and names[227]=="Mabel Solaj" and names[4175]=="Vinasia")
         -- Check resolved sources, since their numeric indices change on regeneration.
         local function hasSource(id,kind,entity)
             for _,index in ipairs(gear.items[id][3]) do
@@ -124,6 +144,7 @@ def check_exchange(lua):
         for _,id in ipairs({3230,6340,6604,9473,9639,9805,9815,273637}) do
             assert(hasSource(id,"Boss"),id)
         end
+        assert(hasSource(10282,"Boss",2791))
         assert(hasSource(2117,"Vendor",836))
         assert(hasSource(273637,"Boss",2750))
         assert(prof.trainers[5566][1]=="Tannysa" and prof.trainers[5566][2]==1453)
@@ -138,7 +159,8 @@ def check_exchange(lua):
         local steps={}
         for _,r in ipairs(route.rows) do steps[r.text:match("^%d+") or "train"]=r.text end
         assert(steps["225"]:find("Feralas") and steps["250"]:find("255") and steps["280"]:find("Un'Goro"))
-        print("PASS: optional catalogs load on demand, source and trainer references resolve, Skinning route transitions match")
+        print("PASS: unique item sources and English WoW Forever boss, vendor and trainer names")
+    print("PASS: optional catalogs load on demand, source and trainer references resolve, Skinning route transitions match")
         local p=FS.modules.Profiles
         local code=assert(p:PreparePublicPreset("Eclipse",FS.version))
         assert(code:match("^FS1:") and p:ValidPublicPreset(FS.Extensions:Decode(code)))
@@ -205,6 +227,63 @@ def check_hud(lua):
     print("PASS: Unit bars, restricted health, target marker, layout preview, minimap modes, bags and action bindings.")
 
 
+def check_catalog_provenance():
+    import json
+    from tempfile import TemporaryDirectory
+    from pathlib import Path
+    sys.path.insert(0, str(build.HERE.parent))
+    from catalog_sources import BUILDS, english_name, read_export
+
+    with TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        version = BUILDS[-1]
+        dataset = "creature_details.enUS"
+        path = folder / f"{version}-{dataset}.json"
+        correct = dict(product="wowf", dataset="creature_details", clientBuild=version,
+                       license="CC BY 4.0", locale="enUS")
+        path.write_text(json.dumps({"meta": correct}))
+        assert read_export(folder, version, dataset)["meta"] == correct
+        for key, wrong in (("product","wow"), ("clientBuild","1.0"), ("dataset","quests"),
+                           ("locale","koKR"), ("license","unknown")):
+            path.write_text(json.dumps({"meta": {**correct, key: wrong}}))
+            try:
+                read_export(folder, version, dataset)
+            except ValueError:
+                continue
+            raise AssertionError(f"Accepted wrong {key} for {dataset}")
+    try:
+        english_name({}, 1, "vendor")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("A missing English vendor name must stop generation")
+    print("PASS: only matching WoW Forever exports and English names pass catalog validation")
+
+
+def check_asset_filter():
+    from tempfile import TemporaryDirectory
+    from unittest.mock import patch
+    from pathlib import Path
+
+    with TemporaryDirectory() as tmp:
+        base = Path(tmp).resolve()
+        src = base / "source" / "ForeverSuite"
+        allowed = {"Assets/Icon.png", "Assets/Fonts/Test.ttf", *build.FONT_NOTICES}
+        private = {"Assets/.env", "Assets/Custom/description.md", "Assets/SavedVariables/synthetic.txt",
+                   "Assets/Backup/synthetic.png", "Assets/unknown.txt", "Fonts/WTF/test.ttf",
+                   "Assets/Menu/savedvariables/hidden.blp", "Assets/.local/hidden.png"}
+        for name in allowed | private | {"Core/Init.lua"}:
+            file = src / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(b"")
+        (src / "ForeverSuite.toc").write_text("## Version: " + build.VERSION + "\nCore/Init.lua\n")
+        with patch.object(build, "SOURCE", src.parent):
+            dest = build.prepare(base / "out", "")
+        staged = {p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()}
+        assert staged == allowed | {"Core/Init.lua", "ForeverSuite.toc"}, staged
+    print("PASS: private files, backups and non-asset documents stay out of packages")
+
+
 def check_archive():
     staged = {path.relative_to(build.STAGE).as_posix(): path for suffix in build.PACKS
               for path in (build.STAGE / ("ForeverSuite" + suffix)).rglob("*") if path.is_file()}
@@ -219,6 +298,8 @@ def check_archive():
 
 
 if __name__ == "__main__":
+    check_asset_filter()
+    check_catalog_provenance()
     check_archive()
     check_upgrade()
     account_test = (build.HERE / "tests_accountupgrade.lua").read_text(encoding="utf-8")
