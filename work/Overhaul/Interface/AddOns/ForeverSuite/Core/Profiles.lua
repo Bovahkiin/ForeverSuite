@@ -678,7 +678,7 @@ function P:ShowInlineExport()
     if not code then FS:Print(err or "Could not export profile."); return false end
     self:SaveCommunityPreset(code)
     return showCopyPanel(self:EnsurePanel(host),"Export: "..name,code,
-        "Click Select all, then Ctrl+C to copy. Paste this string in Profiles -> Import or Setup -> Import community preset.")
+        "Click Select all, then Ctrl+C. Paste in Profiles -> Import layout & settings or Setup -> Import community preset.")
 end
 function P:ShowInlineImport(online)
     if not self:Allowed() then return false end
@@ -831,7 +831,7 @@ function P:CreateBar(host)
     end)
     f.export:SetScript("OnEnter",function(b)
         GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:AddLine("Export layout & settings")
-        GameTooltip:AddLine("Creates a shareable string with your UI layout, theme, modules and settings right here. Paste it in Profiles -> Import or Setup -> Import community preset.",.8,.9,1,true); GameTooltip:Show()
+        GameTooltip:AddLine("Copy your layout, theme, modules and settings. Paste in Profiles -> Import layout & settings or Setup -> Import community preset.",.8,.9,1,true); GameTooltip:Show()
     end)
     f.export:SetScript("OnLeave",function() GameTooltip:Hide() end)
     f.import=H:Button(f,"Import layout & settings",294,-72,270,function()
@@ -937,7 +937,7 @@ function P:CreateSettings(host)
     f.import=H:Button(f,"Import layout & settings",450,-255,400,function()
         if self.OpenImportDialog then self:OpenImportDialog(f.name:GetText(),function() FS:ConfigureModule("Profiles") end) end
     end)
-    H:Label(f,"Export creates a shareable string that works in both Profiles -> Import and Setup -> Import community preset. Changes to a profile are kept automatically when you switch away.",20,-315,850)
+    H:Label(f,"Paste an export in Profiles -> Import layout & settings or Setup -> Import community preset. Switching profiles saves your changes automatically.",20,-315,850)
     self:RefreshSettings(); f:Hide(); return f
 end
 function P:RefreshSettings()

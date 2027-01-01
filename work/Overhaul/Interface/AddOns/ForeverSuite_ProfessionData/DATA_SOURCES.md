@@ -4,8 +4,8 @@ Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0.
 ForeverSuite adapts their observed trainer services into recipe and profession
 rank references. A trainer's actual availability can depend on faction, quests,
 specialization or the current build.
-[Original trainer datasets](https://github.com/JIVESCORP/eg-link-output-wowf/tree/c98f75e483a30efe6d0e7aa324687a384dd337cb/data/wowf)
-[License](https://github.com/JIVESCORP/eg-link-output-wowf/blob/c98f75e483a30efe6d0e7aa324687a384dd337cb/LICENSE)
+[Original trainer datasets](https://github.com/JIVESCORP/eg-link-output-wowf/tree/28553bc23dd0e6e245090a4341e66953b2dea30f/data/wowf)
+[License](https://github.com/JIVESCORP/eg-link-output-wowf/blob/28553bc23dd0e6e245090a4341e66953b2dea30f/LICENSE)
 
 Recipe names, skill-up thresholds, ingredients and rank spells use the
 WoW Forever client tables for build `1.60.1.71619`. Game names belong to their
@@ -24,10 +24,11 @@ locations are verified. [Profession guides](https://www.wow-professions.com/fore
 [Skinning](https://www.wow-professions.com/forever/skinning-leveling-guide)
 [Fishing](https://www.wow-professions.com/forever/fishing-leveling-guide)
 
-## Validation on 2026-12-29
+## Validation on 2027-01-01
 
-The 1.60.1.71619 catalog covers 12 professions, 2,433 recipes and 174 trainers.
-Trainer observations expanded for 56 recipes and four profession ranks.
+The 1.60.1.71619 catalog covers 12 professions, 2,433 recipes and 175 trainers.
+The 2026-12-31 snapshot adds Tannysa in Stormwind for all four Herbalism
+ranks and updates four trainer locations. Recipe data is unchanged.
 The [Skinning guide](https://www.wow-professions.com/forever/skinning-leveling-guide)
 places the switch from Feralas to eastern Un'Goro at 250. The full mixed
 dinosaur loop remains a separate route for skill 280 and above.
@@ -66,6 +67,8 @@ Save the `SkillLine`, `SkillLineAbility`, `SpellName`, `SpellReagents`, and
 
 Save `data/index.json` from the pinned Efficient Games commit as
 `trainer-index.json`. Save each listed `wowf` trainer export with a build
-prefix such as `1.60.1.71619-trainers.json`. Use a copy of the profession
-generator with the snapshot revision above. Generate into a separate directory
-and compare recipe and trainer IDs before updating the addon pack.
+prefix such as `1.60.1.71619-trainers.json`. From the FS2 repository
+root, run `python work/build_profession_catalog.py <input-directory>`. Compare
+`dist/catalogs/ForeverSuite_ProfessionData/Catalog.lua` with the catalog in
+`work/Overhaul/Interface/AddOns/ForeverSuite_ProfessionData/`. Check recipe
+and trainer IDs before replacing the packaged data.

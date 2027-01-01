@@ -112,7 +112,28 @@ def check_exchange(lua):
                 for _,id in ipairs(recipe[9]) do assert(prof.trainers[id],id) end
             end
         end
-        assert(items>=3569 and links>=6115 and recipes>=2433 and trainers>=174)
+        assert(items>=3577 and links>=6147 and recipes>=2433 and trainers>=175)
+        -- Check resolved sources, since their numeric indices change on regeneration.
+        local function hasSource(id,kind,entity)
+            for _,index in ipairs(gear.items[id][3]) do
+                local source=gear.sources[index]
+                if source[1]==kind and (not entity or source[5]==entity) then return true end
+            end
+            return false
+        end
+        for _,id in ipairs({3230,6340,6604,9473,9639,9805,9815,273637}) do
+            assert(hasSource(id,"Boss"),id)
+        end
+        assert(hasSource(2117,"Vendor",836))
+        assert(hasSource(273637,"Boss",2750))
+        assert(prof.trainers[5566][1]=="Tannysa" and prof.trainers[5566][2]==1453)
+        for tier=1,4 do
+            local found=false
+            for _,npc in ipairs(prof.professions[182].ranks[tier][4]) do
+                if npc==5566 then found=true end
+            end
+            assert(found,tier)
+        end
         local route=FS.modules.Professions:BuildProfessionRoute(393,225,300)
         local steps={}
         for _,r in ipairs(route.rows) do steps[r.text:match("^%d+") or "train"]=r.text end

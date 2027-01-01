@@ -13,7 +13,7 @@
 
 | Venster | Commando | Wat je in FS2 kunt doen |
 |---|---|---|
-| Wereldkaart | `/fs worldmap` | Zoomen, verschuiven, regio's verkennen, questlocaties bekijken en bestemmingen opslaan. OpenMap krijgt voorrang als het de kaart beheert. |
+| Wereldkaart | `/fs worldmap` | Zoomen, verschuiven, regio's verkennen, questlocaties bekijken en bestemmingen opslaan. Beheert OpenMap de kaart, dan opent de snelkoppeling in het Control Center de kaartinstellingen. Buiten het Control Center krijgt OpenMap voorrang. |
 | Questlog | `/fs questlog` | Doelen lezen, volgen, delen, op de kaart tonen en na bevestiging opgeven. |
 | Contacten | `/fs contacts` | Vrienden en notities beheren, fluisteren, uitnodigen, negeerlijst en Who bekijken. |
 | Chatkanalen | `/fs channels` | Kanalen en leden zoeken, aansluiten, verlaten en een privébericht voorbereiden. Stemkanalen, wachtwoorden en moderatie blijven bij WoW. |

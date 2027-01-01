@@ -62,11 +62,13 @@ Base artwork must be Celestial Titan, Void Forge, Emerald Dream or
 Die-Hard Minimalist. Each color is a six-digit RGB hex string without a
 hash sign. Choose a dark background and a bright accent. Names and public
 author labels are limited to 32 bytes each. Extra fields are rejected.
-Registration never installs a palette. The user must choose Install.
+Registration never installs a palette. Open `/fs themes` and choose **Install palette**.
+The local library holds up to 40 saved palettes.
 
 ## Localisation
 
-English copy is in `Localization/enUS.lua` and `Localization/Modules.lua`.
+FS2 loads its English strings from [enUS.lua](../work/Overhaul/Interface/AddOns/ForeverSuite/Localization/enUS.lua)
+and [Modules.lua](../work/Overhaul/Interface/AddOns/ForeverSuite/Localization/Modules.lua).
 A bundled language pack can call `FS:RegisterLocale(tag, strings)` after
 these files and before the modules load. Missing keys fall back to English.
 Use `M_` keys for module copy and `OPTION_` keys for the display names of

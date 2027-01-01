@@ -636,7 +636,7 @@ function P:OpenExportDialog(defaultName,onReturn)
         if not saved then FS:Print('Preset exported but not added to the local library: '..tostring(saveMessage)) end
         local dialog=E:TextDialog('Export: '..presetName,code,true,nil,nil,onReturn,false,'Profiles')
         if dialog then
-            dialog.status:SetText('Select all, then Ctrl+C to copy. Paste this string in Profiles -> Import or Setup -> Import community preset.')
+            dialog.status:SetText('Select all, then Ctrl+C. Paste in Profiles -> Import layout & settings or Setup -> Import community preset.')
             dialog:Layout()
         end
         return true

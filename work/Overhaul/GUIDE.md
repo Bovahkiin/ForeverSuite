@@ -1,6 +1,8 @@
 # ForeverSuite 2.0 • Gidsen
 
-Open **Leveling Guide**, **Daily Guide**, **Weekly Guide** of **Reputation Guide** via **Tool library → World** of de zoekfunctie. De gids onthoudt per personage het tabblad, de route, je gekozen stap en wat je voor later hebt bewaard. Sluit je het venster met het kruisje of Escape, dan stopt de gids. Laat hem open om bij de volgende login verder te gaan.
+Open `/fs` en kies **Tool library**. Zoek **Leveling Guide**, **Daily Guide**, **Weekly Guide** of **Reputation Guide**. In **Basic** staan ze onder **All tools** en in **Advanced** onder **World**.
+
+De gids onthoudt per personage het tabblad, de route, je gekozen stap en wat je voor later hebt bewaard. Sluit je het venster met het kruisje of Escape, dan stopt de gids. Laat hem open om bij de volgende login verder te gaan.
 
 ## Bediening
 
@@ -58,13 +60,15 @@ Gebruik `/fs weekly` of kies **Daily & Weekly → Weekly activities**. **Pickups
 - **Pick up** betekent dat WoW een startpunt of een aanbieding bij een NPC heeft gemeld. De [kaartgegevens](https://github.com/Gethe/wow-ui-source/blob/1.60.1/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestInfoSharedDocumentation.lua#L27-L44) vermelden de wekelijkse frequentie niet altijd. FS2 herkent bekende opdrachten en leert nieuwe weekquests uit gesprekken en het questlog.
 - **Check** geeft een plek aan waar je het aanbod kunt navragen. Een opdracht die alleen bij de NPC verschijnt, kan vóór het eerste gesprek ontbreken. **Known weeklies** verschijnt voor eerder gevonden ophaalplekken zonder actuele bevestiging. Deze tellen niet mee bij het aantal beschikbare opdrachten en worden nooit automatisch aangenomen.
 - Voor [In Demand](https://foreverstacks.com/blog/weekly-quests-wow-forever/) kun je op level 60 bij Pix Xizzix in Booty Bay kijken, op 28.5, 75.9. FS2 toont maximaal één van de vier varianten als ophaalbaar. Als de kaarten elkaar tegenspreken, geeft de NPC uitsluitsel.
-- Voor [Field of Honor](https://wowcampfire.com/guides/pvp-ranks-and-honor) kun je bij Wizzik Dustfizz in Gadgetzan kijken, op 51.9, 27.2. Je kunt gemiste stappen inhalen. FS2 onthoudt afgeronde stappen ook na de weekreset. Voor [stap 9](https://everlookdb.com/quest/96920/field-of-honor-week-9) en [stap 10](https://everlookdb.com/quest/96921/field-of-honor-week-10) gebruikt FS2 de starter die WoW meldt.
+- Voor [Field of Honor](https://questing.wiki/wow-forever/quests/96912/) kun je bij Wizzik Dustfizz in Gadgetzan kijken, op 51.9, 27.2. Je kunt gemiste stappen inhalen. FS2 onthoudt afgeronde stappen ook na de weekreset. Voor [stap 9](https://everlookdb.com/quest/96920/field-of-honor-week-9) en [stap 10](https://everlookdb.com/quest/96921/field-of-honor-week-10) gebruikt FS2 de starter die WoW meldt.
 
 De dag- en weeklijst delen één kaartcontrole en hebben elk een eigen filter en reset. Aangenomen weekquests tonen de voortgang en het inleverpunt zodra dat beschikbaar is.
 
 De Reputation Guide bevat per factie vier uitgewerkte routes. Alliance krijgt Azeroth Commerce Authority en Stormwind. Horde krijgt Durotar Supply and Logistics en Orgrimmar. Beide krijgen Timbermaw Hold en Argent Dawn. Overige zichtbare reputaties worden als standen getoond. Voor inlevertaken telt de gids voorwerpen in je tassen.
 
 ## Teststatus en bronnen
+
+De [questcatalogus](Interface/AddOns/ForeverSuite_GuideData/DATA_SOURCES.md) bevat de vaste gegevens voor de levelinggids. FS2 volgt het actuele aanbod voor je personage via de kaart, het questlog en NPC’s. De [talentgidsen](Interface/AddOns/ForeverSuite/Modules/TalentAdvisor/DATA_SOURCES.md) hebben een eigen updateproces.
 
 De controles omvatten 1.800 combinaties van level, startachtergrond en speelstijl, de volledige gefilterde catalogus, voorwaardeketens, een volle log, Shift, kosten, beloningen, conflicten, groepsupdates, combat, herladen en de twee resets. Een praktijktest met echte NPC’s, kaarttegels, groepsleden en reisroutes blijft nodig.
 

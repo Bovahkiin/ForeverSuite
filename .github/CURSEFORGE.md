@@ -8,7 +8,7 @@ Run **/fs setup** to preview themes and layouts. Move and scale supported frames
 
 ## Get ready for your next run
 
-- **Raid prep** opens a checklist for your next dungeon or raid.
+- **Tool library → Dungeon preparation** opens a checklist for your next dungeon or raid.
 - **Gear Planner** compares items for your level and build. Track upgrades by equipment slot.
 - **Talent Advisor** highlights planned ranks in your talent trees.
 - **Alt Tracker** shows the last records you saved for each character, including gear, bags, professions, reputations and achievement points.
@@ -19,7 +19,7 @@ Follow quest objectives and map shortcuts, search your bags by category and revi
 
 ## Share your layout
 
-Join the [ForeverSuite Discord](https://discord.gg/wmBcax2bvJ) and browse [#presets](https://discord.com/channels/1571494973394649169/1585879031465910394) under **Community & Support**. Paste a preset post or FS1 code into **Profiles → Online presets**, preview the changes and choose which sections to apply.
+Join the [ForeverSuite Discord](https://discord.gg/wmBcax2bvJ) and browse [#presets](https://discord.com/channels/1571494973394649169/1585879031465910394) under **Community & Support**. For a public HUD preset, paste the post or its `FS1:` code into **Profiles → Online presets**. For a full profile export, use **Profiles → Import layout & settings**. Preview the changes before applying them.
 
 To share your own layout, enter a public name and version, choose **Prepare Discord post** and copy the result into **#presets**. Personal lists and character records stay local.
 

@@ -1,14 +1,13 @@
 # ForeverSuite 2.0
 
-Deze lokale testbuild is voor WoW Forever. In de addonlijst heet hij **ForeverSuite**. De technische versie is `2.0.0`.
+ForeverSuite 2.0 (FS2) is beschikbaar voor WoW Forever. Bekijk de [laatste release](https://github.com/Bovahkiin/ForeverSuite/releases/latest), de [gidsen](GUIDE.md) en de [spelvensters](Spelvensters.md).
 
-## Live testen
+## Installeren en starten
 
-1. Start WoW Forever opnieuw als het spel openstond tijdens de installatie.
-2. Open **AddOns** bij de personagekeuze en schakel **ForeverSuite**, **Gear Data**, **Profession Data** en **Guide Data** in.
-3. Log in. Het Control Center opent de eerste keer vanzelf zodra je buiten gevecht bent. Je kunt het ook openen met `/fs` of de minimapknop.
-
-Versie 1.0.30 staat in het [legacyarchief](https://github.com/Bovahkiin/ForeverSuite/tree/v1.0.30). Maak vooraf een back-up. Lees de [overdrachtsgids](../../OVERDRACHT.md) voordat je WoW opent.
+1. Sluit WoW. Stap je over van een eerdere versie, maak dan eerst een back-up en lees de [overdrachtsgids](../../OVERDRACHT.md).
+2. Installeer alle vier de mappen uit dezelfde release in `Interface/AddOns` van WoW Forever.
+3. Start het spel en open **AddOns** bij de personagekeuze. Schakel **ForeverSuite**, **ForeverSuite Gear Data**, **ForeverSuite Profession Data** en **ForeverSuite Guide Data** in.
+4. Log in. Het Control Center opent de eerste keer vanzelf zodra je buiten gevecht bent. Je kunt het ook openen met `/fs` of de minimapknop.
 
 ## Meteen spelen
 

@@ -1,10 +1,10 @@
 # Talent Advisor data
 
-Rechecked on **2026-12-29**, using talent catalog version **71542-f80bf3f8**.
+Rechecked on **2027-01-01**, using talent catalog version **71542-f80bf3f8**.
 The catalog contains **467 talents** and **76 distinct build variants** across
 Warrior, Paladin, Hunter, Rogue, Priest, Shaman, Mage, Warlock and Druid.
 
-The recheck reproduced the same builds, class data and stat priorities. The
+The 81 guide pages reproduced the same builds, class data and stat priorities. The
 in-game build dates still identify the last import on 2026-12-25.
 
 ## Sources and attribution
@@ -53,7 +53,8 @@ and Blizzard Entertainment; neither endorses the addon or its recommendations.
   or network request runs in the addon.
 
 Maintainers can refresh the talent catalog with `python work/update_data.py`
-from the repository root with Python 3.12, the CI requirements and Lua 5.1.
+from the repository root with Python 3.12, the CI requirements and Lua 5.1
+available as `lua5.1` on PATH.
 The updater stages fresh inputs, verifies existing guide IDs and validates
 the generated allocations before replacing FS2 data. Review the resulting
 diff and run the full packaged tests before merging.
